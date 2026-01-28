@@ -10,8 +10,6 @@ import {
 } from "@/components/ai/ui/dialog";
 import { Button } from "@/components/ai/ui/button";
 import Link from "next/link";
-// "Renovar Plan" used to open Stripe portal via createStripePortalSession. Stripe removed.
-import { createStripePortalSession } from "@/actions/createStripePortalSession";
 import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { generateUUID } from "@/lib/utils";
@@ -96,7 +94,6 @@ export function NoSubscriptionDialog({
   canManageBilling,
   subscriptionStatus,
 }: NoSubscriptionDialogProps) {
-  const [isRenewing, setIsRenewing] = useState(false);
   const [portalError, setPortalError] = useState<string | null>(null);
   const { isAuthenticated } = useConvexAuth();
 
@@ -147,31 +144,9 @@ export function NoSubscriptionDialog({
   const isCanceled = resolved.subscriptionStatus === "canceled";
   const isEnterprise = resolved.plan === "enterprise";
 
-  const handleRenewPlan = async () => {
-    if (isRenewing) return;
-
-    if (!resolved.stripeCustomerId) {
-      window.location.href = "/settings/billing";
-      return;
-    }
-
+  const handleRenewPlan = () => {
     setPortalError(null);
-    setIsRenewing(true);
-    try {
-      const { url } = await createStripePortalSession(resolved.stripeCustomerId);
-      if (url) {
-        window.location.href = url;
-      } else {
-        throw new Error("No portal URL returned");
-      }
-    } catch (error) {
-      console.error("Failed to open Stripe portal:", error);
-      setPortalError(
-        "No pudimos abrir el portal de Stripe. Inténtalo de nuevo o visita Ajustes > Facturación.",
-      );
-    } finally {
-      setIsRenewing(false);
-    }
+    window.location.href = "/api/commet/portal";
   };
 
   return (
@@ -248,17 +223,10 @@ export function NoSubscriptionDialog({
                   ) : (
                     <Button
                       onClick={handleRenewPlan}
-                      disabled={isRenewing}
                       variant="outline"
                       className="w-full justify-center rounded-2xl border-zinc-200 bg-white/80 text-zinc-900 hover:bg-white dark:border-zinc-800 dark:bg-transparent dark:text-white dark:hover:bg-zinc-900/60 sm:w-auto cursor-pointer"
                     >
-                      {isRenewing ? (
-                        <>
-                          Renovar Plan
-                        </>
-                      ) : (
-                        "Renovar Plan"
-                      )}
+                      Renovar Plan
                     </Button>
                   )}
                 </>

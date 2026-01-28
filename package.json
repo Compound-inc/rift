@@ -11,6 +11,8 @@
   "dependencies": {
     "@ai-sdk/react": "^3.0.51",
     "@aws-sdk/client-s3": "^3.957.0",
+    "@commet/next": "^0.2.11",
+    "@commet/node": "^1.4.3",
     "@convex-dev/rate-limiter": "^0.2.14",
     "@convex-dev/workos": "^0.0.1",
     "@effect/opentelemetry": "^0.60.0",
