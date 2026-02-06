@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/lib/hooks/use-mobile";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -13,6 +14,7 @@ interface SettingsShellProps {
 }
 
 export function SettingsShell({ children, sidebar }: SettingsShellProps) {
+  const t = useTranslations("Settings.Sidebar");
   const isMobile = useIsMobile();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -83,7 +85,7 @@ export function SettingsShell({ children, sidebar }: SettingsShellProps) {
               >
                 <Menu className="w-5 h-5" />
               </button>
-              <span className="font-semibold">Ajustes</span>
+              <span className="font-semibold">{t("title")}</span>
             </div>
           )}
           

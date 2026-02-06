@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import {
   usePaginatedQuery,
   useMutation,
@@ -62,13 +63,14 @@ interface Thread {
 
 const PAGE_SIZE = 20;
 const GROUP_ORDER = [
-  "Fijados",
-  "Hoy",
-  "Ayer",
-  "Esta Semana",
-  "Este Mes",
-  "Anteriores",
+  "pinned",
+  "today",
+  "yesterday",
+  "thisWeek",
+  "thisMonth",
+  "older",
 ] as const;
+type GroupKey = (typeof GROUP_ORDER)[number];
 const MAX_TITLE_LENGTH = 35;
 
 const sortThreads = (a: Thread, b: Thread) => {
@@ -83,6 +85,7 @@ const sortThreads = (a: Thread, b: Thread) => {
 
 export function ThreadSidebarInteractive({
 }: {}) {
+  const t = useTranslations("Chat.Sidebar");
   const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
   const { closeSidebar, isMobile: isMobileViewport } = useChatSidebarControls();
   const selectedThreadId = useSelectedThreadStore((s) => s.selectedThreadId);
@@ -279,18 +282,18 @@ export function ThreadSidebarInteractive({
       const diffInMs = now.getTime() - threadDate.getTime();
       const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
 
-      let groupKey: (typeof GROUP_ORDER)[number] | string = "Anteriores";
+      let groupKey: GroupKey = "older";
 
       if (thread.pinned) {
-        groupKey = "Fijados";
+        groupKey = "pinned";
       } else if (diffInDays === 0) {
-        groupKey = "Hoy";
+        groupKey = "today";
       } else if (diffInDays === 1) {
-        groupKey = "Ayer";
+        groupKey = "yesterday";
       } else if (diffInDays <= 7) {
-        groupKey = "Esta Semana";
+        groupKey = "thisWeek";
       } else if (diffInDays <= 30) {
-        groupKey = "Este Mes";
+        groupKey = "thisMonth";
       }
 
       if (!groups[groupKey]) {
@@ -299,7 +302,7 @@ export function ThreadSidebarInteractive({
 
       groups[groupKey]!.push(thread);
       return groups;
-    }, {} as Record<string, Thread[]>);
+    }, {} as Record<GroupKey, Thread[]>);
   }, [filteredThreads]);
 
   const deleteThread = useMutation(api.threads.deleteThread);
@@ -378,10 +381,10 @@ export function ThreadSidebarInteractive({
       const thread = combinedThreads.find((t) => t.threadId === threadId);
       await deleteThread({ threadId });
       await logThreadRemoved(String(threadId), thread?.title);
-      toast.success("Conversación eliminada");
+      toast.success(t("toastDeleted"));
     } catch (error) {
       console.error("Failed to delete thread:", error);
-      toast.error("Error al eliminar la conversación");
+      toast.error(t("toastDeleteError"));
     }
   };
 
@@ -398,7 +401,7 @@ export function ThreadSidebarInteractive({
   const handleSaveEdit = async (threadId: string) => {
     const trimmedTitle = editingTitle.trim();
     if (!trimmedTitle) {
-      toast.error("El título no puede estar vacío");
+      toast.error(t("toastTitleEmpty"));
       return;
     }
 
@@ -427,7 +430,7 @@ export function ThreadSidebarInteractive({
         delete newTitles[threadId];
         return newTitles;
       });
-      toast.success("Conversación renombrada");
+      toast.success(t("toastRenamed"));
     } catch (error) {
       console.error("Failed to rename thread:", error);
       // Revert optimistic and return to editing with original
@@ -438,7 +441,7 @@ export function ThreadSidebarInteractive({
       });
       setEditingThreadId(threadId);
       setEditingTitle(originalThread.title);
-      toast.error("Error al renombrar la conversación");
+      toast.error(t("toastRenameError"));
     }
   };
 
@@ -446,10 +449,10 @@ export function ThreadSidebarInteractive({
     event.stopPropagation();
     try {
       await togglePinThread({ threadId });
-      toast.success("Conversación fijada/desfijada");
+      toast.success(t("toastPinned"));
     } catch (error) {
       console.error("Failed to toggle pin:", error);
-      toast.error("Error al fijar/desfijar la conversación");
+      toast.error(t("toastPinError"));
     }
   };
 
@@ -630,8 +633,8 @@ export function ThreadSidebarInteractive({
                           <TooltipContent side="right" sideOffset={8}>
                             <p>
                               {thread.generationStatus === "pending"
-                                ? "Preparando respuesta..."
-                                : "Generando respuesta..."}
+                                ? t("statusPreparing")
+                                : t("statusGenerating")}
                             </p>
                           </TooltipContent>
                         </Tooltip>
@@ -645,7 +648,7 @@ export function ThreadSidebarInteractive({
                             />
                           </TooltipTrigger>
                           <TooltipContent side="right" sideOffset={8}>
-                            <p>Error al generar la respuesta</p>
+                            <p>{t("statusError")}</p>
                           </TooltipContent>
                         </Tooltip>
                       )}
@@ -682,7 +685,7 @@ export function ThreadSidebarInteractive({
             }
           >
             <EditIcon className="mr-2 h-3 w-3" />
-            Renombrar
+            {t("rename")}
           </ContextMenuItem>
           <ContextMenuItem
             className="hover:bg-hover"
@@ -692,7 +695,7 @@ export function ThreadSidebarInteractive({
             }}
           >
             <ShareIcon className="mr-2 h-3 w-3" />
-            {shareState.isShared ? "Opciones de compartir" : "Compartir chat"}
+            {shareState.isShared ? t("shareOptions") : t("shareChat")}
           </ContextMenuItem>
           <ContextMenuItem
             className="hover:bg-hover"
@@ -701,7 +704,7 @@ export function ThreadSidebarInteractive({
             }
           >
             <PinIcon className="mr-2 h-3 w-3" />
-            {thread.pinned ? "Desanclar" : "Fijar"}
+            {thread.pinned ? t("unpin") : t("pin")}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem
@@ -712,7 +715,7 @@ export function ThreadSidebarInteractive({
             }
           >
             <DeleteIcon className="mr-2 h-3 w-3" />
-            Eliminar
+            {t("delete")}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
@@ -720,7 +723,7 @@ export function ThreadSidebarInteractive({
   };
 
   const renderThreadGroup = (
-    groupName: (typeof GROUP_ORDER)[number],
+    groupName: GroupKey,
     groupThreads: Thread[] | undefined,
   ) => {
     if (!groupThreads || groupThreads.length === 0) {
@@ -731,7 +734,7 @@ export function ThreadSidebarInteractive({
       <div key={groupName} className="mb-4">
         <div className="px-5 py-1">
           <span className="text-xs font-semibold text-black/75 dark:text-popover-text tracking-wide">
-            {groupName}
+            {t(`groups.${groupName}`)}
           </span>
         </div>
         <div className="space-y-0.5 pl-5 pr-3">{groupThreads.map(renderThreadItem)}</div>
@@ -751,17 +754,17 @@ export function ThreadSidebarInteractive({
         <div className="flex h-full items-center justify-center px-5">
           <div className="text-center">
             <p className="text-sm text-muted-foreground">
-              No se encontraron chats que coincidan con &quot;{searchQuery}&quot;
+              {t("emptySearch", { query: searchQuery })}
             </p>
           </div>
         </div>
       );
     }
-    
+
     return (
       <div className="flex h-full items-center justify-center px-5">
         <div className="text-center text-muted-foreground">
-          <p className="text-sm">Aún no hay chats</p>
+          <p className="text-sm">{t("emptyChats")}</p>
         </div>
       </div>
     );

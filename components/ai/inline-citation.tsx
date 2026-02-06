@@ -13,6 +13,7 @@ import {
   HoverCardTrigger,
 } from '@/components/ai/ui/hover-card';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
 import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
 import {
   type ComponentProps,
@@ -197,6 +198,7 @@ export const InlineCitationCarouselPrev = ({
   className,
   ...props
 }: InlineCitationCarouselPrevProps) => {
+  const t = useTranslations('Chat.Citation');
   const api = useCarouselApi();
 
   const handleClick = useCallback(() => {
@@ -207,7 +209,7 @@ export const InlineCitationCarouselPrev = ({
 
   return (
     <button
-      aria-label="Anterior"
+      aria-label={t('previous')}
       className={cn('shrink-0', className)}
       onClick={handleClick}
       type="button"
@@ -224,6 +226,7 @@ export const InlineCitationCarouselNext = ({
   className,
   ...props
 }: InlineCitationCarouselNextProps) => {
+  const t = useTranslations('Chat.Citation');
   const api = useCarouselApi();
 
   const handleClick = useCallback(() => {
@@ -234,7 +237,7 @@ export const InlineCitationCarouselNext = ({
 
   return (
     <button
-      aria-label="Siguiente"
+      aria-label={t('next')}
       className={cn('shrink-0', className)}
       onClick={handleClick}
       type="button"

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
@@ -82,6 +83,7 @@ export function InstructionForm({
   onSuccess,
   onCancel,
 }: InstructionFormProps) {
+  const t = useTranslations("Settings.CustomInstructions");
   const createInstruction = useMutation(api.customInstructions.create);
   const updateInstruction = useMutation(api.customInstructions.update);
 
@@ -117,11 +119,7 @@ export function InstructionForm({
       onSuccess();
     } catch (error) {
       console.error("Failed to save instruction:", error);
-      toast.error(
-        initialData 
-          ? "Error al actualizar la instrucción. Por favor, intenta nuevamente."
-          : "Error al crear la instrucción. Por favor, intenta nuevamente."
-      );
+      toast.error(initialData ? t("updateError") : t("createError"));
     } finally {
       setIsLoading(false);
     }
@@ -133,14 +131,14 @@ export function InstructionForm({
         <div className="space-y-4">
           <div className="space-y-2">
             <label htmlFor="title" className="text-sm font-medium text-foreground dark:text-popover-text">
-              Título {formData.title.length >= LIMITS.TITLE && <span className="text-[10px] text-muted-foreground font-normal">({formData.title.length}/{LIMITS.TITLE})</span>}
+              {t("titleLabel")} {formData.title.length >= LIMITS.TITLE && <span className="text-[10px] text-muted-foreground font-normal">({formData.title.length}/{LIMITS.TITLE})</span>}
             </label>
             <div className="flex gap-2">
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value.slice(0, LIMITS.TITLE) })}
-                placeholder="Ej: Analista de Planes Estratégicos"
+                placeholder={t("namePlaceholder")}
                 className="bg-white/50 dark:bg-popover-main/50 border-border/60 focus:border-primary/50 h-10 rounded-lg flex-1"
                 required
                 maxLength={LIMITS.TITLE}
@@ -170,7 +168,7 @@ export function InstructionForm({
                 >
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <p className="text-[10px] font-bold uppercase text-muted-foreground/70 px-1">Seleccionar Icono</p>
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground/70 px-1">{t("selectIcon")}</p>
                       <div className="grid grid-cols-4 gap-2">
                         {AVAILABLE_ICONS.map((item) => (
                           <button
@@ -191,7 +189,7 @@ export function InstructionForm({
                       </div>
                     </div>
                     <div className="space-y-2 border-t border-border/40 pt-3">
-                      <p className="text-[10px] font-bold uppercase text-muted-foreground/70 px-1">Seleccionar Color</p>
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground/70 px-1">{t("selectColor")}</p>
                       <div className="flex flex-wrap gap-2 px-1">
                         {AVAILABLE_COLORS.map((color) => (
                           <button
@@ -217,7 +215,7 @@ export function InstructionForm({
 
           <div className="space-y-2">
             <label htmlFor="description" className="text-sm font-medium text-foreground dark:text-popover-text">
-              Descripción Corta {formData.description.length >= LIMITS.DESCRIPTION && <span className="text-[10px] text-muted-foreground font-normal">({formData.description.length}/{LIMITS.DESCRIPTION})</span>}
+              {t("shortDescriptionLabel")} {formData.description.length >= LIMITS.DESCRIPTION && <span className="text-[10px] text-muted-foreground font-normal">({formData.description.length}/{LIMITS.DESCRIPTION})</span>}
             </label>
             <Input
               id="description"
@@ -225,7 +223,7 @@ export function InstructionForm({
               onChange={(e) =>
                 setFormData({ ...formData, description: e.target.value.slice(0, LIMITS.DESCRIPTION) })
               }
-              placeholder="Ej: Analiza planes estratégicos y proporciona recomendaciones basadas en datos"
+              placeholder={t("descriptionPlaceholder")}
               className="bg-white/50 dark:bg-popover-main/50 border-border/60 focus:border-primary/50 h-10 rounded-lg"
               maxLength={LIMITS.DESCRIPTION}
             />
@@ -236,8 +234,8 @@ export function InstructionForm({
             className="flex items-center justify-between p-4 rounded-xl border border-border/60 bg-white/30 dark:bg-popover-main/30 shadow-sm cursor-pointer hover:bg-white/40 dark:hover:bg-popover-main/40 transition-colors"
           >
             <div className="space-y-0.5">
-              <span className="text-sm font-medium text-foreground dark:text-popover-text">Compartir con la Organización</span>
-              <p className="text-[11px] text-muted-foreground">Todos los miembros podrán ver y usar esta instrucción.</p>
+              <span className="text-sm font-medium text-foreground dark:text-popover-text">{t("shareWithOrg")}</span>
+              <p className="text-[11px] text-muted-foreground">{t("shareWithOrgDescription")}</p>
             </div>
             <Switch
               id="shared"
@@ -256,14 +254,14 @@ export function InstructionForm({
               onClick={onCancel}
               className="cursor-pointer rounded-lg font-medium"
             >
-              Cancelar
+              {t("cancel")}
             </Button>
             <Button
               type="submit"
               variant="accent"
               className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium min-w-[150px]"
             >
-              Siguiente
+              {t("next")}
             </Button>
           </div>
         </div>
@@ -271,7 +269,7 @@ export function InstructionForm({
         <div className="space-y-4">
           <div className="space-y-2">
             <label htmlFor="instructions" className="text-sm font-medium text-foreground dark:text-popover-text">
-              Instrucciones {formData.instructions.length >= LIMITS.INSTRUCTIONS && <span className="text-[10px] text-muted-foreground font-normal">({formData.instructions.length}/{LIMITS.INSTRUCTIONS})</span>}
+              {t("instructionsLabel")} {formData.instructions.length >= LIMITS.INSTRUCTIONS && <span className="text-[10px] text-muted-foreground font-normal">({formData.instructions.length}/{LIMITS.INSTRUCTIONS})</span>}
             </label>
             <Textarea
               id="instructions"
@@ -279,7 +277,7 @@ export function InstructionForm({
               onChange={(e) =>
                 setFormData({ ...formData, instructions: e.target.value.slice(0, LIMITS.INSTRUCTIONS) })
               }
-              placeholder={`Ejemplo:\n Eres un analista de planes estratégicos profesional\n\n• Analiza propuestas de negocio con un enfoque estructurado\n• Identifica fortalezas y debilidades de cada propuesta\n• Evalúa la viabilidad financiera y operativa\n• Proporciona recomendaciones concretas y accionables\n• Utiliza datos y métricas para respaldar tus análisis\n• Mantén un tono objetivo y profesional\n• Enfócate en la ejecutabilidad y el impacto potencial`}
+              placeholder={t("contentPlaceholder")}
               className="bg-white/50 dark:bg-popover-main/50 border-border/60 focus:border-primary/50 min-h-[300px] rounded-xl resize-none p-4 text-sm leading-relaxed"
               required
               autoFocus
@@ -294,7 +292,7 @@ export function InstructionForm({
               onClick={() => setStep(1)}
               className="cursor-pointer rounded-lg font-medium"
             >
-              Atrás
+              {t("back")}
             </Button>
             <div className="flex gap-3">
               <Button
@@ -304,7 +302,7 @@ export function InstructionForm({
                 className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium min-w-[150px]"
               >
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {initialData ? "Actualizar" : "Crear Instrucción"}
+                {initialData ? t("update") : t("createInstruction")}
               </Button>
             </div>
           </div>

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ai/ui/button";
 import { UpgradeModal } from "./UpgradeModal";
 import { usePricingContext } from "@/lib/use-pricing-context";
 
 export function UpgradeButton() {
+  const t = useTranslations("Chat.Upgrade");
   const pricingContext = usePricingContext();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -25,7 +27,7 @@ export function UpgradeButton() {
         onClick={() => setIsModalOpen(true)}
         className="text-xs px-4"
       >
-        Actualizar a Plus
+        {t("buttonLabel")}
       </Button>
       <UpgradeModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </>

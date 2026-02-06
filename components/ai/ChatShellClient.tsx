@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, useEffect, createContext, useContext } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -29,6 +30,7 @@ type ChatShellClientProps = {
 };
 
 export function ChatShellClient({ children, className, sidebar }: ChatShellClientProps) {
+  const t = useTranslations("Chat.Sidebar");
   const isMobile = useIsMobile();
   const [isOpen, setIsOpen] = useState<boolean>(() => !isMobile);
 
@@ -121,7 +123,7 @@ export function ChatShellClient({ children, className, sidebar }: ChatShellClien
                       size="icon"
                       onClick={toggle}
                       aria-pressed={isOpen}
-                      title={`${isOpen ? 'Hide' : 'Show'} sidebar (⌘+B)`}
+                      title={isOpen ? t("hideSidebar") : t("showSidebar")}
                     >
                       {isOpen ? (
                         <ChevronLeftIcon className="size-4" />

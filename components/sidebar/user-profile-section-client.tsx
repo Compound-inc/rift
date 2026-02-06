@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useOrgContext } from "@/contexts/org-context";
@@ -41,6 +42,7 @@ function getPlanBadgeStyles(plan: string) {
 }
 
 export function UserProfileSectionClient({ serverSkeleton }: UserProfileSectionClientProps) {
+  const t = useTranslations("Chat.Sidebar");
   const router = useRouter();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { orgInfo } = useOrgContext();
@@ -81,7 +83,7 @@ export function UserProfileSectionClient({ serverSkeleton }: UserProfileSectionC
     const displayName =
       user.firstName && user.lastName
         ? `${user.firstName} ${user.lastName}`
-        : user.firstName || "User";
+        : user.firstName || t("user");
     void saveSidebarProfile(userKey, {
       displayName,
       profilePictureUrl: user.profilePictureUrl,
@@ -116,7 +118,7 @@ export function UserProfileSectionClient({ serverSkeleton }: UserProfileSectionC
             {user?.profilePictureUrl || optimisticAvatarUrl ? (
               <Image
                 src={(user?.profilePictureUrl || optimisticAvatarUrl) as string}
-                alt={(user?.firstName || optimisticDisplayName || "User") as string}
+                alt={(user?.firstName || optimisticDisplayName || t("user")) as string}
                 width={32}
                 height={32}
                 className="w-full h-full object-cover"
@@ -125,7 +127,7 @@ export function UserProfileSectionClient({ serverSkeleton }: UserProfileSectionC
             ) : (
               <Image
                 src="/avatar.png"
-                alt="Default avatar"
+                alt={t("defaultAvatar")}
                 width={32}
                 height={32}
                 className="w-full h-full object-cover"
@@ -138,7 +140,7 @@ export function UserProfileSectionClient({ serverSkeleton }: UserProfileSectionC
               <p className="text-sm font-medium truncate">
                 {user?.firstName && user?.lastName
                   ? `${user.firstName} ${user.lastName}`
-                  : user?.firstName || optimisticDisplayName || "User"}
+                  : user?.firstName || optimisticDisplayName || t("user")}
               </p>
               {(orgInfo?.plan || optimisticPlan) && (
                 <Badge 
@@ -168,7 +170,7 @@ export function UserProfileSectionClient({ serverSkeleton }: UserProfileSectionC
       <Button
         className="w-full bg-accent hover:bg-accent/90 text-white rounded-lg font-medium"
       >
-        Iniciar sesión
+        {t("signIn")}
       </Button>
     </Link>
   );

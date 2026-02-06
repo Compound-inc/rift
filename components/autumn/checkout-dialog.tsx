@@ -4,6 +4,7 @@ import type { CheckoutParams, CheckoutResult, ProductItem } from "autumn-js";
 import { ArrowRight, Check, ChevronDown, Loader2 } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
 	Accordion,
 	AccordionContent,
@@ -215,7 +216,7 @@ export default function CheckoutDialog(params: CheckoutDialogProps) {
 	}
 
 	const { open, setOpen } = params;
-	const { title, message } = getCheckoutContent(checkoutResult);
+	const { title, message } = getCheckoutContent(checkoutResult, t);
 
 	const isFree = checkoutResult?.product.properties?.is_free;
 	const isPaid = isFree === false;
@@ -285,7 +286,7 @@ export default function CheckoutDialog(params: CheckoutDialogProps) {
 								<Loader2 className="w-4 h-4 animate-spin" />
 							) : (
 								<>
-									<span>Confirmar</span>
+									<span>{t("confirm")}</span>
 									<ArrowRight className="h-4 w-4 shrink-0" />
 								</>
 							)}
@@ -319,9 +320,10 @@ function PriceInformation({
 }
 
 function DueAmounts({ checkoutResult }: { checkoutResult: CheckoutResult }) {
+	const t = useTranslations("Autumn");
 	const { next_cycle, product } = checkoutResult;
 	const nextCycleAtStr = next_cycle
-		? new Date(next_cycle.starts_at).toLocaleDateString("es-MX")
+		? new Date(next_cycle.starts_at).toLocaleDateString(undefined, { dateStyle: "long" })
 		: undefined;
 
 	const hasUsagePrice = product.items.some(
@@ -334,7 +336,7 @@ function DueAmounts({ checkoutResult }: { checkoutResult: CheckoutResult }) {
 		<div className="flex flex-col gap-3">
 			<div className="flex items-baseline justify-between gap-4">
 				<p className={cn("text-sm font-medium", TEXT_PRIMARY)}>
-					Total a pagar hoy
+					{t("totalDueToday")}
 				</p>
 				<p className={cn("text-2xl font-bold tracking-tight", TEXT_PRIMARY)}>
 					{formatCurrency({
@@ -345,13 +347,13 @@ function DueAmounts({ checkoutResult }: { checkoutResult: CheckoutResult }) {
 			</div>
 			{showNextCycle && (
 				<div className={cn("flex justify-between text-sm", TEXT_MUTED)}>
-					<span>En el próximo ciclo ({nextCycleAtStr})</span>
+					<span>{t("nextCycle", { date: nextCycleAtStr ?? "" })}</span>
 					<span>
 						{formatCurrency({
 							amount: next_cycle.total,
 							currency: checkoutResult?.currency,
 						})}
-						{hasUsagePrice && " + uso"}
+						{hasUsagePrice && t("usage")}
 					</span>
 				</div>
 			)}
@@ -366,6 +368,7 @@ function ProductItems({
 	checkoutResult: CheckoutResult;
 	setCheckoutResult: (checkoutResult: CheckoutResult) => void;
 }) {
+	const t = useTranslations("Autumn");
 	const isUpdateQuantity =
 		checkoutResult?.product.scenario === "active" &&
 		checkoutResult.product.properties.updateable;
@@ -378,7 +381,7 @@ function ProductItems({
 
 	return (
 		<div className="flex flex-col gap-4">
-			<p className={cn("text-sm font-medium", TEXT_PRIMARY)}>Resumen</p>
+			<p className={cn("text-sm font-medium", TEXT_PRIMARY)}>{t("summary")}</p>
 			<ul className="space-y-3 list-none p-0 m-0">
 				{items?.map((item, index) => {
 					if (item.usage_model === "prepaid") {
@@ -400,8 +403,8 @@ function ProductItems({
 					const label = item.feature
 						? item.feature.name
 						: isOneOff
-							? "Concepto"
-							: "Suscripción mensual";
+							? t("concept")
+							: t("monthlySubscription");
 					const value = `${translateBillingToSpanish(item.display?.primary_text)} ${translateBillingToSpanish(item.display?.secondary_text)}`.trim();
 
 					return (
@@ -494,6 +497,7 @@ const PrepaidItem = ({
 	checkoutResult: CheckoutResult;
 	setCheckoutResult: (checkoutResult: CheckoutResult) => void;
 }) => {
+	const t = useTranslations("Autumn");
 	const { quantity = 0, billing_units: billingUnits = 1 } = item;
 	const [quantityInput, setQuantityInput] = useState<string>(
 		(quantity / billingUnits).toString(),
@@ -594,7 +598,7 @@ const PrepaidItem = ({
 									{loading ? (
 										<Loader2 className="animate-spin h-4 w-4" />
 									) : (
-										"Guardar"
+										t("save")
 									)}
 								</Button>
 							</div>

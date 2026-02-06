@@ -1,36 +1,41 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme } from "next-themes";
+import { useTranslations } from "next-intl";
 import { Monitor } from "lucide-react";
 
 type Theme = "light" | "dark" | "system";
 
-const themeOptions = [
-  {
-    id: "light" as Theme,
-    name: "Claro",
-    description: "Tema claro por defecto",
-    preview: "bg-white",
-    icon: "bg-gray-100",
-  },
-  {
-    id: "dark" as Theme,
-    name: "Oscuro",
-    description: "Tema oscuro para poca luz",
-    preview: "bg-gray-900",
-    icon: "bg-gray-700",
-  },
-  {
-    id: "system" as Theme,
-    name: "Sistema",
-    description: "Seguir preferencia del sistema",
-    preview: "split-preview",
-    icon: "monitor",
-  },
-] as const;
+function getThemeOptions(t: (key: string) => string) {
+  return [
+    {
+      id: "light" as Theme,
+      name: t("themeLight"),
+      description: t("themeLightDescription"),
+      preview: "bg-white",
+      icon: "bg-gray-100",
+    },
+    {
+      id: "dark" as Theme,
+      name: t("themeDark"),
+      description: t("themeDarkDescription"),
+      preview: "bg-gray-900",
+      icon: "bg-gray-700",
+    },
+    {
+      id: "system" as Theme,
+      name: t("themeSystem"),
+      description: t("themeSystemDescription"),
+      preview: "split-preview",
+      icon: "monitor",
+    },
+  ] as const;
+}
 
 export function AppearanceSettings() {
+  const t = useTranslations("Settings.Appearance");
+  const themeOptions = useMemo(() => getThemeOptions(t), [t]);
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -72,7 +77,7 @@ export function AppearanceSettings() {
             onKeyDown={(e) => handleKeyDown(e, themeOption.id)}
             tabIndex={0}
             role="button"
-            aria-label={`Seleccionar tema ${themeOption.name.toLowerCase()}`}
+            aria-label={t("selectThemeAria", { theme: themeOption.name })}
             aria-pressed={isSelected}
           >
             <div

@@ -13,6 +13,7 @@ import {
   ColumnFiltersState,
   VisibilityState,
 } from "@tanstack/react-table";
+import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
@@ -203,7 +204,7 @@ export function DataTable<TData, TValue>({
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  {emptyStateMessage}
+                  {resolvedEmptyMessage}
                 </TableCell>
               </TableRow>
             )}

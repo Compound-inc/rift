@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/icons/landing-icons";
 import { Scim, RedoIcon } from "@/components/ui/icons/svg-icons";
 import { Check, ShieldCheck } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 
 const priceFormatters: Record<string, Intl.NumberFormat> = {};
 
@@ -26,24 +27,22 @@ function formatPrice(amount: number, currency: string) {
   return priceFormatters[currency].format(amount);
 }
 
-function getFeatureIcon(feature: string) {
-  const lowerFeature = feature.toLowerCase();
+const FEATURE_ICONS_BY_PLAN: Record<
+  PlanSlug,
+  Array<typeof StandarIcon | typeof PremiumIcon | typeof AIModelsIcon | typeof RedoIcon | typeof SoporteIcon | typeof ExpandIcon | typeof SSOIcon | typeof LogsIcon | typeof Scim | typeof ShieldCheck | typeof Check>
+> = {
+  plus: [StandarIcon, PremiumIcon, AIModelsIcon, RedoIcon],
+  pro: [StandarIcon, PremiumIcon, AIModelsIcon, SoporteIcon, RedoIcon],
+  enterprise: [ExpandIcon, SSOIcon, LogsIcon, Scim, ShieldCheck, SoporteIcon],
+};
 
-  if (lowerFeature.includes("mensajes estándar")) return StandarIcon;
-  if (lowerFeature.includes("mensajes premium")) return PremiumIcon;
-  if (lowerFeature.includes("modelos")) return AIModelsIcon;
-  if (lowerFeature.includes("historial")) return RedoIcon;
-  if (lowerFeature.includes("soporte")) return SoporteIcon;
-  if (lowerFeature.includes("límites")) return ExpandIcon;
-  if (lowerFeature.includes("sso")) return SSOIcon;
-  if (lowerFeature.includes("logs")) return LogsIcon;
-  if (lowerFeature.includes("seicm")) return Scim;
-  if (lowerFeature.includes("sla")) return ShieldCheck;
-
-  return Check;
+function getFeatureIcon(slug: PlanSlug, featureIndex: number) {
+  const icons = FEATURE_ICONS_BY_PLAN[slug];
+  return icons?.[featureIndex] ?? Check;
 }
 
-export default function PricingSection() {
+export default async function PricingSection() {
+  const t = await getTranslations("Landing.Pricing");
   return (
     <section
       className="flex w-full flex-col items-center scroll-mt-20 pt-24 md:pt-0"
@@ -56,13 +55,13 @@ export default function PricingSection() {
           id="pricing-heading"
           className="text-3xl font-bold tracking-tighter sm:text-4xl md:text-5xl text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white"
         >
-          Planes Simples y Transparentes
+          {t("heading")}
         </h2>
         <p
           id="pricing-summary"
           className="max-w-[700px] text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/0.6)] dark:text-zinc-400 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed"
         >
-          Elige el plan que mejor se adapte a tus necesidades.<br /> Sin costos ocultos.
+          {t("summary")}
         </p>
       </div>
 
@@ -84,51 +83,67 @@ export default function PricingSection() {
         {/* Content container */}
         <div className="max-lg:h-auto max-lg:flex-col relative flex w-full items-stretch justify-center gap-8 lg:gap-0 overflow-hidden">
           {landingPlans.map((plan, index) => {
+            const planName = t(`plans.${plan.slug}.name`);
+            const planDescription = t(`plans.${plan.slug}.description`);
+            const periodKey =
+              plan.slug !== "enterprise"
+                ? `/${t(`plans.${plan.slug}.period`)}`
+                : "";
             const formattedPrice =
-              plan.priceAmount !== null ? formatPrice(plan.priceAmount, plan.currency) : "Custom";
-            const period = plan.billingPeriodLabel ? `/${plan.billingPeriodLabel}` : "";
-            const planSlug = plan.name.toLowerCase() as PlanSlug;
+              plan.priceAmount !== null
+                ? formatPrice(plan.priceAmount, plan.currency)
+                : t("customPrice");
+            const translatedButtonText = t(`plans.${plan.slug}.buttonText`);
+            const features = Array.from({ length: plan.featureCount }, (_, i) =>
+              t(`plans.${plan.slug}.feature${i}`),
+            );
 
             return (
-              <div key={plan.name} className="contents">
+              <div key={plan.slug} className="contents">
                 {index > 0 && <VerticalDivider />}
                 <article
-                  aria-labelledby={`plan-${plan.name.toLowerCase()}-title`}
+                  aria-labelledby={`plan-${plan.slug}-title`}
                   className="relative z-[2] flex w-full flex-col items-center gap-6 px-6 py-12"
                 >
                   <GradientBackground id={plan.gradientId} />
 
                   {plan.popular && (
                     <div className="absolute top-4 px-3 py-1 bg-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] text-white dark:bg-white dark:text-black text-xs font-bold rounded-full uppercase tracking-wide">
-                      Más Popular
+                      {t("popularBadge")}
                     </div>
                   )}
 
                   <div className="flex flex-col items-center justify-center gap-2 text-center">
-                    <h3 id={`plan-${plan.name.toLowerCase()}-title`} className="text-2xl font-medium leading-6 tracking-tight text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white">
-                      {plan.name}
+                    <h3
+                      id={`plan-${plan.slug}-title`}
+                      className="text-2xl font-medium leading-6 tracking-tight text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white"
+                    >
+                      {planName}
                     </h3>
                     <div className="flex items-baseline justify-center text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white">
                       <span className="text-4xl font-bold tracking-tight">
                         {formattedPrice}
                       </span>
-                      {period && plan.priceAmount !== null && (
+                      {periodKey && plan.priceAmount !== null && (
                         <span className="ml-1 text-sm font-medium opacity-60">
-                          {period}
+                          {periodKey}
                         </span>
                       )}
                     </div>
                     <p className="text-sm leading-6 tracking-tight text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/0.6)] dark:text-zinc-400 max-w-[280px]">
-                      {plan.description}
+                      {planDescription}
                     </p>
                   </div>
 
-                  <ul className="flex-1 space-y-4 w-full max-w-[280px]" aria-label={`Características del plan ${plan.name}`}>
-                    {plan.features.map((feature) => {
-                      const Icon = getFeatureIcon(feature);
+                  <ul
+                    className="flex-1 space-y-4 w-full max-w-[280px]"
+                    aria-label={t("featuresAriaLabel", { planName })}
+                  >
+                    {features.map((feature, featureIndex) => {
+                      const Icon = getFeatureIcon(plan.slug, featureIndex);
                       return (
                         <li
-                          key={feature}
+                          key={featureIndex}
                           className="flex items-center text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/0.8)] dark:text-zinc-300"
                         >
                           <div className="mr-3 shrink-0">
@@ -141,7 +156,14 @@ export default function PricingSection() {
                   </ul>
 
                   <footer className="w-full max-w-[280px] mt-auto">
-                    <PricingPlanButton plan={plan} slug={planSlug} />
+                    <PricingPlanButton
+                      plan={plan}
+                      slug={plan.slug}
+                      translatedLabels={{
+                        name: planName,
+                        buttonText: translatedButtonText,
+                      }}
+                    />
                   </footer>
                 </article>
               </div>

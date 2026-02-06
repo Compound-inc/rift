@@ -1,6 +1,5 @@
 export { default as HeroSection } from "./hero-section";
 export { default as IntegrationsSection } from "./integrations-section";
-export { default as KnowledgeCenterSection } from "./knowledge-center-section";
 export { ModelsMarquee } from "./models-marquee";
 export { default as ArchitectureSection } from "./architecture-section";
 export { default as Navbar } from "./navbar";

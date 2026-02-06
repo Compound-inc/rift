@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Dialog } from "@radix-ui/themes";
 import { InfoCircledIcon } from "@radix-ui/react-icons";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ export function ModalDialog({
   subscriptionLevel,
   userId,
   organizationId,
-  buttonText = "Suscribir",
+  buttonText,
   trigger,
 }: {
   subscriptionLevel: string;
@@ -21,6 +22,7 @@ export function ModalDialog({
   buttonText?: string;
   trigger?: React.ReactNode;
 }) {
+  const t = useTranslations("Landing.ModalDialog");
   const router = useRouter();
   const { switchToOrganization } = useAuth();
 
@@ -34,9 +36,7 @@ export function ModalDialog({
     setLoading(true);
 
     if (!organizationId && orgName === "") {
-      setError(
-        "Por favor, completa el nombre de la organización antes de continuar.",
-      );
+      setError(t("errorOrgRequired"));
       setLoading(false);
       return;
     }
@@ -53,16 +53,12 @@ export function ModalDialog({
       return;
     } catch (err) {
       setLoading(false);
-      setError(
-        `Error al suscribirse al plan: ${
-          err instanceof Error ? err.message : "Error desconocido"
-        }`,
-      );
+      setError(t("errorSubscribe", { message: err instanceof Error ? err.message : t("errorUnknown") }));
       return;
     }
 
     setLoading(false);
-    setError("Error desconocido al suscribirse.");
+    setError(t("errorUnknown"));
   };
 
   return (
@@ -75,23 +71,23 @@ export function ModalDialog({
           onClick={() => setError("")}
           className="w-full mt-6 px-4 py-2 bg-accent text-white text-sm font-medium rounded-lg hover:bg-accent/90 transition-colors duration-200"
         >
-          {buttonText}
+          {buttonText ?? t("subscribe")}
         </button>
         )}
       </Dialog.Trigger>
       <Dialog.Content className="max-w-sm p-6">
         <Dialog.Title className="font-semibold text-base leading-6 mb-1">
-          Suscribirse a {subscriptionLevel}
+          {t("subscribeTo", { plan: subscriptionLevel })}
         </Dialog.Title>
 
         <div className="space-y-6">
           {!organizationId && (
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Nombre de la organización
+              {t("orgNameLabel")}
             </label>
             <SettingsInput
-              placeholder="Ingresa el nombre de tu organización"
+              placeholder={t("orgNamePlaceholder")}
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
               width="w-full"
@@ -101,7 +97,7 @@ export function ModalDialog({
           
           {organizationId && (
             <p className="text-sm text-gray-500">
-              Se suscribirá a la organización actual.
+              {t("willSubscribeCurrent")}
             </p>
           )}
 
@@ -117,7 +113,7 @@ export function ModalDialog({
           <div className="flex justify-end gap-3">
             <Dialog.Close>
               <button className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors duration-200">
-                Cancelar
+                {t("cancel")}
               </button>
             </Dialog.Close>
             <Dialog.Close>
@@ -126,7 +122,7 @@ export function ModalDialog({
                 disabled={loading}
                 className="px-4 py-2 bg-accent text-white text-sm font-medium rounded-lg hover:bg-accent/90 transition-colors duration-200 disabled:opacity-50"
               >
-                {loading ? "Procesando..." : "Suscribir"}
+                {loading ? t("processing") : t("subscribe")}
               </button>
             </Dialog.Close>
           </div>

@@ -1,11 +1,10 @@
+import type { PlanSlug } from "@/lib/pricing-context";
+
 export type LandingPlan = {
-  name: string;
+  slug: PlanSlug;
   priceAmount: number | null;
   currency: "MXN" | "USD";
-  billingPeriodLabel?: string;
-  description: string;
-  features: string[];
-  buttonText: string;
+  featureCount: number;
   href: string;
   popular?: boolean;
   gradientId: "1" | "2" | "3";
@@ -13,43 +12,28 @@ export type LandingPlan = {
 
 export const landingPlans: LandingPlan[] = [
   {
-    name: "Plus",
+    slug: "plus",
     priceAmount: 190,
     currency: "MXN",
-    billingPeriodLabel: "mes",
-    description: "Para usuarios que quieren probar el poder de la IA.",
-    features: ["1,000 mensajes estándar", "100 mensajes premium", "Acceso a todos los modelos", "Historial de chat limitado"],
-    buttonText: "Comenzar con Plus",
+    featureCount: 4,
     href: "/sign-up?plan=plus",
     gradientId: "1",
   },
   {
-    name: "Pro",
+    slug: "pro",
     priceAmount: 490,
     currency: "MXN",
-    billingPeriodLabel: "mes",
-    description: "Para profesionales que necesitan más capacidad.",
-    features: [
-      "2,700 mensajes estándar",
-      "270 mensajes premium",
-      "Acceso a todos los modelos",
-      "Soporte prioritario",
-      "Historial de chat ilimitado",
-    ],
-    buttonText: "Obtener Pro",
+    featureCount: 5,
     href: "/sign-up?plan=pro",
     popular: true,
     gradientId: "2",
   },
   {
-    name: "Enterprise",
+    slug: "enterprise",
     priceAmount: null,
     currency: "MXN",
-    description: "Para equipos grandes con necesidades específicas.",
-    features: ["Límites personalizados", "SSO (Single Sign-On)", "Logs de auditoría", "Integración SEICM", "SLA garantizado", "Soporte dedicado 24/7"],
-    buttonText: "Contactar Ventas",
+    featureCount: 6,
     href: "mailto:sales@rift.mx",
     gradientId: "3",
   },
 ];
-

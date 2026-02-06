@@ -5,23 +5,26 @@ import { TablerBrandOpenai } from "@/components/ui/icons/openai-icon";
 import { GoogleIcon } from "@/components/ui/icons/google-icon";
 import { XAiIcon } from "@/components/ui/icons/xai-icon";
 import { DeepSeekIcon } from "@/components/ui/icons/deepseek-icon";
+import { getTranslations } from "next-intl/server";
 
-export default function HeroSection() {
+export default async function HeroSection() {
+  const t = await getTranslations("Landing.Hero");
   return (
     <section id="hero" aria-labelledby="hero-heading" aria-describedby="hero-description" className="relative pt-32 md:pt-20">
       <div className="container mx-auto md:px-4 sm:px-0 lg:px-4 relative z-10">
         <div className="flex flex-col items-center text-center max-w-5xl mx-auto">
           {/* Main Headline */}
           <h1 id="hero-heading" className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tighter font-bold mb-6 text-balance text-foreground">
-            Todos los modelos,<br />
+            {t("headline1")}
+            <br />
             <span className="px-2 bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-500 rounded-xl inline-block">
-              una sola plataforma
+              {t("headline2")}
             </span>
           </h1>
 
           {/* Subheadline */}
           <p id="hero-description" className="text-xl md:text-2xl text-muted-foreground max-w-3xl mb-8 leading-relaxed text-balance">
-            Olvídate de pagar múltiples suscripciones. RIFT unifica OpenAI, Anthropic, Google y más en una interfaz simple y potente.
+            {t("subheadline")}
           </p>
 
           {/* CTA Buttons */}
@@ -31,7 +34,7 @@ export default function HeroSection() {
 
           {/* Social Proof / Logos */}
           <div className="flex flex-col items-center gap-6 mb-12 opacity-80">
-            <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Potenciado por los líderes</p>
+            <p className="text-sm font-medium text-muted-foreground uppercase tracking-widest">{t("poweredBy")}</p>
             <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 grayscale hover:grayscale-0 transition-all duration-300">
               <div className="flex items-center gap-2 opacity-70 hover:opacity-100 transition-opacity">
                 <TablerBrandOpenai className="h-6 w-auto" />
@@ -61,7 +64,7 @@ export default function HeroSection() {
             <div className="absolute -inset-1 bg-gradient-to-r from-amber-500/20 to-purple-600/20 dark:from-amber-500/35 dark:to-purple-600/35 rounded-2xl blur opacity-100" aria-hidden="true"></div>
             <Image
               src="/chat_light.webp"
-              alt="Interfaz de Chat RIFT con múltiples modelos"
+              alt={t("imageAlt")}
               width={1200}
               height={800}
               className="relative rounded-lg w-full h-auto border border-border shadow-sm block dark:hidden"
@@ -69,13 +72,13 @@ export default function HeroSection() {
             />
             <Image
               src="/chat_dark.webp"
-              alt="Interfaz de Chat RIFT con múltiples modelos"
+              alt={t("imageAlt")}
               width={1200}
               height={800}
               className="relative rounded-lg w-full h-auto border border-border shadow-sm hidden dark:block"
               priority
             />
-            <figcaption className="sr-only">Vista de la consola de chat de RIFT combinando modelos líderes.</figcaption>
+            <figcaption className="sr-only">{t("figcaption")}</figcaption>
           </figure>
         </div>
       </div>

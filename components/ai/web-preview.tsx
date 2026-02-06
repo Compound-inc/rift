@@ -15,6 +15,7 @@ import {
 } from '@/components/ai/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ChevronDownIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import type { ComponentProps, ReactNode } from 'react';
 import { createContext, useContext, useState } from 'react';
 
@@ -132,6 +133,7 @@ export const WebPreviewUrl = ({
   onKeyDown,
   ...props
 }: WebPreviewUrlProps) => {
+  const t = useTranslations('Chat.WebPreview');
   const { url, setUrl } = useWebPreview();
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -147,7 +149,7 @@ export const WebPreviewUrl = ({
       className="h-8 flex-1 text-sm"
       onChange={onChange}
       onKeyDown={handleKeyDown}
-      placeholder="Ingresar URL..."
+      placeholder={t('urlPlaceholder')}
       value={value ?? url}
       {...props}
     />
@@ -164,6 +166,7 @@ export const WebPreviewBody = ({
   src,
   ...props
 }: WebPreviewBodyProps) => {
+  const t = useTranslations('Chat.WebPreview');
   const { url } = useWebPreview();
 
   return (
@@ -172,7 +175,7 @@ export const WebPreviewBody = ({
         className={cn('size-full', className)}
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation"
         src={(src ?? url) || undefined}
-        title="Vista previa"
+        title={t('previewTitle')}
         {...props}
       />
       {loading}
@@ -194,6 +197,7 @@ export const WebPreviewConsole = ({
   children,
   ...props
 }: WebPreviewConsoleProps) => {
+  const t = useTranslations('Chat.WebPreview');
   const { consoleOpen, setConsoleOpen } = useWebPreview();
 
   return (
@@ -208,7 +212,7 @@ export const WebPreviewConsole = ({
           className="flex w-full items-center justify-between p-4 text-left font-medium hover:bg-muted/50"
           variant="ghost"
         >
-          Consola
+          {t('console')}
           <ChevronDownIcon
             className={cn(
               'h-4 w-4 transition-transform duration-200',
@@ -225,7 +229,7 @@ export const WebPreviewConsole = ({
       >
         <div className="max-h-48 space-y-1 overflow-y-auto">
           {logs.length === 0 ? (
-            <p className="text-muted-foreground">No console output</p>
+            <p className="text-muted-foreground">{t("noConsoleOutput")}</p>
           ) : (
             logs.map((log, index) => (
               <div

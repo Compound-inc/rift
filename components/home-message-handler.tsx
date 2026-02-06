@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useMutation, useConvexAuth } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useModel } from "@/contexts/model-context";
@@ -19,6 +20,7 @@ interface HomeMessageHandlerProps {
 }
 
 export function HomeMessageHandler({ action }: HomeMessageHandlerProps) {
+  const t = useTranslations("Chat");
   const router = useRouter();
   const { selectedModel } = useModel();
   const { setInitialMessage } = useInitialMessage();
@@ -36,7 +38,7 @@ export function HomeMessageHandler({ action }: HomeMessageHandlerProps) {
       // Early check: If not authenticated, show error immediately
       // The retry logic will handle transient authentication states during token refresh
       if (!isAuthenticated) {
-        toast.error("Por favor inicia sesión para crear un chat.");
+        toast.error(t("signInToCreateChat"));
         console.error("User not authenticated when creating thread");
         throw new Error("User not authenticated when creating thread");
       }
@@ -82,9 +84,9 @@ export function HomeMessageHandler({ action }: HomeMessageHandlerProps) {
                          error?.message?.includes("user must be logged in");
       
       if (isAuthError) {
-        toast.error("Error de autenticación. Por favor recarga la página e intenta nuevamente.");
+        toast.error(t("authErrorReload"));
       } else {
-        toast.error("Error al crear el chat. Por favor intenta nuevamente.");
+        toast.error(t("createChatError"));
       }
 
       throw error instanceof Error ? error : new Error(String(error));

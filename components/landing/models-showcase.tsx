@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
 import { ArrowRightIcon, SparklesIcon } from "lucide-react";
 import { MODELS } from "@/lib/ai/ai-providers";
 import { AnthropicIcon } from "@/components/ui/icons/anthropic-icon";
@@ -13,6 +14,8 @@ import { LogosMistralAiIcon } from "@/components/ui/icons/mistral-icon";
 import { PrimeIntellectIcon } from "@/components/ui/icons/prime-intellect-icon";
 
 export function ModelsShowcase() {
+  const t = useTranslations('Landing.ModelsShowcase');
+  const locale = useLocale();
   // Provider icon mapping
   const providerIcons = {
     openai: TablerBrandOpenai,
@@ -62,7 +65,7 @@ export function ModelsShowcase() {
               {model.isPremium && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20">
                   <SparklesIcon className="size-2.5" />
-                  PRO
+                  {t('proBadge')}
                 </span>
               )}
             </div>
@@ -79,11 +82,11 @@ export function ModelsShowcase() {
       </div>
 
       <div className="flex justify-center">
-        <Link 
-          href="/models" 
+        <Link
+          href={locale === 'es' ? '/models' : `/${locale}/models`}
           className="inline-flex items-center justify-center px-8 py-3 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-full transition-all hover:scale-105 shadow-md hover:shadow-blue-500/25 group"
         >
-          Ver todos los modelos
+          {t('viewAllModels')}
           <ArrowRightIcon className="ml-2 size-4 group-hover:translate-x-1 transition-transform" />
         </Link>
           </div>

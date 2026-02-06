@@ -1,6 +1,7 @@
 "use client";
 
 import { useCustomer, useEntity } from "autumn-js/react";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "@/components/auth/auth-context";
 import { useOrgContext } from "@/contexts/org-context";
 import {
@@ -95,6 +96,7 @@ export function QuotaRemaining({
   type: "standard" | "premium";
   quotaInfo?: QuotaInfo;
 }) {
+  const t = useTranslations("Settings.Usage");
   const { quotaInfo: autumnQuota, isLoading } = useAutumnQuotaInfo();
   const quotaInfo = propQuotaInfo ?? autumnQuota;
 
@@ -110,11 +112,11 @@ export function QuotaRemaining({
   }
 
   const isUnlimited = limit === 0;
-  const remaining = isUnlimited ? "Ilimitado" : limit - currentUsage;
+  const remaining = limit - currentUsage;
 
   return (
     <p className="text-sm font-medium text-gray-500 dark:text-text-muted">
-      {remaining} mensajes restantes
+      {isUnlimited ? t("remainingUnlimited") : t("remaining", { count: remaining })}
     </p>
   );
 }
@@ -126,6 +128,7 @@ export function QuotaProgress({
   type: "standard" | "premium";
   quotaInfo?: QuotaInfo;
 }) {
+  const t = useTranslations("Settings.Usage");
   const { quotaInfo: autumnQuota, isLoading } = useAutumnQuotaInfo();
   const quotaInfo = propQuotaInfo ?? autumnQuota;
 
@@ -155,7 +158,7 @@ export function QuotaProgress({
     <>
       <Progress value={percentage} className="w-full h-2 [&>div]:bg-accent" />
       <p className="text-xs text-gray-500 dark:text-text-muted">
-        {percentage.toFixed(0)}% utilizado
+        {t("percentUsed", { percent: percentage.toFixed(0) })}
       </p>
     </>
   );
@@ -166,6 +169,8 @@ export function ResetDateText({
 }: {
   quotaInfo?: QuotaInfo;
 } = {}) {
+  const t = useTranslations("Settings.Usage");
+  const locale = useLocale();
   const { quotaInfo: autumnQuota, isLoading } = useAutumnQuotaInfo();
   const quotaInfo = propQuotaInfo ?? autumnQuota;
 
@@ -176,12 +181,12 @@ export function ResetDateText({
   const info = quotaInfo;
 
   const formatDate = (timestamp: number | undefined) => {
-    if (!timestamp) return "No disponible";
+    if (!timestamp) return t("notAvailable");
     const date = new Date(timestamp);
-    return date.toLocaleDateString('es-MX', { 
-      day: 'numeric', 
-      month: 'long', 
-      year: 'numeric' 
+    return date.toLocaleDateString(locale === "es" ? "es-MX" : "en-US", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
     });
   };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useMemo, useCallback } from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
@@ -68,34 +69,31 @@ const capabilityIcons = {
   supportsPDFInput: FileTextIcon,
 } as const;
 
-// Capability descriptions for tooltips
-const capabilityDescriptions = {
-  supportsTools: "Puede usar herramientas como buscar en internet",
-  supportsReasoning: "El modelo puede razonar",
-  supportsImageInput: "Puede procesar imágenes",
-  supportsPDFInput: "Puede procesar archivos PDF",
-} as const;
+const CAPABILITY_KEYS: Record<string, string> = {
+  supportsTools: "capabilityTools",
+  supportsReasoning: "capabilityReasoning",
+  supportsImageInput: "capabilityImage",
+  supportsPDFInput: "capabilityPdf",
+};
 
-// Provider display names
-const providerNames = {
-  openai: "OpenAI",
-  anthropic: "Anthropic",
-  google: "Google",
-  xai: "xAI",
-  openrouter: "OpenRouter",
-  deepseek: "DeepSeek",
-  mistral: "Mistral",
-  moonshotai: "Moonshot",
-  zai: "Z.AI",
-  "prime-intellect": "Prime Intellect",
-} as const;
+// Provider translation keys (Chat.ModelSelector.provider*)
+const providerNameKeys: Record<string, string> = {
+  openai: "providerOpenai",
+  anthropic: "providerAnthropic",
+  google: "providerGoogle",
+  xai: "providerXai",
+  openrouter: "providerOpenrouter",
+  deepseek: "providerDeepseek",
+  mistral: "providerMistral",
+  moonshotai: "providerMoonshot",
+  zai: "providerZai",
+  "prime-intellect": "providerPrimeIntellect",
+};
 
-// Recommended options configuration
+// Recommended options configuration (names/descriptions from Chat.ModelSelector)
 const RECOMMENDED_OPTIONS = [
   {
     id: "automatico",
-    name: "Automático",
-    description: "Selección inteligente del mejor modelo para tu consulta",
     icon: AutoIcon,
     color: "text-blue-500 dark:text-blue-300",
     bgColor: "hover:bg-blue-50 dark:hover:bg-blue-950/20",
@@ -103,8 +101,6 @@ const RECOMMENDED_OPTIONS = [
   },
   {
     id: "problemas_dificiles",
-    name: "Problemas Difíciles",
-    description: "Modelos especializados en razonamiento complejo",
     icon: ProblemasDificilesIcon,
     color: "text-purple-500 dark:text-purple-300",
     bgColor: "hover:bg-purple-50 dark:hover:bg-purple-950/20",
@@ -112,8 +108,6 @@ const RECOMMENDED_OPTIONS = [
   },
   {
     id: "escritura",
-    name: "Escritura",
-    description: "Optimizado para creación de contenido y redacción",
     icon: EscrituraIcon,
     color: "text-emerald-500 dark:text-emerald-300",
     bgColor: "hover:bg-emerald-50 dark:hover:bg-emerald-950/20",
@@ -121,14 +115,26 @@ const RECOMMENDED_OPTIONS = [
   },
   {
     id: "imagen",
-    name: "Imagen",
-    description: "Genera imágenes con IA",
     icon: ImageIcon,
     color: "text-amber-500 dark:text-amber-300",
     bgColor: "hover:bg-amber-50 dark:hover:bg-amber-950/20",
     borderColor: "hover:border-amber-200 dark:hover:border-amber-800",
   },
 ] as const;
+
+const OPTION_NAME_KEYS: Record<string, string> = {
+  automatico: "automatic",
+  problemas_dificiles: "hardProblems",
+  escritura: "writing",
+  imagen: "image",
+};
+
+const OPTION_DESC_KEYS: Record<string, string> = {
+  automatico: "automaticDesc",
+  problemas_dificiles: "hardProblemsDesc",
+  escritura: "writingDesc",
+  imagen: "imageDesc",
+};
 
 interface ModelSelectorProps {
   value: string;
@@ -141,6 +147,7 @@ function ModelSelector({
   onValueChange,
   className,
 }: ModelSelectorProps) {
+  const t = useTranslations("Chat.ModelSelector");
   const [activeTab, setActiveTab] = React.useState<"recomendado" | "avanzado">(
     "recomendado",
   );
@@ -187,6 +194,8 @@ function ModelSelector({
   const renderRecommendedItems = useCallback(() => (
     <>
       {RECOMMENDED_OPTIONS.map((option) => {
+        const name = OPTION_NAME_KEYS[option.id] ? t(OPTION_NAME_KEYS[option.id] as "automatic") : option.id;
+        const description = OPTION_DESC_KEYS[option.id] ? t(OPTION_DESC_KEYS[option.id] as "automaticDesc") : "";
         const IconComponent = option.icon;
 
         return (
@@ -207,10 +216,10 @@ function ModelSelector({
 
                 <div className="text-center space-y-1 flex-1 flex flex-col justify-center min-h-0">
                   <h4 className="font-medium text-sm text-popover-text">
-                    {option.name}
+                    {name}
                   </h4>
                   <p className="text-xs text-muted-foreground leading-snug line-clamp-2">
-                    {option.description}
+                    {description}
                   </p>
                 </div>
               </div>
@@ -246,7 +255,7 @@ function ModelSelector({
                 <selectedRecommended.icon
                   className={cn("size-4", selectedRecommended.color)}
                 />
-                <span className="font-medium">{selectedRecommended.name}</span>
+                <span className="font-medium">{OPTION_NAME_KEYS[selectedRecommended.id] ? t(OPTION_NAME_KEYS[selectedRecommended.id] as "automatic") : selectedRecommended.id}</span>
               </>
             ) : selectedModel ? (
               <>
@@ -265,7 +274,7 @@ function ModelSelector({
                 )}
               </>
             ) : (
-              <span className="font-medium">Seleccionar modelo</span>
+              <span className="font-medium">{t("selectModel")}</span>
             )}
           </div>
           <SelectPrimitive.Icon asChild>
@@ -293,13 +302,13 @@ function ModelSelector({
                 value="recomendado"
                 className="text-secondary data-[state=active]:bg-popover-main data-[state=active]:text-white px-4 py-3 min-w-max flex-shrink-0 rounded-md"
               >
-                Recomendado
+                {t("tabRecommended")}
               </TabsTrigger>
               <TabsTrigger
                 value="avanzado"
                 className="text-secondary data-[state=active]:bg-popover-main data-[state=active]:text-white px-4 py-3 min-w-max flex-shrink-0 rounded-md"
               >
-                Avanzado
+                {t("tabAdvanced")}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -309,10 +318,10 @@ function ModelSelector({
               <div className="px-4 py-4 md:px-6 md:py-6 space-y-4 md:space-y-6">
                 <div className="text-center mb-4 md:mb-6">
                   <h3 className="text-base md:text-lg font-semibold text-popover-text mb-2">
-                    Selección Recomendada
+                    {t("recommendedTitle")}
                   </h3>
                   <p className="text-sm text-muted-foreground leading-relaxed px-2">
-                    Opciones optimizadas para diferentes tipos de tareas
+                    {t("recommendedDescription")}
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-0.5">
@@ -325,10 +334,10 @@ function ModelSelector({
               <div className="px-4 py-4 md:px-6 md:py-6">
                 <div className="text-center mb-4 md:mb-6">
                   <h3 className="text-base md:text-lg font-semibold text-popover-text mb-2">
-                    Selección Avanzada
+                    {t("advancedTitle")}
                   </h3>
                   <p className="text-sm text-muted-foreground leading-relaxed px-2">
-                    Elige manualmente entre todos los modelos disponibles
+                    {t("advancedDescription")}
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
@@ -343,9 +352,9 @@ function ModelSelector({
                             {ProviderIcon && (
                               <ProviderIcon className="size-4" />
                             )}
-                            {providerNames[
-                              provider as keyof typeof providerNames
-                            ] || provider}
+                            {providerNameKeys[provider]
+                              ? t(providerNameKeys[provider] as "providerOpenai")
+                              : provider}
                           </SelectPrimitive.Label>
 
                           {models.map((model: BaseModelConfig) => (
@@ -366,9 +375,9 @@ function ModelSelector({
                             {ProviderIcon && (
                               <ProviderIcon className="size-4" />
                             )}
-                            {providerNames[
-                              provider as keyof typeof providerNames
-                            ] || provider}
+                            {providerNameKeys[provider]
+                              ? t(providerNameKeys[provider] as "providerOpenai")
+                              : provider}
                           </SelectPrimitive.Label>
 
                           {models.map((model: BaseModelConfig) => (
@@ -394,6 +403,7 @@ interface ModelItemProps {
 }
 
 function ModelItem({ model }: ModelItemProps) {
+  const t = useTranslations("Chat.ModelSelector");
   const ProviderIcon =
     providerIcons[model.provider as keyof typeof providerIcons];
 
@@ -431,7 +441,7 @@ function ModelItem({ model }: ModelItemProps) {
         {/* Context and capabilities positioned at the bottom */}
         <div className="flex items-center justify-between w-full mt-2">
         <span className="text-xs text-muted-foreground">
-          {Math.round(model.contextWindow / 1000)}K context
+          {t("contextK", { n: Math.round(model.contextWindow / 1000) })}
         </span>
 
         <div className="flex items-center gap-1 flex-wrap">
@@ -460,7 +470,7 @@ function ModelItem({ model }: ModelItemProps) {
                   </TooltipTrigger>
                   <TooltipContent>
                     <p className="text-xs">
-                      {capabilityDescriptions[capability as keyof typeof capabilityDescriptions]}
+                      {CAPABILITY_KEYS[capability] ? t(CAPABILITY_KEYS[capability] as "capabilityTools") : capability}
                     </p>
                   </TooltipContent>
                 </Tooltip>

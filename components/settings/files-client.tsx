@@ -2,6 +2,7 @@
 
 import { usePaginatedQuery, useMutation, useConvexAuth } from "convex/react";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
@@ -84,6 +85,7 @@ function getPreview(attachment: Attachment): React.ReactNode {
 }
 
 export function FilesClient() {
+  const t = useTranslations("Settings.Files");
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
   const { results: attachments, status, loadMore } = usePaginatedQuery(
     api.users.getUserAttachmentsPaginated,
@@ -108,7 +110,7 @@ export function FilesClient() {
   if (!isAuthLoading && !isAuthenticated) {
     return (
       <div className="text-center py-12 text-muted-foreground">
-        Inicia sesión para ver tus archivos.
+        {t("signInToView")}
       </div>
     );
   }
@@ -236,7 +238,7 @@ export function FilesClient() {
             onClick={handleBulkDelete}
             className="border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 bg-danger/30 hover:bg-danger/40 dark:bg-danger/30 dark:hover:bg-danger/40"
           >
-            Eliminar seleccionados
+            {t("deleteSelected")}
           </Button>
         </div>
       </div>
@@ -250,7 +252,7 @@ export function FilesClient() {
                 <Checkbox
                   checked={isAllSelected}
                   onCheckedChange={(checked) => handleSelectAll(checked === true)}
-                  aria-label="Seleccionar todo"
+                  aria-label={t("selectAll")}
                   className={cn(
                     "data-[state=unchecked]:bg-transparent border-border",
                     isSomeSelected && "data-[state=checked]:bg-accent"
@@ -258,10 +260,10 @@ export function FilesClient() {
                 />
               </TableHead>
               <TableHead>
-                <span className="text-xs font-semibold uppercase tracking-wide">Archivo</span>
+                <span className="text-xs font-semibold uppercase tracking-wide">{t("fileColumn")}</span>
               </TableHead>
               <TableHead>
-                <span className="text-xs font-semibold uppercase tracking-wide">Creado</span>
+                <span className="text-xs font-semibold uppercase tracking-wide">{t("createdColumn")}</span>
               </TableHead>
               <TableHead className="w-12" />
             </TableRow>
@@ -288,7 +290,7 @@ export function FilesClient() {
                     <Checkbox
                       checked={isRowSelected(attachment._id)}
                       onCheckedChange={(checked) => handleSelectRow(attachment._id, checked === true)}
-                      aria-label="Seleccionar fila"
+                      aria-label={t("selectRow")}
                       className="data-[state=unchecked]:bg-transparent border-border"
                     />
                   </TableCell>
@@ -319,7 +321,7 @@ export function FilesClient() {
                         handleDelete(attachment._id);
                       }}
                     >
-                      <span className="sr-only">Eliminar</span>
+                      <span className="sr-only">{t("delete")}</span>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>
@@ -340,7 +342,7 @@ export function FilesClient() {
             disabled={status !== "CanLoadMore"}
             className="gap-2 border border-border/60 bg-white/90 dark:bg-popover-secondary/75 dark:shadow-black/30 hover:bg-black/[0.04] dark:hover:bg-hover/30 hover:text-foreground dark:hover:text-popover-text disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Cargar más
+            {t("loadMore")}
           </Button>
         </div>
       )}
@@ -349,20 +351,20 @@ export function FilesClient() {
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="bg-popover-main backdrop-blur-sm border-border/50 shadow-lg max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-popover-text text-lg">Eliminar archivo</AlertDialogTitle>
+            <AlertDialogTitle className="text-popover-text text-lg">{t("deleteFile")}</AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-sm">
-              ¿Estás seguro de que quieres eliminar este archivo adjunto? Esta acción no se puede deshacer.
+              {t("deleteFileDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel className="bg-transparent border-border/50 text-muted-foreground hover:bg-popover-secondary/40 hover:text-popover-text">
-              Cancelar
+              {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction 
               onClick={confirmDelete} 
               className="bg-red-600 hover:bg-red-700 text-white border-0"
             >
-              Eliminar
+              {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -372,20 +374,20 @@ export function FilesClient() {
       <AlertDialog open={bulkDeleteDialogOpen} onOpenChange={setBulkDeleteDialogOpen}>
         <AlertDialogContent className="bg-popover-main backdrop-blur-sm border-border/50 shadow-lg max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-popover-text text-lg">Eliminar archivos</AlertDialogTitle>
+            <AlertDialogTitle className="text-popover-text text-lg">{t("deleteFiles")}</AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-sm">
-              ¿Estás seguro de que quieres eliminar {getPluralizationText(selectedIds.length)}? Esta acción no se puede deshacer.
+              {t("deleteFilesDescription", { count: getPluralizationText(selectedIds.length) })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel className="bg-transparent border-border/50 text-muted-foreground hover:bg-popover-secondary/40 hover:text-popover-text">
-              Cancelar
+              {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction 
               onClick={confirmBulkDelete} 
               className="bg-red-600 hover:bg-red-700 text-white border-0"
             >
-              Eliminar
+              {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

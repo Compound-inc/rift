@@ -1,4 +1,7 @@
+import type { ReactNode } from "react";
 import { type CheckoutResult } from "autumn-js";
+
+export type CheckoutContentTranslations = (key: string, values?: Record<string, string | number>) => string;
 
 function formatPlanName(name: string): string {
   const lower = name.toLowerCase();
@@ -7,13 +10,16 @@ function formatPlanName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
 }
 
-export const getCheckoutContent = (checkoutResult: CheckoutResult) => {
+export const getCheckoutContent = (
+  checkoutResult: CheckoutResult,
+  t: CheckoutContentTranslations
+): { title: ReactNode; message: ReactNode } => {
   const { product, current_product, next_cycle } = checkoutResult;
   const { is_one_off, is_free, has_trial, updateable } = product.properties;
   const scenario = product.scenario;
 
   const nextCycleAtStr = next_cycle
-    ? new Date(next_cycle.starts_at).toLocaleDateString("es-MX")
+    ? new Date(next_cycle.starts_at).toLocaleDateString(undefined, { dateStyle: "long" })
     : undefined;
 
   const productName = formatPlanName(product.name);
@@ -23,137 +29,99 @@ export const getCheckoutContent = (checkoutResult: CheckoutResult) => {
 
   if (is_one_off) {
     return {
-      title: <p>Comprar {productName}</p>,
-      message: (
-        <p>
-          Al confirmar, se cobrará a tu método de pago el monto indicado más
-          abajo.
-        </p>
-      ),
+      title: <p>{t("buyTitle", { plan: productName })}</p>,
+      message: <p>{t("buyMessage")}</p>,
     };
   }
 
   if (scenario == "active" && updateable) {
     if (updateable) {
       return {
-        title: <p>Actualizar cantidad del plan</p>,
-        message: (
-          <p>
-            Puedes cambiar la cantidad prepagada. La diferencia se cobrará o
-            acreditará de forma prorrateada según tu ciclo actual.
-          </p>
-        ),
+        title: <p>{t("updateQuantityTitle")}</p>,
+        message: <p>{t("updateQuantityMessage")}</p>,
       };
     }
   }
 
   if (has_trial) {
     return {
-      title: <p>Prueba gratuita de {productName}</p>,
-      message: (
-        <p>
-          Al confirmar, comenzará tu prueba gratuita de {productName}. La prueba
-          termina el {nextCycleAtStr}.
-        </p>
-      ),
+      title: <p>{t("trialTitle", { plan: productName })}</p>,
+      message: <p>{t("trialMessage", { plan: productName, date: nextCycleAtStr ?? "" })}</p>,
     };
   }
 
   switch (scenario) {
     case "scheduled":
       return {
-        title: <p>Cambio ya programado</p>,
+        title: <p>{t("scheduledTitle")}</p>,
         message: (
           <p>
-            Tu paso a {productName} ya está programado para el {nextCycleAtStr}.
-            No necesitas hacer nada más.
+            {t("scheduledMessage", { plan: productName, date: nextCycleAtStr ?? "" })}
           </p>
         ),
       };
 
     case "active":
       return {
-        title: <p>Ya tienes este plan</p>,
-        message: (
-          <p>Tu suscripción a {productName} ya está activa.</p>
-        ),
+        title: <p>{t("alreadyHaveTitle")}</p>,
+        message: <p>{t("alreadyHaveMessage", { plan: productName })}</p>,
       };
 
     case "new":
       if (is_free) {
         return {
-          title: <p>Activar {productName}</p>,
-          message: (
-            <p>
-              Al confirmar, se activará {productName} de inmediato y no se
-              realizará ningún cargo.
-            </p>
-          ),
+          title: <p>{t("activateTitle", { plan: productName })}</p>,
+          message: <p>{t("activateMessage", { plan: productName })}</p>,
         };
       }
 
       return {
-        title: <p>Suscribirte a {productName}</p>,
-        message: (
-          <p>
-            Al confirmar, se activará tu suscripción a {productName} y se
-            cobrará el monto indicado a tu método de pago.
-          </p>
-        ),
+        title: <p>{t("subscribeTitle", { plan: productName })}</p>,
+        message: <p>{t("subscribeMessage", { plan: productName })}</p>,
       };
     case "renew":
       return {
-        title: <p>Renovar suscripción</p>,
-        message: (
-          <p>
-            Al confirmar, se renovará tu suscripción a {productName} y se
-            realizará el cargo correspondiente.
-          </p>
-        ),
+        title: <p>{t("renewTitle")}</p>,
+        message: <p>{t("renewMessage", { plan: productName })}</p>,
       };
 
     case "upgrade":
       return {
-        title: <p>Subir a {productName}</p>,
-        message: (
-          <p>
-            Al confirmar, pasarás al plan {productName}. Se cobrará a tu método
-            de pago el monto indicado (prorrateado si aplica).
-          </p>
-        ),
+        title: <p>{t("upgradeTitle", { plan: productName })}</p>,
+        message: <p>{t("upgradeMessage", { plan: productName })}</p>,
       };
 
     case "downgrade":
       return {
-        title: <p>Bajar a {productName}</p>,
+        title: <p>{t("downgradeTitle", { plan: productName })}</p>,
         message: (
           <p>
-            Tu plan actual ({currentProductName}) se dará de baja y el plan{" "}
-            {productName} comenzará el {nextCycleAtStr}. El monto a pagar hoy se
-            muestra abajo.
+            {t("downgradeMessage", {
+              current: currentProductName,
+              plan: productName,
+              date: nextCycleAtStr ?? "",
+            })}
           </p>
         ),
       };
 
     case "cancel":
       return {
-        title: <p>Cancelar suscripción</p>,
+        title: <p>{t("cancelSubscriptionTitle")}</p>,
         message: (
           <p>
-            Tu suscripción a {currentProductName} terminará el{" "}
-            {nextCycleAtStr}. A partir de esa fecha no se realizarán más cargos.
+            {t("cancelSubscriptionMessage", {
+              plan: currentProductName,
+              date: nextCycleAtStr ?? "",
+            })}
           </p>
         ),
       };
 
     default:
       return {
-        title: <p>Cambio de plan</p>,
-        message: (
-          <p>
-            Revisa el resumen y el monto a pagar antes de confirmar el cambio.
-          </p>
-        ),
+        title: <p>{t("planChangeTitle")}</p>,
+        message: <p>{t("planChangeMessage")}</p>,
       };
   }
 };

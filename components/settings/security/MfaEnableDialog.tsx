@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect } from "react";
 import Image from "next/image";
 import { useTheme } from "next-themes";
+import { useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import { Button } from "@/components/ai/ui/button";
 import { SettingRow, SettingsInput } from "@/components/settings";
@@ -45,6 +46,7 @@ interface MfaEnableDialogProps {
 }
 
 export function MfaEnableDialog({ isOpen, onOpenChange, onSuccess, isPending: parentIsPending }: MfaEnableDialogProps) {
+  const t = useTranslations("Settings.Security");
   const [isPending, startTransition] = useTransition();
   const [totp, setTotp] = useState<TotpEnrollmentState>({ status: "idle" });
   const [mfaError, setMfaError] = useState<string | null>(null);
@@ -90,7 +92,7 @@ export function MfaEnableDialog({ isOpen, onOpenChange, onSuccess, isPending: pa
     startTransition(async () => {
       const result = await startTotpEnrollment();
       if (!result.success) {
-        setMfaError(result.error ?? "No se pudo iniciar la configuración.");
+        setMfaError(result.error ?? t("mfaSetupError"));
         setTotp({ status: "idle" });
         return;
       }
@@ -205,7 +207,7 @@ export function MfaEnableDialog({ isOpen, onOpenChange, onSuccess, isPending: pa
                         <div className="w-[180px] h-[180px] flex items-center justify-center">
                           <Image
                             src={qrCodeDataUrl}
-                            alt="TOTP QR code"
+                            alt={t("totpQrAlt")}
                             width={180}
                             height={180}
                             className="w-[180px] h-[180px] object-contain"
@@ -289,7 +291,7 @@ export function MfaEnableDialog({ isOpen, onOpenChange, onSuccess, isPending: pa
                           disabled={isLoading}
                           className="cursor-pointer rounded-lg font-medium"
                         >
-                          Cancelar
+                          {t("cancel")}
                         </Button>
                         <Button
                           type="button"
@@ -298,7 +300,7 @@ export function MfaEnableDialog({ isOpen, onOpenChange, onSuccess, isPending: pa
                           className="cursor-pointer rounded-lg font-medium gap-2 min-w-[150px]"
                           variant="accent"
                         >
-                          {isLoading ? "Verificando..." : "Verificar y activar"}
+                          {isLoading ? t("verifying") : t("verifyAndActivate")}
                         </Button>
                       </div>
                     </div>

@@ -3,7 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 import { DefaultChatTransport } from "ai";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { generateUUID } from "@/lib/utils";
 import { useModel } from "@/contexts/model-context";
 import { useInitialMessage } from "@/contexts/initial-message-context";
@@ -43,8 +43,9 @@ import {
   submitMessageEffect,
 } from "./services";
 import { uploadWithStateEffect } from "./services/upload-service";
-import { getErrorMessage } from "./errors";
+import { getTranslatedMessage } from "./errors";
 import { transformConvexMessages } from "./utils/transformConvexMessages";
+import { useTranslations } from "next-intl";
 
 const HISTORY_PAGE_SIZE = 20;
 const HISTORY_ROOT_MARGIN = "200px 0px 0px 0px";
@@ -97,6 +98,7 @@ function ChatInterfaceInternal({
   const setChatError = useChatUIStore((s) => s.setChatError);
   const customInstructionId = useChatUIStore((s) => s.customInstructionId);
   const setCustomInstructionId = useChatUIStore((s) => s.setCustomInstructionId);
+  const t = useTranslations("Chat");
   const [isDragActive, setIsDragActive] = useState(false);
   const dragCounterRef = useRef(0);
 
@@ -407,7 +409,7 @@ function ChatInterfaceInternal({
       onError(error: Error) {
         console.error("Chat error:", error);
         const handleError = Effect.gen(function* () {
-          const parsedError = yield* parseServerError(error);
+          const parsedError = yield* parseServerError(error, t);
 
           // Handle based on error type
           if (isNoSubscriptionError(parsedError)) {
@@ -437,13 +439,13 @@ function ChatInterfaceInternal({
           setQuotaError(null);
           setShowNoSubscriptionDialog(false);
           if (shouldShowErrorToast(parsedError)) {
-            triggerError(getErrorMessage(parsedError));
+            triggerError(getTranslatedMessage(parsedError, t));
           }
         });
 
         Effect.runPromise(handleError).catch((e) => {
           console.error("Error parsing failed:", e);
-          triggerError("An error occurred. Please try again.");
+          triggerError(t("errorTryAgain"));
         });
       },
       transport: new DefaultChatTransport({
@@ -538,9 +540,9 @@ function ChatInterfaceInternal({
       const displayMessage = causeMessage || error.message;
       
       if (error._tag === "RegenerationError") {
-        triggerError(`Failed to regenerate: ${displayMessage}`);
+        triggerError(t("regenerateError", { message: displayMessage }));
       } else if (error._tag === "EditError") {
-        triggerError(`Failed to edit: ${displayMessage}`);
+        triggerError(t("editError", { message: displayMessage }));
       }
     },
   });
@@ -815,14 +817,14 @@ function ChatInterfaceInternal({
         ),
         Effect.catchAll((error) =>
           Effect.sync(() => {
-            triggerError(getErrorMessage(error));
+            triggerError(getTranslatedMessage(error, t));
           })
         )
       );
 
       await Effect.runPromise(program);
     },
-    [handleRegenerateAfterUser, setMessages, triggerError, updateUserMessageContent],
+    [handleRegenerateAfterUser, setMessages, triggerError, updateUserMessageContent, t],
   );
 
   const sendMessageRef = useRef<((message: UIMessage) => Promise<void>) | null>(null);
@@ -942,7 +944,7 @@ function ChatInterfaceInternal({
       if (result._tag === "Left") {
         const error = result.left as any;
         if (error?._tag !== "AbortError") {
-          triggerError(getErrorMessage(error));
+          triggerError(getTranslatedMessage(error, t));
           setInput(messageContent);
           if (id === "welcome") {
             setMessages([]);
@@ -965,6 +967,7 @@ function ChatInterfaceInternal({
       setIsUploading,
       triggerError,
       regenerateAnchorRef,
+      t,
     ]
   );
 
@@ -1046,7 +1049,7 @@ function ChatInterfaceInternal({
                 <div ref={topSentinelRef} className="h-[1px] w-full" />
                 {isLoadingOlder && (
                   <div className="flex items-center justify-center py-2">
-                    <span className="text-xs text-muted-foreground">Cargando mensajes anteriores…</span>
+                    <span className="text-xs text-muted-foreground">{t("loadingOlderMessages")}</span>
                   </div>
                 )}
               </div>
@@ -1104,9 +1107,9 @@ function ChatInterfaceInternal({
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600/10">
               <AttachmentsIcon className="h-7 w-7 text-blue-600" />
             </div>
-            <h3 className="text-lg font-semibold mb-1">Arrastra y suelta archivos</h3>
-            <p className="text-sm text-muted-foreground mb-2">Archivos de imagen y PDF hasta 10MB cada uno</p>
-            <p className="text-xs text-muted-foreground">Máximo 5 archivos por mensaje</p>
+            <h3 className="text-lg font-semibold mb-1">{t("Dropzone.title")}</h3>
+            <p className="text-sm text-muted-foreground mb-2">{t("Dropzone.description")}</p>
+            <p className="text-xs text-muted-foreground">{t("Dropzone.maxFiles")}</p>
           </div>
         </div>
       )}

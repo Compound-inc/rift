@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
@@ -39,6 +40,7 @@ export function InstructionSelector({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: InstructionSelectorProps) {
+  const t = useTranslations("Settings.CustomInstructions");
   const { user } = useAuth();
   const { isAuthenticated } = useConvexAuth();
   const instructions = useQuery(
@@ -76,8 +78,8 @@ export function InstructionSelector({
         className="transition-none"
         title={
           selectedInstruction
-            ? `Instrucción: ${selectedInstruction.title}`
-            : "Configurar instrucciones"
+            ? t("instructionWithTitle", { title: selectedInstruction.title })
+            : t("configureTitle")
         }
         onClick={() => {
           if (disabled || isLoading) return;
@@ -90,16 +92,16 @@ export function InstructionSelector({
       <CommandDialog
         open={open}
         onOpenChange={setOpen}
-        title="Instrucciones personalizadas"
-        description="Selecciona una instrucción para aplicar a este mensaje."
+        title={t("dialogTitle")}
+        description={t("dialogDescription")}
         className="p-0 sm:max-w-[640px]"
       >
-        <CommandInput placeholder="Buscar instrucciones..." />
+        <CommandInput placeholder={t("searchPlaceholder")} />
         <CommandList className="max-h-[420px]">
           <CommandEmpty>
             <div className="py-6 px-4 text-center">
               <p className="text-sm text-muted-foreground mb-3">
-                No encontramos coincidencias.
+                {t("noMatches")}
               </p>
               <Link
                 href="/settings/custom-instructions"
@@ -107,7 +109,7 @@ export function InstructionSelector({
                 onClick={() => setOpen(false)}
               >
                 <PlusIcon className="h-3.5 w-3.5" />
-                Administrar instrucciones
+                {t("manageInstructions")}
               </Link>
             </div>
           </CommandEmpty>
@@ -121,7 +123,7 @@ export function InstructionSelector({
             >
               <div className="flex items-center gap-2 flex-1">
                 <Slash className="h-4 w-4 text-muted-foreground" />
-                <span>{selectedId ? "Desactivar instrucción" : "Sin instrucción seleccionada"}</span>
+                <span>{selectedId ? t("disableInstruction") : t("noInstructionSelected")}</span>
               </div>
               {!selectedId && <Check className="h-4 w-4 ml-auto" />}
             </CommandItem>
@@ -129,7 +131,7 @@ export function InstructionSelector({
 
           {showMy && (
             <>
-              <CommandGroup heading="Mis Instrucciones">
+              <CommandGroup heading={t("myInstructions")}>
                 {myInstructions.map((inst) => {
                   const Icon = getIconByName(inst.icon);
                   return (
@@ -164,7 +166,7 @@ export function InstructionSelector({
 
           {showShared && (
             <>
-              <CommandGroup heading="Compartidas Conmigo">
+              <CommandGroup heading={t("sharedWithMe")}>
                 {sharedWithMe.map((inst) => {
                   const Icon = getIconByName(inst.icon);
                   return (
@@ -185,7 +187,7 @@ export function InstructionSelector({
                             {inst.title}
                           </span>
                           <span className="text-[10px] text-muted-foreground line-clamp-1">
-                            de {inst.ownerName}
+                            {t("byOwner", { name: inst.ownerName })}
                           </span>
                         </div>
                       </div>
@@ -201,7 +203,7 @@ export function InstructionSelector({
           )}
 
           {showOrg && (
-            <CommandGroup heading="De mi Organización">
+            <CommandGroup heading={t("fromOrganization")}>
               {orgInstructions.map((inst) => {
                 const Icon = getIconByName(inst.icon);
                 return (
@@ -223,7 +225,7 @@ export function InstructionSelector({
                           {inst.title}
                         </span>
                         <span className="text-[10px] text-muted-foreground line-clamp-1">
-                          de {inst.ownerName}
+                          {t("byOwner", { name: inst.ownerName })}
                         </span>
                       </div>
                     </div>
@@ -245,7 +247,7 @@ export function InstructionSelector({
               onClick={() => setOpen(false)}
             >
               <PlusIcon className="h-3.5 w-3.5" />
-              Crear mi primera instrucción
+              {t("createFirstInstruction")}
             </Link>
           )}
           <Link
@@ -254,7 +256,7 @@ export function InstructionSelector({
             onClick={() => setOpen(false)}
           >
             <Settings2 className="h-3.5 w-3.5" />
-            Administrar instrucciones
+            {t("manageInstructions")}
           </Link>
         </div>
       </CommandDialog>

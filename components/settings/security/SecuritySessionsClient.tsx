@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useMemo, useCallback, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ai/ui/button";
 import { toast } from "sonner";
 import { revokeSession } from "@/actions/settings/security/revokeSession";
@@ -15,6 +16,7 @@ export function SecuritySessionsClient({
 }: {
   initialCurrentSessionId: string;
 }) {
+  const t = useTranslations("Settings.Security");
   const [isPending, startTransition] = useTransition();
   const [sessions, setSessions] = useState<SecuritySession[] | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<string>(initialCurrentSessionId);
@@ -23,53 +25,53 @@ export function SecuritySessionsClient({
     startTransition(async () => {
       const result = await getCurrentUserSecurityState();
       if (!result.success) {
-        toast.error(result.error ?? "No se pudo cargar las sesiones.");
+        toast.error(result.error ?? t("sessionsLoadError"));
         return;
       }
       setSessions(result.sessions);
       setCurrentSessionId(result.currentSessionId);
     });
-  }, []);
+  }, [t]);
 
   const refresh = useCallback(() => {
     startTransition(async () => {
       const result = await getCurrentUserSecurityState();
       if (!result.success) {
-        toast.error(result.error ?? "No se pudo actualizar.");
+        toast.error(result.error ?? t("sessionsRefreshError"));
         return;
       }
       setSessions(result.sessions);
       setCurrentSessionId(result.currentSessionId);
     });
-  }, []);
+  }, [t]);
 
   const onRevokeSession = useCallback((sessionId: string) => {
     startTransition(async () => {
       const result = await revokeSession(sessionId);
       if (!result.success) {
-        toast.error(result.error ?? "No se pudo cerrar la sesión.");
+        toast.error(result.error ?? t("revokeSessionError"));
         return;
       }
-      toast.success("Sesión cerrada.");
+      toast.success(t("sessionClosed"));
       refresh();
     });
-  }, [refresh]);
+  }, [refresh, t]);
 
   const onRevokeOtherSessions = useCallback(() => {
     startTransition(async () => {
       const result = await revokeOtherSessions();
       if (!result.success) {
-        toast.error(result.error ?? "No se pudieron cerrar otras sesiones.");
+        toast.error(result.error ?? t("revokeOtherError"));
         return;
       }
       toast.success(
         result.revoked === 1
-          ? "1 sesión cerrada."
-          : `${result.revoked} sesiones cerradas.`,
+          ? t("oneSessionClosed")
+          : t("otherSessionsClosed", { count: result.revoked }),
       );
       refresh();
     });
-  }, [refresh]);
+  }, [refresh, t]);
 
   const sessionsSorted = useMemo(() => {
     if (!sessions) return [];
@@ -98,14 +100,14 @@ export function SecuritySessionsClient({
       <div className="space-y-6">
         {sessionsSorted.length === 0 ? (
           <div className="text-sm text-muted-foreground text-center py-8">
-            No hay sesiones activas
+            {t("noActiveSessions")}
           </div>
         ) : (
           sessionsSorted.map((s) => {
             const isCurrent = s.id === currentSessionId;
             const deviceType = getDeviceType(s.userAgent);
-            const { browser, os } = parseUserAgent(s.userAgent);
-            const lastSeen = isCurrent ? "Sesión activa" : formatLastSeen(s.updatedAt);
+            const { browser, os } = parseUserAgent(s.userAgent, t);
+            const lastSeen = isCurrent ? t("activeSession") : formatLastSeen(s.updatedAt, t);
 
             return (
               <div
@@ -122,10 +124,10 @@ export function SecuritySessionsClient({
                   </div>
                   <div className="min-w-0 space-y-0.5 flex-1">
                     <div className="text-sm font-medium text-foreground">
-                      {browser} en {os}
+                      {t("browserOnOs", { browser, os })}
                     </div>
                     <div className="text-xs text-muted-foreground">
-                      {s.ipAddress ?? "Ubicación desconocida"} <span className="mx-1.5">∙</span>{lastSeen}
+                      {s.ipAddress ?? t("unknownLocation")} <span className="mx-1.5">∙</span>{lastSeen}
                     </div>
                   </div>
                 </div>

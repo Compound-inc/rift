@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { ShieldAlert } from "lucide-react";
 import {
   Dialog,
@@ -91,6 +92,7 @@ export function NoSubscriptionDialog({
   canManageBilling,
   subscriptionStatus,
 }: NoSubscriptionDialogProps) {
+  const t = useTranslations("Settings.Billing");
   const { isAuthenticated } = useConvexAuth();
 
   const organizationInfo = useQuery(
@@ -131,9 +133,17 @@ export function NoSubscriptionDialog({
     subscriptionStatus,
   ]);
 
-  const orgLabel = resolved.orgName ?? "Tu organización";
+  const orgLabel = resolved.orgName ?? t("yourOrg");
   const isCanceled = resolved.subscriptionStatus === "canceled";
   const isEnterprise = resolved.plan === "enterprise";
+
+  const description = isEnterprise
+    ? t("enterpriseContact")
+    : resolved.canManageBilling
+      ? isCanceled
+        ? t("noSubscriptionCanceled", { orgName: orgLabel })
+        : t("noSubscriptionManage", { orgName: orgLabel })
+      : t("noSubscriptionAskAdmin", { orgName: orgLabel });
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -148,20 +158,10 @@ export function NoSubscriptionDialog({
               </div>
               <div className="space-y-2">
                 <DialogTitle className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-                  Suscripción requerida
+                  {t("subscriptionRequired")}
                 </DialogTitle>
                 <DialogDescription className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-                  {isEnterprise ? (
-                    "Por favor, contacta al soporte de Rift para reactivar tu suscripción Enterprise."
-                  ) : resolved.canManageBilling ? (
-                    `${orgLabel} no tiene una suscripción activa. ${
-                      isCanceled
-                        ? "Elige un nuevo plan para reactivar el acceso."
-                        : "Puedes reactivar el acceso desde aquí."
-                    }`
-                  ) : (
-                    `${orgLabel} no tiene una suscripción activa. Pídele a un administrador con permiso de facturación que reactive el plan.`
-                  )}
+                  {description}
                 </DialogDescription>
               </div>
             </div>
@@ -172,7 +172,7 @@ export function NoSubscriptionDialog({
                 variant="ghost"
                 className="w-full justify-center rounded-2xl border border-transparent text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white sm:w-auto hover:bg-transparent cursor-pointer"
               >
-                Cerrar
+                {t("close")}
               </Button>
 
               {isEnterprise ? (
@@ -181,7 +181,7 @@ export function NoSubscriptionDialog({
                   variant="outline"
                   className="w-full justify-center rounded-2xl border-zinc-200 bg-white/80 text-zinc-900 hover:bg-white dark:border-zinc-800 dark:bg-transparent dark:text-white dark:hover:bg-zinc-900/60 sm:w-auto"
                 >
-                  <a href="mailto:enterprise@rift.mx">Contactar Soporte</a>
+                  <a href="mailto:enterprise@rift.mx">{t("contactSupport")}</a>
                 </Button>
               ) : resolved.canManageBilling ? (
                 <>
@@ -190,14 +190,14 @@ export function NoSubscriptionDialog({
                     variant="outline"
                     className="w-full justify-center rounded-2xl border-zinc-200 bg-white/80 text-zinc-900 hover:bg-white dark:border-zinc-800 dark:bg-transparent dark:text-white dark:hover:bg-zinc-900/60 sm:w-auto"
                   >
-                    <Link href="/subscribe?plan=free">Cambiar a plan gratuito</Link>
+                    <Link href="/subscribe?plan=free">{t("switchToFreePlan")}</Link>
                   </Button>
                   <Button
                     asChild
                     variant="outline"
                     className="w-full justify-center rounded-2xl border-zinc-200 bg-white/80 text-zinc-900 hover:bg-white dark:border-zinc-800 dark:bg-transparent dark:text-white dark:hover:bg-zinc-900/60 sm:w-auto"
                   >
-                    <Link href="/#pricing">{isCanceled ? "Ver planes" : "Cambiar plan"}</Link>
+                    <Link href="/#pricing">{isCanceled ? t("viewPlans") : t("changePlan")}</Link>
                   </Button>
                 </>
               ) : (
@@ -206,7 +206,7 @@ export function NoSubscriptionDialog({
                   variant="outline"
                   className="w-full justify-center rounded-2xl border-zinc-200 bg-white/80 text-zinc-900 hover:bg-white dark:border-zinc-800 dark:bg-transparent dark:text-white dark:hover:bg-zinc-900/60 sm:w-auto"
                 >
-                  <Link href="/#pricing">Ver planes</Link>
+                  <Link href="/#pricing">{t("viewPlans")}</Link>
                 </Button>
               )}
             </div>

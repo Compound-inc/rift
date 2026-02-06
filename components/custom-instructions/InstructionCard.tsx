@@ -7,6 +7,7 @@ import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -50,7 +51,7 @@ export function InstructionCard({
       setDeleteDialogOpen(false);
     } catch (error) {
       console.error("Failed to delete instruction:", error);
-      toast.error("Error al eliminar la instrucción. Por favor, intenta nuevamente.");
+      toast.error(t("deleteError"));
     }
   };
 
@@ -119,20 +120,20 @@ export function InstructionCard({
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="bg-popover-main backdrop-blur-sm border-border/50 shadow-lg max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-popover-text text-lg">Eliminar instrucción</AlertDialogTitle>
+            <AlertDialogTitle className="text-popover-text text-lg">{t("deleteInstruction")}</AlertDialogTitle>
             <AlertDialogDescription className="text-muted-foreground text-sm">
-              ¿Estás seguro de que quieres eliminar esta instrucción? Esta acción no se puede deshacer.
+              {t("deleteInstructionDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel className="bg-transparent border-border/50 text-muted-foreground hover:bg-popover-secondary/40 hover:text-popover-text">
-              Cancelar
+              {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-red-600 hover:bg-red-700 text-white border-0"
             >
-              Eliminar
+              {t("deleteButton")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

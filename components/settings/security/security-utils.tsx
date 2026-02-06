@@ -83,14 +83,19 @@ export function getDeviceType(userAgent: string | null | undefined): "phone" | "
   return mobilePatterns.some((pattern) => pattern.test(ua)) ? "phone" : "laptop";
 }
 
-export function parseUserAgent(userAgent: string | null | undefined): { browser: string; os: string } {
+export function parseUserAgent(
+  userAgent: string | null | undefined,
+  t?: (key: string) => string
+): { browser: string; os: string } {
+  const unknown = t ? t("unknownBrowser") : "Unknown";
+  const unknownOs = t ? t("unknownOs") : "Unknown";
   if (!userAgent) {
-    return { browser: "Desconocido", os: "Desconocido" };
+    return { browser: unknown, os: unknownOs };
   }
 
   const ua = userAgent;
-  let browser = "Desconocido";
-  let os = "Desconocido";
+  let browser = unknown;
+  let os = unknownOs;
 
   // Detect OS
   if (/iPhone|iPad|iPod/.test(ua)) {
@@ -133,7 +138,12 @@ export function parseUserAgent(userAgent: string | null | undefined): { browser:
   return { browser, os };
 }
 
-export function formatLastSeen(updatedAt: string): string {
+export type LastSeenTranslations = (
+  key: string,
+  values?: Record<string, number>
+) => string;
+
+export function formatLastSeen(updatedAt: string, t: LastSeenTranslations): string {
   const now = new Date();
   const lastSeen = new Date(updatedAt);
   const diffMs = now.getTime() - lastSeen.getTime();
@@ -142,15 +152,17 @@ export function formatLastSeen(updatedAt: string): string {
   const diffDays = Math.floor(diffMs / 86400000);
 
   if (diffMins < 1) {
-    return "Visto hace un momento";
-  } else if (diffMins < 60) {
-    return `Visto hace ${diffMins} ${diffMins === 1 ? "minuto" : "minutos"}`;
-  } else if (diffHours < 24) {
-    return `Visto hace ${diffHours} ${diffHours === 1 ? "hora" : "horas"}`;
-  } else if (diffDays < 7) {
-    return `Visto hace ${diffDays} ${diffDays === 1 ? "día" : "días"}`;
-  } else {
-    const weeks = Math.floor(diffDays / 7);
-    return `Visto hace ${weeks} ${weeks === 1 ? "semana" : "semanas"}`;
+    return t("seenJustNow");
   }
+  if (diffMins < 60) {
+    return diffMins === 1 ? t("seenOneMinuteAgo") : t("seenMinutesAgo", { count: diffMins });
+  }
+  if (diffHours < 24) {
+    return diffHours === 1 ? t("seenOneHourAgo") : t("seenHoursAgo", { count: diffHours });
+  }
+  if (diffDays < 7) {
+    return diffDays === 1 ? t("seenOneDayAgo") : t("seenDaysAgo", { count: diffDays });
+  }
+  const weeks = Math.floor(diffDays / 7);
+  return weeks === 1 ? t("seenOneWeekAgo") : t("seenWeeksAgo", { count: weeks });
 }

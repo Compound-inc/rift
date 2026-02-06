@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ai/ui/button";
 import { SettingRow, SettingsInput } from "@/components/settings";
 import {
@@ -34,6 +35,7 @@ export function MfaDisableDialog({
   onSuccess,
   isPending: parentIsPending,
 }: MfaDisableDialogProps) {
+  const t = useTranslations("Settings.Security");
   const [isPending, startTransition] = useTransition();
   const [deleteMfaStepUpCode, setDeleteMfaStepUpCode] = useState("");
   const [deleteMfaStepUpError, setDeleteMfaStepUpError] = useState<string | null>(null);
@@ -46,9 +48,7 @@ export function MfaDisableDialog({
       setDeleteMfaStepUpVerified(false);
       const res = await sendSecurityEmailVerification();
       if (!res.success) {
-        setDeleteMfaStepUpError(
-          res.error ?? "No se pudo enviar el código. Intenta de nuevo.",
-        );
+        setDeleteMfaStepUpError(res.error ?? t("couldNotSendCode"));
       }
     });
 
@@ -67,10 +67,10 @@ export function MfaDisableDialog({
     startTransition(async () => {
       const result = await deleteAuthFactor(factorId);
       if (!result.success) {
-        toast.error(result.error ?? "No se pudo desactivar MFA.");
+        toast.error(result.error ?? t("mfaDisableError"));
         return;
       }
-      toast.success("MFA desactivado correctamente");
+      toast.success(t("mfaDisabledSuccess"));
       onDialogOpenChange(false);
       onSuccess();
     });
@@ -108,11 +108,10 @@ export function MfaDisableDialog({
           <div className="space-y-6 p-2">
             <DialogHeader className="space-y-2">
               <DialogTitle className="text-2xl font-bold text-foreground dark:text-popover-text">
-                Verificar identidad
+                {t("verifyIdentity")}
               </DialogTitle>
               <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                Para desactivar MFA, necesitamos verificar tu identidad enviando
-                un código a tu correo.
+                {t("mfaVerifyIdentityDescription")}
               </DialogDescription>
             </DialogHeader>
             <div className="pt-4 border-t border-border/30">
@@ -124,7 +123,7 @@ export function MfaDisableDialog({
                   disabled={isLoading}
                   className="cursor-pointer rounded-lg font-medium"
                 >
-                  Cancelar
+                  {t("cancel")}
                 </Button>
                 <Button
                   type="button"
@@ -133,7 +132,7 @@ export function MfaDisableDialog({
                   disabled={isLoading}
                   className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium min-w-[150px]"
                 >
-                  Continuar
+                  {t("continue")}
                 </Button>
               </div>
             </div>
@@ -154,16 +153,16 @@ export function MfaDisableDialog({
           <div className="space-y-6 p-2">
             <DialogHeader className="space-y-2">
               <DialogTitle className="text-2xl font-bold text-foreground dark:text-popover-text">
-                Desactivar autenticación de dos factores
+                {t("mfaDisableTitle")}
               </DialogTitle>
               <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                ¿Estás seguro de que deseas desactivar la autenticación de dos factores? Tu cuenta será menos segura sin esta protección adicional.
+                {t("mfaDisableDescription")}
               </DialogDescription>
             </DialogHeader>
 
             {!deleteMfaStepUpVerified ? (
               <div className="space-y-4">
-                <SettingRow label="Código de verificación">
+                <SettingRow label={t("verificationCode")}>
                   <SettingsInput
                     type="text"
                     value={deleteMfaStepUpCode}
@@ -194,7 +193,7 @@ export function MfaDisableDialog({
                       disabled={isLoading}
                       className="cursor-pointer rounded-lg font-medium"
                     >
-                      Cancelar
+                      {t("cancel")}
                     </Button>
                     <Button
                       type="button"
@@ -203,7 +202,7 @@ export function MfaDisableDialog({
                       disabled={isLoading || deleteMfaStepUpCode.length !== 6}
                       className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium min-w-[150px]"
                     >
-                      {isLoading ? "Verificando..." : "Verificar"}
+                      {isLoading ? t("verifying") : t("verify")}
                     </Button>
                   </div>
                   <button
@@ -212,7 +211,7 @@ export function MfaDisableDialog({
                     onClick={beginDeleteMfaStepUp}
                     disabled={isLoading}
                   >
-                    Reenviar código
+                    {t("resendCode")}
                   </button>
                 </div>
               </div>
@@ -226,7 +225,7 @@ export function MfaDisableDialog({
                     disabled={isLoading}
                     className="cursor-pointer rounded-lg font-medium"
                   >
-                    Cancelar
+                    {t("cancel")}
                   </Button>
                   <Button
                     type="button"
@@ -235,7 +234,7 @@ export function MfaDisableDialog({
                     disabled={isLoading}
                     className="cursor-pointer rounded-lg font-medium gap-2 min-w-[150px]"
                   >
-                    {isLoading ? "Desactivando..." : "Desactivar MFA"}
+                    {isLoading ? t("disabling") : t("disableMfa")}
                   </Button>
                 </div>
               </div>

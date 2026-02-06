@@ -1,7 +1,9 @@
-import { faqs } from "./data/faqs";
+import { getTranslations } from "next-intl/server";
 
-export default function FaqSection() {
+const FAQ_INDICES = [0, 1, 2, 3, 4, 5, 6] as const;
 
+export default async function FaqSection() {
+  const t = await getTranslations("Landing.FAQ");
   return (
     <section
       id="faq"
@@ -11,21 +13,21 @@ export default function FaqSection() {
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-2 w-full -mb-4">
           <span className="text-landing-accent font-semibold gap-1.5 flex items-center transition-opacity duration-150">
-            FAQ
+            {t("badge")}
           </span>
           <h2
             id="faq-heading"
             className="text-[40px] leading-[54.4px] tracking-[-0.5px] font-bold m-0"
           >
-            Preguntas Frecuentes
+            {t("heading")}
           </h2>
           <p className="text-landing-text-secondary m-0 max-w-2xl">
-            Resolvemos tus dudas sobre RIFT y cómo podemos ayudarte a aprovechar al máximo la IA.
+            {t("summary")}
           </p>
         </div>
 
         <div className="w-full flex flex-col gap-2">
-            {faqs.map((faq, index) => (
+            {FAQ_INDICES.map((index) => (
               <article
                 key={index}
                 itemScope
@@ -46,7 +48,7 @@ export default function FaqSection() {
                         className="select-text text-left tracking-[-0.5px] font-medium text-xl m-0"
                         style={{ WebkitTextStroke: "0.001px transparent" }}
                       >
-                        {faq.question}
+                        {t(`q${index}`)}
                       </h3>
                     </div>
                   <div className="relative flex h-6 w-6 flex-shrink-0 select-none items-center justify-center py-1 bg-[rgba(44,45,48,0.03)] dark:bg-white/10 rounded-[50%]">
@@ -66,7 +68,7 @@ export default function FaqSection() {
                      className="pr-20 pb-6 pl-8 max-[512px]:px-4 max-[512px]:pt-2 max-[512px]:pb-3"
                    >
                     <p itemProp="text" className="text-landing-text-secondary m-0">
-                      {faq.answer}
+                      {t(`a${index}`)}
                     </p>
                   </div>
                 </div>

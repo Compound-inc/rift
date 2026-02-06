@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ai/ui/button";
 import { Input } from "@/components/ai/ui/input";
 import { AppLogo } from "@/components/ui/icons/svg-icons";
@@ -8,6 +9,7 @@ import { useSelectedThreadStore } from "@/lib/stores/selected-thread-store";
 import { Search } from "lucide-react";
 
 export function ThreadSidebarHeader() {
+  const t = useTranslations("Chat.Sidebar");
   const { closeSidebar, isMobile } = useChatSidebarControls();
   const setSelectedThreadId = useSelectedThreadStore((s) => s.setSelectedThreadId);
 
@@ -36,7 +38,7 @@ export function ThreadSidebarHeader() {
             className="w-full"
             onClick={handleNewChatClick}
           >
-            Nuevo Chat
+            {t("newChat")}
           </Button>
         </div>
         <div className="relative group">
@@ -44,7 +46,7 @@ export function ThreadSidebarHeader() {
           <Input
             id="thread-search-input"
             type="text"
-            placeholder="Buscar"
+            placeholder={t("searchPlaceholder")}
             className="w-full pl-10 border-0 dark:bg-transparent dark:text-popover-text"
             readOnly
           />

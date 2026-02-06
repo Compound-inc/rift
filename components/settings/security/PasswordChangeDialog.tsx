@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ai/ui/button";
 import { SettingRow, SettingsInput } from "@/components/settings";
 import {
@@ -38,6 +39,7 @@ function PasswordRequirement({ label, met, show }: { label: string; met: boolean
 }
 
 export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }: PasswordChangeDialogProps) {
+  const t = useTranslations("Settings.Security");
   const [isPending, startTransition] = useTransition();
   const [isPasswordPreDialogOpen, setIsPasswordPreDialogOpen] = useState(false);
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
@@ -66,12 +68,12 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
       setPasswordSuccess(false);
       
       if (!isPasswordValid) {
-        setPasswordError(validation.error || "La contraseña no cumple con los requisitos.");
+        setPasswordError(validation.error || t("passwordRequirementsNotMet"));
         return;
       }
 
       if (newPassword !== confirmPassword) {
-        setPasswordError("Las contraseñas no coinciden.");
+        setPasswordError(t("passwordsDontMatch"));
         return;
       }
 
@@ -118,14 +120,14 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
   const strengthText = useMemo(() => {
     if (newPassword === "") return "";
     switch (validation.score) {
-      case 0: return "Muy débil";
-      case 1: return "Débil";
-      case 2: return "Regular";
-      case 3: return "Fuerte";
-      case 4: return "Muy fuerte";
+      case 0: return t("strengthVeryWeak");
+      case 1: return t("strengthWeak");
+      case 2: return t("strengthFair");
+      case 3: return t("strengthStrong");
+      case 4: return t("strengthVeryStrong");
       default: return "";
     }
-  }, [newPassword, validation.score]);
+  }, [newPassword, validation.score, t]);
 
   const beginPasswordStepUp = () =>
     startTransition(async () => {
@@ -134,9 +136,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
       setPasswordStepUpVerified(false);
       const res = await sendSecurityEmailVerification();
       if (!res.success) {
-        setPasswordStepUpError(
-          res.error ?? "No se pudo enviar el código. Intenta de nuevo.",
-        );
+        setPasswordStepUpError(res.error ?? t("couldNotSendCode"));
       }
     });
 
@@ -188,7 +188,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
       >
         <DialogTrigger asChild>
           <Button type="button" variant="accent" className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
-            Cambiar contraseña
+            {t("changePassword")}
           </Button>
         </DialogTrigger>
         <DialogContent 
@@ -200,11 +200,10 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
           <div className="space-y-6 p-2">
             <DialogHeader className="space-y-2">
               <DialogTitle className="text-2xl font-bold text-foreground dark:text-popover-text">
-                Verificar identidad
+                {t("verifyIdentity")}
               </DialogTitle>
               <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                Para continuar, necesitamos verificar tu identidad enviando un
-                código a tu correo.
+                {t("verifyIdentityDescription")}
               </DialogDescription>
             </DialogHeader>
 
@@ -217,7 +216,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                   disabled={isLoading}
                   className="cursor-pointer rounded-lg font-medium"
                 >
-                  Cancelar
+                  {t("cancel")}
                 </Button>
                 <Button
                   type="button"
@@ -226,7 +225,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                   disabled={isLoading}
                   className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium min-w-[150px]"
                 >
-                  Continuar
+                  {t("continue")}
                 </Button>
               </div>
             </div>
@@ -270,10 +269,10 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
               </div>
               <div className="space-y-2">
                 <DialogTitle className="text-2xl font-bold text-foreground dark:text-popover-text">
-                  Contraseña actualizada
+                  {t("passwordUpdated")}
                 </DialogTitle>
                 <DialogDescription className="text-base text-muted-foreground max-w-md">
-                  Tu contraseña ha sido actualizada correctamente.
+                  {t("passwordUpdatedDescription")}
                 </DialogDescription>
               </div>
               <div className="flex items-center gap-4 pt-4">
@@ -282,7 +281,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                   className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium min-w-[100px]"
                   variant="accent"
                 >
-                  Cerrar
+                  {t("close")}
                 </Button>
               </div>
             </div>
@@ -290,24 +289,22 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
             <div className="space-y-6 p-2">
               <DialogHeader className="space-y-2">
                 <DialogTitle className="text-2xl font-bold text-foreground dark:text-popover-text">
-                  Cambiar contraseña
+                  {t("changePassword")}
                 </DialogTitle>
                 {!passwordStepUpVerified ? (
                   <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                    Primero verifica tu identidad con un código enviado a tu correo.
+                    {t("verifyFirstDescription")}
                   </DialogDescription>
                 ) : (
                   <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                    {hasPassword
-                      ? "Ingresa tu contraseña actual y la nueva contraseña."
-                      : "Ingresa tu nueva contraseña."}
+                    {hasPassword ? t("enterCurrentAndNew") : t("enterNewPassword")}
                   </DialogDescription>
                 )}
               </DialogHeader>
 
               {!passwordStepUpVerified ? (
                 <div className="space-y-4">
-                  <SettingRow label="Código de verificación">
+                  <SettingRow label={t("verificationCode")}>
                     <SettingsInput
                       type="text"
                       value={passwordStepUpCode}
@@ -338,7 +335,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                         disabled={isLoading}
                         className="cursor-pointer rounded-lg font-medium mr-2"
                       >
-                        Cancelar
+                        {t("cancel")}
                       </Button>
                       <Button
                         type="button"
@@ -347,7 +344,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                         variant="accent"
                         onClick={verifyPasswordStepUp}
                       >
-                        {isLoading ? "Verificando..." : "Verificar"}
+                        {isLoading ? t("verifying") : t("verify")}
                       </Button>
                     </div>
                     <button
@@ -356,14 +353,14 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                       onClick={beginPasswordStepUp}
                       disabled={isLoading}
                     >
-                      Reenviar código
+                      {t("resendCode")}
                     </button>
                   </div>
                 </div>
               ) : (
                 <form onSubmit={onChangePassword} className="space-y-4">
                   {hasPassword && (
-                    <SettingRow label="Contraseña actual">
+                    <SettingRow label={t("currentPassword")}>
                       <div className="relative w-full">
                         <SettingsInput
                           type={showCurrentPassword ? "text" : "password"}
@@ -380,7 +377,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                           type="button"
                           onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-text-muted dark:hover:text-white transition-colors"
-                          aria-label={showCurrentPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                          aria-label={showCurrentPassword ? t("hidePassword") : t("showPassword")}
                         >
                           {showCurrentPassword ? (
                             <EyeOff className="h-4 w-4" />
@@ -393,7 +390,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                   )}
 
                   <div className="space-y-2">
-                    <SettingRow label="Nueva contraseña">
+                    <SettingRow label={t("newPassword")}>
                       <div className="relative w-full">
                         <SettingsInput
                           type={showNewPassword ? "text" : "password"}
@@ -411,7 +408,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                           type="button"
                           onClick={() => setShowNewPassword(!showNewPassword)}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-text-muted dark:hover:text-white transition-colors"
-                          aria-label={showNewPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                          aria-label={showNewPassword ? t("hidePassword") : t("showPassword")}
                         >
                           {showNewPassword ? (
                             <EyeOff className="h-4 w-4" />
@@ -445,17 +442,17 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                       
                       <div className="grid grid-cols-1 gap-1.5">
                         <PasswordRequirement 
-                          label={`Mínimo ${PASSWORD_REQUIREMENTS.minLength} caracteres`} 
+                          label={t("minChars", { n: PASSWORD_REQUIREMENTS.minLength })} 
                           met={validation.requirements.length} 
                           show={true} 
                         />
                         <PasswordRequirement 
-                          label="Al menos un carácter especial" 
+                          label={t("specialCharRequired")} 
                           met={validation.requirements.specialChar} 
                           show={true} 
                         />
                         <PasswordRequirement 
-                          label="Contraseña segura" 
+                          label={t("passwordStrong")} 
                           met={validation.requirements.strength} 
                           show={true} 
                         />
@@ -463,7 +460,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                     </div>
                   </div>
 
-                  <SettingRow label="Confirmar nueva contraseña">
+                  <SettingRow label={t("confirmPassword")}>
                     <div className="relative w-full">
                       <SettingsInput
                         type={showConfirmPassword ? "text" : "password"}
@@ -481,7 +478,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-text-muted dark:hover:text-white transition-colors"
-                        aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                        aria-label={showConfirmPassword ? t("hidePassword") : t("showPassword")}
                       >
                         {showConfirmPassword ? (
                           <EyeOff className="h-4 w-4" />
@@ -508,7 +505,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                       disabled={isLoading}
                       className="cursor-pointer rounded-lg font-medium mr-2"
                     >
-                      Cancelar
+                      {t("cancel")}
                     </Button>
                     <Button
                       type="submit"
@@ -516,7 +513,7 @@ export function PasswordChangeDialog({ hasPassword, isPending: parentIsPending }
                       className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg font-medium min-w-[150px]"
                       variant="accent"
                     >
-                      {isLoading ? "Guardando..." : "Guardar cambios"}
+                      {isLoading ? t("saving") : t("saveChanges")}
                     </Button>
                   </div>
                 </div>

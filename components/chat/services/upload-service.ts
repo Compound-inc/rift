@@ -5,6 +5,7 @@ import {
   describeUploadError,
   uploadFilesEffect,
 } from "@/lib/file-utils";
+import type { UploadError } from "@/lib/file-utils";
 import type { ChatState, ChatStateSetters } from "../types";
 
 // ============================================================================
@@ -19,6 +20,8 @@ type UploadStateHandlers = Pick<
 > & {
   triggerError: (message: string) => void;
   getState: () => UploadStateSnapshot;
+  /** When provided, used instead of describeUploadError for translated messages */
+  getUploadErrorMessage?: (error: UploadError) => string;
 };
 
 type UploadHelperOptions = {
@@ -72,7 +75,10 @@ export const uploadWithStateEffect = (
     if (result._tag === "Right") {
       handlers.setUploadedAttachments((prev) => [...prev, ...result.right]);
     } else {
-      handlers.triggerError(describeUploadError(result.left));
+      const message = handlers.getUploadErrorMessage
+        ? handlers.getUploadErrorMessage(result.left)
+        : describeUploadError(result.left);
+      handlers.triggerError(message);
       handlers.setSelectedFiles((prev) =>
         prev.filter((file) => !files.includes(file)),
       );

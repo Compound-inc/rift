@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery, useConvexAuth, useMutation, Unauthenticated } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { UIMessage } from "ai";
@@ -77,6 +78,7 @@ export default function SharedChatViewer({
   initialCursor,
   initialIsDone,
 }: SharedChatViewerProps) {
+  const t = useTranslations("Chat.ShareViewer");
   const router = useRouter();
   const [messages, setMessages] = useState<UIMessage[]>(initialMessages);
 
@@ -113,7 +115,7 @@ export default function SharedChatViewer({
     if (!nextPage || requestedCursor === null) return;
 
     if (!nextPage.messages) {
-      toast.error("No se pudo cargar la conversación compartida");
+      toast.error(t("toastLoadError"));
       setRequestedCursor(null);
       return;
     }
@@ -146,10 +148,10 @@ export default function SharedChatViewer({
 
       await navigator.clipboard.writeText(text);
       setIsCopied(true);
-      toast.success("Conversación copiada al portapapeles");
+      toast.success(t("toastCopySuccess"));
       setTimeout(() => setIsCopied(false), 2000);
     } catch (err) {
-      toast.error("Error al copiar la conversación");
+      toast.error(t("toastCopyError"));
     }
   };
 
@@ -175,10 +177,10 @@ export default function SharedChatViewer({
     setIsCloning(true);
     try {
       const threadId = await cloneThread({ shareId });
-      toast.success("Conversación clonada correctamente");
+      toast.success(t("toastCloneSuccess"));
       router.push(`/chat/${threadId}`);
     } catch (error) {
-      toast.error("Error al clonar la conversación");
+      toast.error(t("toastCloneError"));
       console.error(error);
     } finally {
       setIsCloning(false);
@@ -213,7 +215,7 @@ export default function SharedChatViewer({
           <div className="hidden xl:block">
             {/* Logo on the left */}
             <div className="absolute left-6 top-1/2 transform -translate-y-1/2 z-10">
-              <Link href="/" className="flex items-center" aria-label="Ir al inicio">
+              <Link href="/" className="flex items-center" aria-label={t("goHome")}>
                 <AppLogo className="h-8 w-auto" />
                 <span className="sr-only">RIFT</span>
               </Link>
@@ -223,8 +225,8 @@ export default function SharedChatViewer({
             <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-muted-foreground">
-                  Conversación compartida
-                  {thread.ownerName && <> por {thread.ownerName}</>}
+                  {t("sharedConversation")}
+                  {thread.ownerName && <> {t("sharedBy", { name: thread.ownerName })}</>}
                 </p>
                 <h1 className="truncate text-lg font-semibold">{thread.title}</h1>
               </div>
@@ -234,8 +236,8 @@ export default function SharedChatViewer({
                 <Button
                   {...NAV_ICON_BUTTON_PROPS}
                   onClick={handleCopy}
-                  title="Copiar conversación"
-                  aria-label="Copiar conversación"
+                  title={t("copyConversation")}
+                  aria-label={t("copyConversation")}
                   className="cursor-pointer"
                 >
                   {isCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -244,8 +246,8 @@ export default function SharedChatViewer({
                 <Button
                   {...NAV_ICON_BUTTON_PROPS}
                   onClick={handlePrint}
-                  title="Imprimir"
-                  aria-label="Imprimir conversación"
+                  title={t("print")}
+                  aria-label={t("printConversation")}
                   className="cursor-pointer"
                 >
                   <Printer className="h-4 w-4" />
@@ -258,7 +260,7 @@ export default function SharedChatViewer({
                   className="gap-2 cursor-pointer text-white dark:text-white"
                 >
                   <GitFork className="h-4 w-4" />
-                  {isCloning ? "Clonando..." : "Clonar chat"}
+                  {isCloning ? t("cloning") : t("cloneChat")}
                 </Button>
               </div>
             </div>
@@ -268,10 +270,10 @@ export default function SharedChatViewer({
               <div className="flex items-center space-x-4">
                 <Unauthenticated>
                   <Button {...NAV_TEXT_BUTTON_PROPS} asChild className="cursor-pointer">
-                    <Link href="/sign-in" onMouseEnter={handleSignInHover}>Iniciar sesión</Link>
+                    <Link href="/sign-in" onMouseEnter={handleSignInHover}>{t("signIn")}</Link>
                   </Button>
                   <Button {...NAV_CTA_BUTTON_PROPS} asChild className="cursor-pointer">
-                    <Link href="/sign-up" onMouseEnter={handleSignUpHover}>Registrarse</Link>
+                    <Link href="/sign-up" onMouseEnter={handleSignUpHover}>{t("signUp")}</Link>
                   </Button>
                 </Unauthenticated>
               </div>
@@ -285,8 +287,8 @@ export default function SharedChatViewer({
               {/* Left: Conversation Info */}
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-muted-foreground truncate">
-                  Conversación compartida
-                  {thread.ownerName && <> por {thread.ownerName}</>}
+                  {t("sharedConversation")}
+                  {thread.ownerName && <> {t("sharedBy", { name: thread.ownerName })}</>}
                 </p>
                 <h1 className="truncate text-base font-semibold">{thread.title}</h1>
               </div>
@@ -297,8 +299,8 @@ export default function SharedChatViewer({
                 <Button
                   {...NAV_ICON_BUTTON_PROPS}
                   onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                  title="Más opciones"
-                  aria-label="Más opciones"
+                  title={t("moreOptions")}
+                  aria-label={t("moreOptions")}
                   aria-expanded={isMobileMenuOpen}
                   className="cursor-pointer"
                 >
@@ -317,7 +319,7 @@ export default function SharedChatViewer({
                     className="w-full justify-start gap-2 cursor-pointer"
                   >
                     {isCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    {isCopied ? "Copiado" : "Copiar conversación"}
+                    {isCopied ? t("copied") : t("copyConversation")}
                   </Button>
 
                   <Button
@@ -326,7 +328,7 @@ export default function SharedChatViewer({
                     className="w-full justify-start gap-2 cursor-pointer"
                   >
                     <Printer className="h-4 w-4" />
-                    Imprimir
+                    {t("print")}
                   </Button>
 
                   <Button
@@ -336,7 +338,7 @@ export default function SharedChatViewer({
                     className="w-full justify-start gap-2 cursor-pointer"
                   >
                     <GitFork className="h-4 w-4" />
-                    {isCloning ? "Clonando..." : "Clonar chat"}
+                    {isCloning ? t("cloning") : t("cloneChat")}
                   </Button>
 
                   <Unauthenticated>
@@ -346,14 +348,14 @@ export default function SharedChatViewer({
                         asChild
                         className="w-full justify-start cursor-pointer"
                       >
-                        <Link href="/sign-in" onMouseEnter={handleSignInHover}>Iniciar sesión</Link>
+                        <Link href="/sign-in" onMouseEnter={handleSignInHover}>{t("signIn")}</Link>
                       </Button>
                       <Button
                         {...NAV_CTA_BUTTON_PROPS}
                         asChild
                         className="w-full justify-start cursor-pointer"
                       >
-                        <Link href="/sign-up" onMouseEnter={handleSignUpHover}>Registrarse</Link>
+                        <Link href="/sign-up" onMouseEnter={handleSignUpHover}>{t("signUp")}</Link>
                       </Button>
                     </div>
                   </Unauthenticated>
@@ -376,7 +378,7 @@ export default function SharedChatViewer({
                       disabled={requestedCursor !== null}
                       className="cursor-pointer"
                     >
-                      {requestedCursor ? "Cargando..." : "Cargar mensajes anteriores"}
+                      {requestedCursor ? t("loading") : t("loadOlderMessages")}
                     </Button>
                   </div>
                 )}
@@ -404,7 +406,7 @@ export default function SharedChatViewer({
         
         {/* Footer info for print */}
         <div className="hidden print:block text-center text-xs text-muted-foreground py-4 border-t mt-8">
-          Generado con Rift AI - {new Date().toLocaleDateString()}
+          {t("generatedWith", { date: new Date().toLocaleDateString() })}
         </div>
       </div>
     </ChatStoreProvider>

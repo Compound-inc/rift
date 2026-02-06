@@ -1,0 +1,7 @@
+{
+    "i18n-ally.localesPaths": [
+        "i18n",
+        "messages",
+        "components/data-table-filter/locales"
+    ]
+}

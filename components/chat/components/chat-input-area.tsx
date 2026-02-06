@@ -25,10 +25,12 @@ import { ModelSelectorPanel } from "@/components/ai/model-selector-panel";
 import { InstructionSelector } from "@/components/custom-instructions/InstructionSelector";
 import { SelectedInstructionPill } from "@/components/custom-instructions/SelectedInstructionPill";
 import React from "react";
+import { useTranslations } from "next-intl";
 type ChatStatus = "submitted" | "streaming" | "ready" | "error";
 import { useChatUIStore } from "../ui-store";
 import { Effect } from "effect";
 import { uploadWithStateEffect } from "../services/upload-service";
+import { getUploadErrorMessage } from "../utils/upload-error-messages";
 import { MAX_TOTAL_FILES } from "@/lib/file-utils";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -81,6 +83,7 @@ export const ChatInputArea = React.memo(function ChatInputArea({
   const setShowNoSubscriptionDialog = useChatUIStore((s) => s.setShowNoSubscriptionDialog);
   const triggerError = useChatUIStore((s) => s.triggerError);
   const setChatError = useChatUIStore((s) => s.setChatError);
+  const t = useTranslations("Chat");
   const [instructionSelectorOpen, setInstructionSelectorOpen] = React.useState(false);
   const handleInstructionChange = useCallback(
     async (instructionId: string | undefined) => {
@@ -122,6 +125,7 @@ export const ChatInputArea = React.memo(function ChatInputArea({
           setUploadedAttachments,
           setChatError,
           triggerError,
+          getUploadErrorMessage: (err) => getUploadErrorMessage(err, t),
         })
       );
     },
@@ -131,6 +135,7 @@ export const ChatInputArea = React.memo(function ChatInputArea({
       setUploadingFiles,
       setUploadedAttachments,
       setChatError,
+      t,
     ]
   );
   // Memoize files array transformation
@@ -140,7 +145,7 @@ export const ChatInputArea = React.memo(function ChatInputArea({
     return [
       // Show uploaded attachments first
       ...uploadedAttachments.map(att => ({
-        name: att.fileName || 'Unknown file',
+        name: att.fileName || t("unknownFileName"),
         type: att.mediaType,
         url: att.url,
         isUploading: false,
@@ -152,7 +157,7 @@ export const ChatInputArea = React.memo(function ChatInputArea({
         isUploading: true,
       }))
     ];
-  }, [isSendingMessage, uploadedAttachments, uploadingFiles]);
+  }, [isSendingMessage, uploadedAttachments, uploadingFiles, t]);
 
   // Memoize callbacks to prevent re-renders
   const handleRemoveFile = useCallback((index: number) => {
@@ -183,13 +188,12 @@ export const ChatInputArea = React.memo(function ChatInputArea({
     if (disableInput) return;
     const currentTotalFiles = uploadedAttachments.length + uploadingFiles.length;
     if (currentTotalFiles >= MAX_TOTAL_FILES) {
-      const errorMsg = `Máximo de ${MAX_TOTAL_FILES} archivos permitidos por mensaje`;
-      triggerError(errorMsg);
+      triggerError(t("maxFilesPerMessage", { count: String(MAX_TOTAL_FILES) }));
       return;
     }
     setChatError(null);
     fileInputRef.current?.click();
-  }, [disableInput, uploadedAttachments.length, uploadingFiles.length, triggerError, setChatError]);
+  }, [disableInput, uploadedAttachments.length, uploadingFiles.length, triggerError, setChatError, t]);
 
   const handleInstructionPillClick = useCallback(() => {
     if (!disableInput) {
@@ -205,7 +209,7 @@ export const ChatInputArea = React.memo(function ChatInputArea({
             <button
               onClick={onScrollToBottom}
               className="pointer-events-auto flex items-center justify-center size-9 bg-background dark:bg-[oklch(0.2046_0_0)] border border-border rounded-full cursor-pointer"
-              aria-label="Scroll to bottom"
+              aria-label={t("scrollToBottom")}
             >
               <ChevronDown className="size-5" />
             </button>
@@ -234,15 +238,15 @@ export const ChatInputArea = React.memo(function ChatInputArea({
                   />
                 </svg>
                 <div className="font-semibold">
-                  Cuota
-                  {quotaError.type === "premium" ? " Premium" : " Standard"}{" "}
-                  excedida
+                  {t("quotaTitle", {
+                    type: quotaError.type === "premium" ? t("quotaPremium") : t("quotaStandard"),
+                  })}
                 </div>
               </div>
               <button
                 onClick={() => setQuotaError(null)}
                 className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200"
-                aria-label="Cerrar"
+                aria-label={t("close")}
               >
                 <svg
                   className="w-4 h-4"
@@ -259,15 +263,21 @@ export const ChatInputArea = React.memo(function ChatInputArea({
             </div>
 
             <div className="text-red-700 dark:text-red-300">
-              {quotaError.type === "premium" ? "Premium" : "Standard"}:{" "}
+              {quotaError.type === "premium" ? t("quotaPremium") : t("quotaStandard")}{t("quotaColonSpace")}
               {quotaError.limit > 0
-                ? `${quotaError.currentUsage}/${quotaError.limit} mensajes`
-                : "Límite alcanzado"}
+                ? t("quotaMessages", {
+                    used: String(quotaError.currentUsage),
+                    limit: String(quotaError.limit),
+                  })
+                : t("quotaLimitReached")}
               <br />
-              {quotaError.type === "premium" ? "Standard" : "Premium"}:{" "}
+              {quotaError.type === "premium" ? t("quotaStandard") : t("quotaPremium")}{t("quotaColonSpace")}
               {quotaError.otherTypeLimit > 0
-                ? `${quotaError.otherTypeUsage}/${quotaError.otherTypeLimit} mensajes`
-                : "Cambiar a otros modelos"}
+                ? t("quotaMessages", {
+                    used: String(quotaError.otherTypeUsage),
+                    limit: String(quotaError.otherTypeLimit),
+                  })
+                : t("quotaSwitchModels")}
             </div>
           </div>
         )}
@@ -282,7 +292,7 @@ export const ChatInputArea = React.memo(function ChatInputArea({
             onChange={handleInputChange}
             value={input}
             disabled={disableInput || isUploading}
-            placeholder="Escribe tu mensaje..."
+            placeholder={t("Prompt.placeholder")}
           />
           <PromptInputToolbar>
             <PromptInputTools>
@@ -300,12 +310,12 @@ export const ChatInputArea = React.memo(function ChatInputArea({
               />
               <PromptInputButton
                 onClick={handleAttachmentClick}
-                aria-label="Agregar archivos adjuntos"
+                aria-label={t("addAttachments")}
                 disabled={disableInput || (uploadedAttachments.length + uploadingFiles.length) >= MAX_TOTAL_FILES}
                 title={
                   (uploadedAttachments.length + uploadingFiles.length) >= MAX_TOTAL_FILES
-                    ? `Máximo de ${MAX_TOTAL_FILES} archivos permitidos por mensaje`
-                    : "Agregar archivos adjuntos"
+                    ? t("maxFilesPerMessage", { count: String(MAX_TOTAL_FILES) })
+                    : t("addAttachments")
                 }
               >
                 <AttachmentsIcon className="size-4" />
@@ -314,7 +324,7 @@ export const ChatInputArea = React.memo(function ChatInputArea({
                 <TooltipTrigger asChild>
                   <PromptInputButton
                     onClick={handleSearchToggle}
-                    aria-label="Activar búsqueda web"
+                    aria-label={t("enableWebSearch")}
                     disabled={disableInput}
                     variant={isSearchEnabled ? "accent" : "ghost"}
                     className={
@@ -328,11 +338,10 @@ export const ChatInputArea = React.memo(function ChatInputArea({
                 </TooltipTrigger>
                 <TooltipContent side="top" align="center">
                   <p>
-                    {isSearchEnabled ? "Desactivar" : "Activar"} búsqueda
-                    web
+                    {isSearchEnabled ? t("webSearchToggleOff") : t("webSearchToggleOn")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Buscar en la web información actual
+                    {t("webSearchDescription")}
                   </p>
                 </TooltipContent>
               </Tooltip>

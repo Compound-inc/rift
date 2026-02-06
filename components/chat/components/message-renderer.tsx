@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { copyToClipboard } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -57,6 +58,7 @@ const MessageActions = React.memo(function MessageActions({
   onStartEdit?: () => void;
   disableRegenerate?: boolean;
 }) {
+  const t = useTranslations("Chat.Messages");
   const [isCopied, setIsCopied] = useState(false);
 
   const messagePartsRef = useLatest(messageParts);
@@ -83,11 +85,11 @@ const MessageActions = React.memo(function MessageActions({
       .join("\n");
     await copyToClipboard(textContent);
     if (messageRole === "assistant") {
-      toast.success("Copiado al portapapeles");
+      toast.success(t("copiedToClipboard"));
     }
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
-  }, [messagePartsRef, messageRole]);
+  }, [messagePartsRef, messageRole, t]);
 
   if (messageRole === "assistant") {
     return (
@@ -95,8 +97,8 @@ const MessageActions = React.memo(function MessageActions({
         <Actions className="mt-1 opacity-0 group-hover:opacity-100 transition-opacity justify-start">
           <Action
             onClick={handleRegenerateAssistant}
-            label="Regenerar"
-            tooltip="Regenerar respuesta"
+            label={t("regenerate")}
+            tooltip={t("regenerateTooltip")}
             disabled={disableRegenerate}
             aria-disabled={disableRegenerate}
           >
@@ -104,8 +106,8 @@ const MessageActions = React.memo(function MessageActions({
           </Action>
           <Action
             onClick={handleCopy}
-            label="Copiar"
-            tooltip="Copiar texto"
+            label={t("copy")}
+            tooltip={t("copyTooltip")}
           >
             {isCopied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
           </Action>
@@ -120,8 +122,8 @@ const MessageActions = React.memo(function MessageActions({
         <Actions className="mt-1 opacity-0 group-hover:opacity-100 transition-opacity justify-end">
           <Action
             onClick={handleRegenerateAfterUser}
-            label="Reintentar"
-            tooltip="Regenerar respuesta"
+            label={t("retry")}
+            tooltip={t("regenerateTooltip")}
             disabled={disableRegenerate}
             aria-disabled={disableRegenerate}
           >
@@ -130,16 +132,16 @@ const MessageActions = React.memo(function MessageActions({
           {onStartEdit && (
             <Action
               onClick={handleStartEdit}
-              label="Editar"
-              tooltip="Editar"
+              label={t("edit")}
+              tooltip={t("editTooltip")}
             >
               <EditIcon className="size-4" />
             </Action>
           )}
           <Action
             onClick={handleCopy}
-            label="Copiar"
-            tooltip="Copiar texto"
+            label={t("copy")}
+            tooltip={t("copyTooltip")}
           >
             {isCopied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
           </Action>
@@ -170,6 +172,7 @@ export const MessageRenderer = React.memo(function MessageRenderer({
   disableRegenerate = false,
   onResponseReady,
 }: MessageRendererProps) {
+  const t = useTranslations("Chat.Messages");
   const [isEditing, setIsEditing] = useState(false);
   const textValue = message.parts
     .filter((part) => part.type === "text")
@@ -352,11 +355,10 @@ export const MessageRenderer = React.memo(function MessageRenderer({
                     toolName === "url_context" ? (
                       <div className="p-3 text-sm">
                         <div className="text-green-700 font-medium mb-2">
-                          ✓ Información recuperada exitosamente
+                          ✓ {t("toolSuccessTitle")}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          El contenido ha sido analizado e
-                          integrado en la respuesta anterior.
+                          {t("toolSuccessDesc")}
                         </div>
                       </div>
                     ) : (
@@ -376,7 +378,7 @@ export const MessageRenderer = React.memo(function MessageRenderer({
                   }
                   errorText={
                     toolResult.isError
-                      ? "Error al ejecutar la herramienta"
+                      ? t("toolError")
                       : undefined
                   }
                 />
@@ -405,7 +407,7 @@ export const MessageRenderer = React.memo(function MessageRenderer({
                 <div key={`${message.id}-file-${i}`} className="inline-block max-w-full">
                   <img
                     src={url}
-                    alt="Imagen subida"
+                    alt={t("uploadedImageAlt")}
                     className="block max-w-full h-auto max-h-96 object-contain rounded-lg border"
                     loading="lazy"
                   />
@@ -421,7 +423,7 @@ export const MessageRenderer = React.memo(function MessageRenderer({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-block w-16 h-16 rounded-lg border-2 border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/20 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-                  title="Ver PDF"
+                  title={t("viewPdf")}
                 >
                   <div className="w-full h-full flex items-center justify-center bg-red-100 dark:bg-red-900/30 rounded-lg">
                     <span className="text-red-600 dark:text-red-400 font-bold text-lg">PDF</span>
@@ -434,7 +436,7 @@ export const MessageRenderer = React.memo(function MessageRenderer({
               <div key={`${message.id}-file-${i}`} className="flex items-center gap-2 p-3 border rounded-lg bg-muted">
                 <AttachmentsIcon className="size-4" />
                 <div className="flex-1">
-                  <div className="font-medium">Archivo</div>
+                  <div className="font-medium">{t("file")}</div>
                   <div className="text-sm text-muted-foreground">
                     {mediaType}
                   </div>
@@ -445,7 +447,7 @@ export const MessageRenderer = React.memo(function MessageRenderer({
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:text-blue-800"
                 >
-                  Ver
+                  {t("view")}
                 </a>
               </div>
             );
@@ -475,14 +477,14 @@ export const MessageRenderer = React.memo(function MessageRenderer({
                 <div className="flex justify-end gap-1 mt-2">
                   <button
                     className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-hover text-secondary shadow-container-small hover:bg-popover-main hover:text-popover-text dark:bg-popover-main/50 dark:hover:bg-popover-main transition-colors"
-                    title="Cancelar"
+                    title={t("cancel")}
                     onClick={cancelEdit}
                   >
                     ✕
                   </button>
                   <button
                     className="inline-flex items-center justify-center w-8 h-8 rounded-md bg-hover text-secondary shadow-container-small hover:bg-popover-main hover:text-popover-text dark:bg-popover-main/50 dark:hover:bg-popover-main transition-colors"
-                    title="Guardar y Regenerar"
+                    title={t("saveAndRegenerate")}
                     onClick={submitEdit}
                   >
                     ✓

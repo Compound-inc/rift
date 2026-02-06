@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTranslations } from "next-intl";
 import SearchIcon from "lucide-react/dist/esm/icons/search";
 import FilterIcon from "lucide-react/dist/esm/icons/filter";
 import Grid3x3Icon from "lucide-react/dist/esm/icons/grid-3x3";
@@ -76,11 +77,11 @@ const capabilityColors = {
   supportsPDFInput: "text-amber-400/70",
 } as const;
 
-const capabilityDescriptions = {
-  supportsTools: "Puede usar herramientas como buscar en internet",
-  supportsReasoning: "El modelo puede razonar",
-  supportsImageInput: "Puede procesar imágenes",
-  supportsPDFInput: "Puede procesar archivos PDF",
+const capabilityDescriptionKeys = {
+  supportsTools: "capabilityTools",
+  supportsReasoning: "capabilityReasoning",
+  supportsImageInput: "capabilityImage",
+  supportsPDFInput: "capabilityPdf",
 } as const;
 
 const capabilityOrder: Array<keyof typeof capabilityIcons> = [
@@ -96,12 +97,12 @@ const modelSearchIndex = MODELS.map((model) => ({
   searchText: model.name.toLowerCase(),
 }));
 
-// Recommended options configuration (same as model-selector.tsx)
+// Recommended options configuration (same as model-selector.tsx); name/description come from t()
 const RECOMMENDED_OPTIONS = [
   {
     id: "automatico",
-    name: "Automático",
-    description: "Selección inteligente del mejor modelo para tu consulta",
+    nameKey: "automatic" as const,
+    descKey: "automaticDesc" as const,
     icon: AutoIcon,
     color: "text-blue-500 dark:text-blue-300",
     bgColor: "hover:bg-blue-50 dark:hover:bg-blue-950/20",
@@ -109,8 +110,8 @@ const RECOMMENDED_OPTIONS = [
   },
   {
     id: "problemas_dificiles",
-    name: "Problemas Difíciles",
-    description: "Modelos especializados en razonamiento complejo",
+    nameKey: "hardProblems" as const,
+    descKey: "hardProblemsDesc" as const,
     icon: ProblemasDificilesIcon,
     color: "text-purple-500 dark:text-purple-300",
     bgColor: "hover:bg-purple-50 dark:hover:bg-purple-950/20",
@@ -118,8 +119,8 @@ const RECOMMENDED_OPTIONS = [
   },
   {
     id: "escritura",
-    name: "Escritura",
-    description: "Optimizado para creación de contenido y redacción",
+    nameKey: "writing" as const,
+    descKey: "writingDesc" as const,
     icon: EscrituraIcon,
     color: "text-emerald-500 dark:text-emerald-300",
     bgColor: "hover:bg-emerald-50 dark:hover:bg-emerald-950/20",
@@ -127,8 +128,8 @@ const RECOMMENDED_OPTIONS = [
   },
   {
     id: "imagen",
-    name: "Imagen",
-    description: "Genera imágenes con IA",
+    nameKey: "image" as const,
+    descKey: "imageDesc" as const,
     icon: ImageIcon,
     color: "text-amber-500 dark:text-amber-300",
     bgColor: "hover:bg-amber-50 dark:hover:bg-amber-950/20",
@@ -149,6 +150,7 @@ export function ModelSelectorPanel({
   onValueChange,
   className,
 }: ModelSelectorPanelProps) {
+  const t = useTranslations("Chat.ModelSelector");
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const [selectedProvider, setSelectedProvider] = React.useState<ProviderId>("all");
@@ -216,7 +218,7 @@ export function ModelSelectorPanel({
                 <selectedRecommended.icon
                   className={cn("size-4", selectedRecommended.color)}
                 />
-                <span className="font-medium">{selectedRecommended.name}</span>
+                <span className="font-medium">{t(selectedRecommended.nameKey)}</span>
               </>
             ) : selectedModel ? (
               <>
@@ -236,13 +238,13 @@ export function ModelSelectorPanel({
                       </span>
                     </TooltipTrigger>
                     <TooltipContent side="bottom" sideOffset={4}>
-                      <p className="text-xs">Premium</p>
+                      <p className="text-xs">{t("premium")}</p>
                     </TooltipContent>
                   </Tooltip>
                 )}
               </>
             ) : (
-              <span className="font-medium">Seleccionar modelo</span>
+              <span className="font-medium">{t("selectModel")}</span>
             )}
           </div>
         </Button>
@@ -259,15 +261,15 @@ export function ModelSelectorPanel({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar modelos..."
+                placeholder={t("searchPlaceholder")}
                 className="w-full bg-transparent text-sm text-popover-text placeholder:text-muted-foreground outline-none"
-                aria-label="Buscar modelos"
+                aria-label={t("searchAriaLabel")}
               />
             </div>
             <button
               type="button"
               className="inline-flex size-8 items-center justify-center rounded-md border-0 text-muted-foreground hover:text-popover-text outline-none focus-visible:ring-2 focus-visible:ring-popover-text/40 dark:focus-visible:ring-ring/50 focus-visible:ring-offset-1 focus-visible:ring-offset-popover-main"
-              aria-label="Filtrar modelos"
+              aria-label={t("filterAriaLabel")}
             >
               <FilterIcon className="size-4" />
             </button>
@@ -280,13 +282,13 @@ export function ModelSelectorPanel({
                     <ProviderButton
                       isActive={selectedProvider === "all"}
                       onClick={() => handleProviderSelect("all")}
-                      label="All providers"
+                      label={t("allProviders")}
                     >
                       <Grid3x3Icon className="size-5" />
                     </ProviderButton>
                   </TooltipTrigger>
                   <TooltipContent side="left" sideOffset={8}>
-                    <p className="text-xs">Todos los proveedores</p>
+                    <p className="text-xs">{t("allProviders")}</p>
                   </TooltipContent>
                 </Tooltip>
                 {allProviders.map((provider) => {
@@ -319,10 +321,10 @@ export function ModelSelectorPanel({
                   <div className="px-4 py-4 space-y-4">
                     <div className="text-center mb-4">
                       <h3 className="text-base font-semibold text-popover-text mb-2">
-                        Selección Recomendada
+                        {t("recommendedTitle")}
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        Opciones optimizadas para diferentes tipos de tareas
+                        {t("recommendedDescription")}
                       </p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -346,10 +348,10 @@ export function ModelSelectorPanel({
                             </div>
                             <div className="text-center space-y-1 flex-1 flex flex-col justify-center min-h-0">
                               <h4 className="font-medium text-sm text-popover-text">
-                                {option.name}
+                                {t(option.nameKey)}
                               </h4>
                               <p className="text-xs text-muted-foreground leading-snug line-clamp-2">
-                                {option.description}
+                                {t(option.descKey)}
                               </p>
                             </div>
                             {isSelected && (
@@ -376,7 +378,7 @@ export function ModelSelectorPanel({
                   </div>
                 ) : filteredModels.length === 0 ? (
                   <div className="py-10 text-center text-sm text-muted-foreground">
-                    No hay modelos que coincidan con tu búsqueda.
+                    {t("noModelsMatch")}
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -386,6 +388,7 @@ export function ModelSelectorPanel({
                         model={model}
                         isSelected={model.id === value}
                         onSelect={handleModelSelect}
+                        t={t}
                       />
                     ))}
                   </div>
@@ -408,12 +411,14 @@ interface ModelRowProps {
   model: BaseModelConfig;
   isSelected: boolean;
   onSelect: (id: string) => void;
+  t: (key: string) => string;
 }
 
 function ModelRow({
   model,
   isSelected,
   onSelect,
+  t,
 }: ModelRowProps) {
   const capabilities = capabilityOrder.filter(
     (capability) => model.capabilities[capability]
@@ -445,7 +450,7 @@ function ModelRow({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="right" sideOffset={8}>
-                  <p className="text-xs">Premium</p>
+                  <p className="text-xs">{t("premium")}</p>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -460,14 +465,15 @@ function ModelRow({
               const Icon = capabilityIcons[capability];
               const colorClass =
                 capabilityColors[capability as keyof typeof capabilityColors];
-              const description =
-                capabilityDescriptions[capability as keyof typeof capabilityDescriptions];
+              const descKey =
+                capabilityDescriptionKeys[capability as keyof typeof capabilityDescriptionKeys];
+              const description = descKey ? t(descKey) : "";
               return Icon ? (
                 <Tooltip key={capability}>
                   <TooltipTrigger asChild>
                     <span
                       className="inline-flex size-5 items-center justify-center "
-                      aria-label={capability}
+                      aria-label={description}
                     >
                       <Icon className={cn("size-3.5", colorClass)} />
                     </span>

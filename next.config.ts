@@ -1,6 +1,7 @@
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 import { withBotId } from "botid/next/config";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const isCI = Boolean(process.env.CI);
 const isVercel = Boolean(process.env.VERCEL);
@@ -58,7 +59,9 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
 };
 
-export default withSentryConfig(withBotId(nextConfig), {
+const withNextIntl = createNextIntlPlugin();
+
+export default withSentryConfig(withBotId(withNextIntl(nextConfig)), {
   // For all available options, see:
   // https://www.npmjs.com/package/@sentry/webpack-plugin#options
 

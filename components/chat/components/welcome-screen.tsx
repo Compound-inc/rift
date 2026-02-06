@@ -1,5 +1,6 @@
 import { motion } from "motion/react";
 import React from "react";
+import { useTranslations } from "next-intl";
 import {
   IdeaIcon,
   BrainPersonIcon,
@@ -19,6 +20,7 @@ interface WelcomeScreenProps {
 }
 
 export function WelcomeScreen({ user, onSuggestionClick }: WelcomeScreenProps) {
+  const t = useTranslations("Chat.Welcome");
   return (
     <div className="flex items-center justify-center min-h-[70vh]">
       <div className="text-center max-w-2xl">
@@ -27,7 +29,7 @@ export function WelcomeScreen({ user, onSuggestionClick }: WelcomeScreenProps) {
             className="text-4xl font-semibold text-gray-800 dark:text-gray-200 mb-4 flex items-center justify-center"
             layout
           >
-            Hola,
+            {t("hello")}
             {user && (user.firstName || user.lastName) && (
               <div className="relative inline-block ml-2">
                 <motion.span
@@ -96,7 +98,7 @@ export function WelcomeScreen({ user, onSuggestionClick }: WelcomeScreenProps) {
           </motion.h1>
         </div>
         <h2 className="text-3xl text-gray-600 dark:text-gray-400 font-normal mb-8">
-          ¿Qué quieres hacer hoy?
+          {t("whatDoYouWantToday")}
         </h2>
 
         {/* Prompt suggestions */}
@@ -106,60 +108,55 @@ export function WelcomeScreen({ user, onSuggestionClick }: WelcomeScreenProps) {
               icon: (
                 <StudentIcon className="w-6 h-6 text-blue-600 dark:text-blue-400" />
               ),
-              title: "Técnicas de estudio",
-              prompt:
-                "¿Cómo puedo mejorar mi memoria para recordar mejor?",
+              titleKey: "suggestion0Title" as const,
+              promptKey: "suggestion0Prompt" as const,
             },
             {
               icon: (
                 <IdeaIcon className="w-6 h-6 text-yellow-600 dark:text-yellow-400" />
               ),
-              title: "Habilidades de escritura",
-              prompt:
-                "Enséñame a estructurar mejor mis ideas al escribir",
+              titleKey: "suggestion1Title" as const,
+              promptKey: "suggestion1Prompt" as const,
             },
             {
               icon: (
                 <BrainPersonIcon className="w-6 h-6 text-purple-600 dark:text-purple-400" />
               ),
-              title: "Pensamiento crítico",
-              prompt:
-                "¿Cómo puedo analizar mejor la información que leo?",
+              titleKey: "suggestion2Title" as const,
+              promptKey: "suggestion2Prompt" as const,
             },
             {
               icon: (
                 <DeskIcon className="w-6 h-6 text-green-600 dark:text-green-400" />
               ),
-              title: "Organización personal",
-              prompt: "Ayúdame a crear un plan de estudio efectivo",
+              titleKey: "suggestion3Title" as const,
+              promptKey: "suggestion3Prompt" as const,
             },
             {
               icon: (
                 <LampIcon className="w-6 h-6 text-orange-600 dark:text-orange-400" />
               ),
-              title: "Resolución creativa",
-              prompt:
-                "¿Cómo puedo desarrollar mi creatividad para proyectos?",
+              titleKey: "suggestion4Title" as const,
+              promptKey: "suggestion4Prompt" as const,
             },
             {
               icon: (
                 <GrowthIcon className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               ),
-              title: "Crecimiento personal",
-              prompt:
-                "¿Qué hábitos me ayudan a ser un mejor estudiante?",
+              titleKey: "suggestion5Title" as const,
+              promptKey: "suggestion5Prompt" as const,
             },
           ].map((item, index) => (
             <div
               key={index}
-              onClick={() => onSuggestionClick?.(item.prompt)}
+              onClick={() => onSuggestionClick?.(t(item.promptKey))}
               className="bg-background-secondary rounded-3xl p-4 border border-border shadow-sm hover:bg-hover cursor-pointer"
             >
               <h3 className="font-medium text-gray-800 dark:text-gray-200 mb-2 flex items-center gap-2">
-                {item.icon} {item.title}
+                {item.icon} {t(item.titleKey)}
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">
-                {item.prompt}
+                {t(item.promptKey)}
               </p>
             </div>
           ))}

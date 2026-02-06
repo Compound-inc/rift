@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, useEffect, useCallback } from "react"
+import { useTranslations } from "next-intl"
 import { CaretDownIcon, CaretSortIcon, CaretUpIcon, DotsHorizontalIcon, MagnifyingGlassIcon, PlusIcon, CheckCircledIcon, ExclamationTriangleIcon, ReloadIcon, ChevronLeftIcon, ChevronRightIcon } from "@radix-ui/react-icons"
 import { OrganizationMembership, User, Invitation as WorkOSInvitation } from "@workos-inc/node"
 import { inviteUser } from "@/actions/inviteUser"
@@ -54,6 +55,8 @@ interface InvitationFormData {
 }
 
 export function MembersList({ initialData, currentUserId, seatQuantity, totalMemberCount, plan }: MembersListProps) {
+  const t = useTranslations("Settings.Members")
+  const tPages = useTranslations("Settings.Pages")
   const router = useRouter()
   const [data, setData] = useState<PaginatedOrganizationData>(initialData)
   const [loading, setLoading] = useState(false)
@@ -169,14 +172,14 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
       } else {
         const firstError = failures[0].error
         if (firstError && firstError.includes("Email already invited")) {
-           setInviteError("El correo electrónico ya ha sido invitado.")
+           setInviteError(t("emailAlreadyInvited"))
         } else {
-           setInviteError(`Error al enviar la invitación: ${firstError || "Error desconocido"}`)
+           setInviteError(t("inviteErrorWithDetail", { detail: firstError || t("unknownError") }))
         }
       }
     } catch (error) {
       console.error(error)
-      setInviteError("Ocurrió un error inesperado al procesar las invitaciones.")
+      setInviteError(t("inviteErrorUnexpected"))
     } finally {
       setIsInviting(false)
     }
@@ -215,11 +218,11 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
         setIsUpdateRoleOpen(false)
         refreshData()
       } else {
-        setUpdateError("Error al actualizar el rol: " + result.error)
+        setUpdateError(t("updateRoleError", { error: result.error }))
       }
     } catch (error) {
       console.error(error)
-      setUpdateError("Ocurrió un error inesperado")
+      setUpdateError(t("unexpectedError"))
     } finally {
       setIsUpdating(false)
     }
@@ -242,11 +245,11 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
         setIsRemoveOpen(false)
         refreshData()
       } else {
-        setRemoveError("Error al eliminar el miembro: " + result.error)
+        setRemoveError(t("removeMemberError", { error: result.error }))
       }
     } catch (error) {
       console.error(error)
-      setRemoveError("Ocurrió un error inesperado")
+      setRemoveError(t("unexpectedError"))
     } finally {
       setIsRemoving(false)
     }
@@ -269,11 +272,11 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
         setIsRevokeOpen(false)
         refreshData()
       } else {
-        setRevokeError("Error al revocar la invitación: " + result.error)
+        setRevokeError(t("revokeInvitationError", { error: result.error }))
       }
     } catch (error) {
       console.error(error)
-      setRevokeError("Ocurrió un error inesperado")
+      setRevokeError(t("unexpectedError"))
     } finally {
       setIsRevoking(false)
     }
@@ -283,7 +286,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
   const processedData = useMemo(() => {
     const memberRows = data.members.map(m => ({
         id: m.id,
-        name: m.user ? (m.user.firstName && m.user.lastName ? `${m.user.firstName} ${m.user.lastName}` : m.user.firstName || m.user.lastName || "Nombre Desconocido") : "Usuario Desconocido",
+        name: m.user ? (m.user.firstName && m.user.lastName ? `${m.user.firstName} ${m.user.lastName}` : m.user.firstName || m.user.lastName || t("unknownName")) : t("unknownUser"),
         email: m.user?.email || "",
         role: (typeof m.role === 'object' ? m.role?.slug : m.role) || "member",
         status: m.user?.lastSignInAt ? "active" : "inactive",
@@ -341,20 +344,20 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
 
   const getStatusLabel = (status: string) => {
     switch (status) {
-      case "active": return "Activo"
-      case "inactive": return "Inactivo"
-      case "pending": return "Pendiente"
+      case "active": return t("statusActive")
+      case "inactive": return t("statusInactive")
+      case "pending": return t("statusPending")
       default: return status
     }
   }
 
   const getRoleLabel = (role: string) => {
     switch (role.toLowerCase()) {
-      case "owner": return "Owner"
-      case "admin": return "Admin"
-      case "manager": return "Gerente"
-      case "member": return "Miembro"
-      case "guest": return "Invitado"
+      case "owner": return t("roleOwnerLabel")
+      case "admin": return t("roleAdminLabel")
+      case "manager": return t("roleManagerLabel")
+      case "member": return t("roleMemberLabel")
+      case "guest": return t("roleGuestLabel")
       default: return role
     }
   }
@@ -365,8 +368,10 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
         <div>
           <p className="text-sm font-medium text-muted-foreground">
             {typeof seatQuantity === 'number' 
-              ? `${totalMemberCount}/${seatQuantity} ${totalMemberCount === 1 ? "miembro" : "miembros"}`
-              : `${totalMemberCount} ${totalMemberCount === 1 ? "miembro" : "miembros"}`
+              ? t("memberCountWithLimit", { current: totalMemberCount, limit: seatQuantity })
+              : totalMemberCount === 1
+                ? t("memberCount", { count: totalMemberCount })
+                : t("memberCountPlural", { count: totalMemberCount })
             }
           </p>
         </div>
@@ -375,7 +380,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
               <div className="pointer-events-none absolute inset-0 rounded-md border border-border/60 bg-white/90 shadow-sm shadow-black/5 dark:bg-popover-secondary/75 dark:shadow-black/30" />
               <MagnifyingGlassIcon className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 z-[1] size-4 -translate-y-1/2" />
               <Input
-                placeholder="Buscar por correo..."
+                placeholder={t("searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="relative z-[1] !border-none !bg-transparent dark:!bg-transparent rounded-md pl-9 focus:outline-none focus:ring-0"
@@ -396,8 +401,8 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                   disabled={isLimitReached || plan !== "enterprise"}
                   className="gap-2 border border-border/60 bg-white/90 dark:bg-popover-secondary/75 dark:shadow-black/30 hover:bg-black/[0.04] dark:hover:bg-hover/30 hover:text-foreground dark:hover:text-popover-text disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="hidden sm:inline">Invitar Miembros</span>
-                  <span className="sm:hidden">Invitar</span>
+                  <span className="hidden sm:inline">{t("inviteMembers")}</span>
+                  <span className="sm:hidden">{t("inviteShort")}</span>
                 </Button>
               </DialogTrigger>
               {/* Dialog Content for Invite */}
@@ -428,20 +433,20 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
               <div className="space-y-6 p-2">
                 <DialogHeader className="space-y-2">
                   <DialogTitle className="text-2xl font-bold text-foreground dark:text-popover-text">
-                    Invitar a nuevos miembros
+                    {t("inviteNewMembers")}
                   </DialogTitle>
                   <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                    Escribe el correo y selecciona el rol para cada nuevo miembro.
+                    {t("inviteNewMembersDescription")}
                   </DialogDescription>
                 </DialogHeader>
                 
                 <form onSubmit={handleInvite} className="space-y-4">
                   <div className="grid grid-cols-[1fr_200px] gap-4 mb-2">
                      <label className="text-sm font-medium text-foreground dark:text-popover-text">
-                        Correo electrónico
+                        {t("email")}
                       </label>
                       <label className="text-sm font-medium text-foreground dark:text-popover-text">
-                        Rol
+                        {t("role")}
                       </label>
                   </div>
                   
@@ -449,7 +454,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                     {invitationForms.map((invitation, index) => (
                       <div key={index} className="grid grid-cols-[1fr_200px] gap-4 items-start">
                         <Input
-                          placeholder="usuario@ejemplo.com"
+                          placeholder={t("emailPlaceholder")}
                           type="email"
                           value={invitation.email}
                           onChange={(e) => handleInvitationChange(index, "email", e.target.value)}
@@ -461,13 +466,13 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                           onValueChange={(value) => handleInvitationChange(index, "role", value)}
                         >
                           <SelectTrigger className="cursor-pointer border border-border/60 bg-white/50 dark:bg-popover-main/50 focus:border-primary/50 w-full">
-                            <SelectValue placeholder="Selecciona un rol" />
+                            <SelectValue placeholder={t("selectRole")} />
                           </SelectTrigger>
                           <SelectContent 
                             className="min-w-[190px] rounded-2xl border border-border/60 bg-white/95 p-1.5 shadow-xl shadow-black/10 backdrop-blur-sm dark:bg-popover-secondary/85"
                           >
-                            <SelectItem value="member" className="cursor-pointer rounded-xl px-3 py-2 mb-1 text-sm font-medium text-foreground/80 hover:bg-black/5] dark:hover:bg-hover/40">Miembro</SelectItem>
-                            <SelectItem value="admin" className="cursor-pointer rounded-xl px-3 py-2 text-sm font-medium text-foreground/80 hover:bg-black/5 dark:hover:bg-hover/40">Administrador</SelectItem>
+                            <SelectItem value="member" className="cursor-pointer rounded-xl px-3 py-2 mb-1 text-sm font-medium text-foreground/80 hover:bg-black/5] dark:hover:bg-hover/40">{t("roleMember")}</SelectItem>
+                            <SelectItem value="admin" className="cursor-pointer rounded-xl px-3 py-2 text-sm font-medium text-foreground/80 hover:bg-black/5 dark:hover:bg-hover/40">{t("roleAdmin")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -485,7 +490,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                       className="cursor-pointer rounded-lg font-medium gap-2 min-w-[150px]"
                     >
                       <PlusIcon className="size-4" />
-                      Añadir más
+                      {t("addMore")}
                     </Button>
                   </div>
                   
@@ -502,7 +507,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                         disabled={isInviting}
                         className="cursor-pointer rounded-lg font-medium gap-2 min-w-[150px]"
                       >
-                        {isInviting ? "Enviando" : "Enviar Invitaciones"}
+                        {isInviting ? t("sending") : t("sendInvitations")}
                       </Button>
                     </div>
                   </div>
@@ -522,27 +527,27 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
           <div className="space-y-6 p-2">
             <DialogHeader className="space-y-2">
               <DialogTitle className="text-2xl font-bold text-foreground dark:text-popover-text">
-                Actualizar rol
+                {t("updateRole")}
               </DialogTitle>
               <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                Selecciona el nuevo rol para {memberToUpdate?.user ? `${memberToUpdate.user.firstName} ${memberToUpdate.user.lastName}` : "este miembro"}.
+                {t("updateRoleDescription", { name: memberToUpdate?.user ? `${memberToUpdate.user.firstName} ${memberToUpdate.user.lastName}`.trim() || t("unknownUser") : t("thisMember") })}
               </DialogDescription>
             </DialogHeader>
             
             <form onSubmit={handleUpdateRole} className="space-y-6">
               <div className="space-y-3">
                  <label className="text-sm font-medium text-foreground dark:text-popover-text">
-                    Rol
+                    {t("role")}
                   </label>
                   <Select value={newRole} onValueChange={setNewRole}>
                     <SelectTrigger className="cursor-pointer border border-border/60 bg-white/50 dark:bg-popover-main/50 focus:border-primary/50 w-full mt-2">
-                      <SelectValue placeholder="Selecciona un rol" />
+                      <SelectValue placeholder={t("selectRole")} />
                     </SelectTrigger>
                     <SelectContent 
                       className="min-w-[190px] rounded-2xl border border-border/60 bg-white/95 p-1.5 shadow-xl shadow-black/10 backdrop-blur-sm dark:bg-popover-secondary/85"
                     >
-                      <SelectItem value="member" className="cursor-pointer rounded-xl px-3 py-2 mb-1 text-sm font-medium text-foreground/80 hover:bg-black/[0.04] dark:hover:bg-hover/40">Miembro</SelectItem>
-                      <SelectItem value="admin" className="cursor-pointer rounded-xl px-3 py-2 text-sm font-medium text-foreground/80 hover:bg-black/[0.04] dark:hover:bg-hover/40">Administrador</SelectItem>
+                      <SelectItem value="member" className="cursor-pointer rounded-xl px-3 py-2 mb-1 text-sm font-medium text-foreground/80 hover:bg-black/[0.04] dark:hover:bg-hover/40">{t("roleMember")}</SelectItem>
+                      <SelectItem value="admin" className="cursor-pointer rounded-xl px-3 py-2 text-sm font-medium text-foreground/80 hover:bg-black/[0.04] dark:hover:bg-hover/40">{t("roleAdmin")}</SelectItem>
                     </SelectContent>
                   </Select>
               </div>
@@ -556,14 +561,14 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
               
               <div className="flex justify-end pt-2 gap-2">
                 <Button type="button" onClick={() => setIsUpdateRoleOpen(false)} className="cursor-pointer rounded-lg">
-                  Cancelar
+                  {t("cancel")}
                 </Button>
                 <Button 
                   type="submit" 
                   disabled={isUpdating}
                   className="cursor-pointer rounded-lg font-medium gap-2 min-w-[120px]"
                 >
-                  {isUpdating ? "Actualizando" : "Actualizar"}
+                  {isUpdating ? t("updating") : t("update")}
                 </Button>
               </div>
             </form>
@@ -577,10 +582,10 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
              <div className="space-y-6 p-2">
             <DialogHeader className="space-y-2">
               <DialogTitle className="text-2xl font-bold text-destructive dark:text-destructive">
-                Eliminar miembro
+                {t("removeMember")}
               </DialogTitle>
               <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                ¿Estás seguro que deseas eliminar a {memberToRemove?.user ? `${memberToRemove.user.firstName} ${memberToRemove.user.lastName}` : "este miembro"} de la organización? Esta acción no se puede deshacer.
+                {t("removeMemberConfirm", { name: memberToRemove?.user ? `${memberToRemove.user.firstName} ${memberToRemove.user.lastName}`.trim() || t("unknownUser") : t("unknownUser") })}
               </DialogDescription>
             </DialogHeader>
             
@@ -593,7 +598,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
 
             <div className="flex justify-end pt-4 gap-2">
               <Button type="button" onClick={() => setIsRemoveOpen(false)} className="cursor-pointer rounded-lg">
-                Cancelar
+                {t("cancel")}
               </Button>
               <Button 
                 variant="destructive"
@@ -601,7 +606,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                 disabled={isRemoving}
                 className="cursor-pointer rounded-lg font-medium gap-2 min-w-[120px]"
               >
-                {isRemoving ? "Eliminando" : "Eliminar"}
+                {isRemoving ? t("removing") : t("remove")}
               </Button>
             </div>
           </div>
@@ -614,10 +619,10 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
             <div className="space-y-6 p-2">
             <DialogHeader className="space-y-2">
               <DialogTitle className="text-2xl font-bold text-destructive dark:text-destructive">
-                Revocar invitación
+                {t("revokeInvitation")}
               </DialogTitle>
               <DialogDescription className="text-base text-muted-foreground leading-relaxed">
-                ¿Estás seguro que deseas revocar la invitación para {invitationToRevoke?.email}?
+                {t("revokeInvitationConfirm", { email: invitationToRevoke?.email ?? "" })}
               </DialogDescription>
             </DialogHeader>
             
@@ -630,7 +635,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
 
             <div className="flex justify-end pt-4 gap-2">
               <Button type="button" onClick={() => setIsRevokeOpen(false)} className="cursor-pointer rounded-lg">
-                Cancelar
+                {t("cancel")}
               </Button>
               <Button 
                 variant="destructive"
@@ -638,7 +643,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                 disabled={isRevoking}
                 className="cursor-pointer rounded-lg font-medium gap-2 min-w-[120px]"
               >
-                {isRevoking ? "Revocando" : "Revocar"}
+                {isRevoking ? t("revoking") : t("revoke")}
               </Button>
             </div>
           </div>
@@ -649,11 +654,11 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
         <Table className="min-w-full">
           <TableHeader>
             <TableRow className="text-muted-foreground border-b border-border/50 bg-gradient-to-r from-white/90 via-white/70 to-white/40 dark:from-transparent dark:via-transparent dark:to-transparent">
-              <TableHead className="w-0 pr-0"><span className="sr-only">Avatar</span></TableHead>
-              <TableHead><span className="text-xs font-semibold uppercase tracking-wide">Usuario</span></TableHead>
-              <TableHead><span className="text-xs font-semibold uppercase tracking-wide">Correo</span></TableHead>
-              <TableHead><span className="text-xs font-semibold uppercase tracking-wide">Rol</span></TableHead>
-              <TableHead><span className="text-xs font-semibold uppercase tracking-wide">Estado</span></TableHead>
+              <TableHead className="w-0 pr-0"><span className="sr-only">{t("tableAvatar")}</span></TableHead>
+              <TableHead><span className="text-xs font-semibold uppercase tracking-wide">{t("tableUser")}</span></TableHead>
+              <TableHead><span className="text-xs font-semibold uppercase tracking-wide">{t("tableEmail")}</span></TableHead>
+              <TableHead><span className="text-xs font-semibold uppercase tracking-wide">{t("role")}</span></TableHead>
+              <TableHead><span className="text-xs font-semibold uppercase tracking-wide">{t("tableStatus")}</span></TableHead>
               <TableHead className="w-12" />
             </TableRow>
           </TableHeader>
@@ -662,7 +667,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
             {loading ? (
                <TableRow>
                  <TableCell colSpan={6} className="h-24 text-center">
-                   <ReloadIcon className="mr-2 size-4 animate-spin inline" /> Cargando...
+                   <ReloadIcon className="mr-2 size-4 animate-spin inline" /> {t("loading")}
                  </TableCell>
                </TableRow>
             ) : (
@@ -695,7 +700,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                     <div className="flex flex-col">
                       <span className="font-semibold text-foreground">
                         {name}
-                        {isCurrentUser && <span className="ml-2 text-xs text-muted-foreground">(Tú)</span>}
+                        {isCurrentUser && <span className="ml-2 text-xs text-muted-foreground">{t("you")}</span>}
                       </span>
                     </div>
                   </TableCell>
@@ -733,7 +738,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                           disabled={isCurrentUser}
                           className="cursor-pointer text-muted-foreground hover:text-foreground hover:bg-black/5 dark:hover:bg-hover/40 disabled:opacity-50"
                         >
-                          <span className="sr-only">Abrir acciones</span>
+                          <span className="sr-only">{tPages("openActions")}</span>
                           <DotsHorizontalIcon className="size-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -747,7 +752,7 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                             className="cursor-pointer rounded-xl px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 focus:text-destructive"
                             onClick={() => openRevokeDialog(item.rawInvitation!)}
                           >
-                            Revocar invitación
+{t("revokeInvitation")}
                           </DropdownMenuItem>
                         ) : (
                           <>
@@ -755,14 +760,14 @@ export function MembersList({ initialData, currentUserId, seatQuantity, totalMem
                               className="cursor-pointer rounded-xl px-3 py-2 text-sm font-medium text-foreground/80 hover:bg-black/[0.04] dark:hover:bg-hover/40"
                               onClick={() => openUpdateRoleDialog(item.rawMember!)}
                             >
-                              Actualizar rol
+                              {t("updateRole")}
                             </DropdownMenuItem>
-                            <DropdownMenuItem
+                            <DropdownMenuItem 
                               variant="destructive"
                               className="cursor-pointer rounded-xl px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 focus:text-destructive"
                               onClick={() => openRemoveDialog(item.rawMember!)}
                             >
-                              Eliminar miembro
+                              {t("removeMember")}
                             </DropdownMenuItem>
                           </>
                         )}

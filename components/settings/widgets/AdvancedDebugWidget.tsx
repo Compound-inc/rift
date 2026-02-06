@@ -1,15 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAuth, useAccessToken } from "@workos-inc/authkit-nextjs/components";
 import { SettingsSection } from "@/components/settings";
 import { Skeleton } from "@/components/ai/ui/skeleton";
 
-const debugSkeleton = (
+function DebugSkeleton() {
+  const t = useTranslations("Settings.Widgets");
+  return (
   <div className="space-y-6">
     <SettingsSection
-      title="Auth User"
-      description="Raw user object."
+      title={t("debugAuthUser")}
+      description={t("debugAuthUserDescription")}
     >
       <div className="rounded-md border border-gray-200 dark:border-border bg-gray-50 dark:bg-popover-secondary p-3 overflow-x-auto">
         <Skeleton className="h-32 w-full" />
@@ -17,17 +20,19 @@ const debugSkeleton = (
     </SettingsSection>
 
     <SettingsSection
-      title="Access Token Claims"
-      description="Decoded JWT claims."
+      title={t("debugAccessToken")}
+      description={t("debugAccessTokenDescription")}
     >
       <div className="rounded-md border border-gray-200 dark:border-border bg-gray-50 dark:bg-popover-secondary p-3 overflow-x-auto">
         <Skeleton className="h-32 w-full" />
       </div>
     </SettingsSection>
   </div>
-);
+  );
+}
 
 export function AdvancedDebugWidget() {
+  const t = useTranslations("Settings.Widgets");
   const { user, loading: userLoading } = useAuth();
   const { accessToken, loading: tokenLoading } = useAccessToken();
   const [debugUser, setDebugUser] = useState<string>("");
@@ -60,29 +65,29 @@ export function AdvancedDebugWidget() {
   }, [accessToken]);
 
   if (userLoading || tokenLoading) {
-    return debugSkeleton;
+    return <DebugSkeleton />;
   }
 
   return (
     <div className="space-y-6">
       <SettingsSection
-        title="Auth User"
-        description="Raw user object."
+        title={t("debugAuthUser")}
+        description={t("debugAuthUserDescription")}
       >
         <div className="rounded-md border border-gray-200 dark:border-border bg-gray-50 dark:bg-popover-secondary p-3 overflow-x-auto">
           <pre className="text-xs leading-5 text-gray-800 dark:text-text-secondary whitespace-pre">
-            {debugUser || "No user data available"}
+            {debugUser || t("noUserDataAvailable")}
           </pre>
         </div>
       </SettingsSection>
 
       <SettingsSection
-        title="Access Token Claims"
-        description="Decoded JWT claims."
+        title={t("debugAccessToken")}
+        description={t("debugAccessTokenDescription")}
       >
         <div className="rounded-md border border-gray-200 dark:border-border bg-gray-50 dark:bg-popover-secondary p-3 overflow-x-auto">
           <pre className="text-xs leading-5 text-gray-800 dark:text-text-secondary whitespace-pre">
-            {debugClaims || "No token claims available"}
+            {debugClaims || t("noTokenClaimsAvailable")}
           </pre>
         </div>
       </SettingsSection>

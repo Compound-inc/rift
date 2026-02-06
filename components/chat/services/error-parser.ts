@@ -7,6 +7,7 @@ import {
   NetworkError,
   ServerError,
   type ChatError,
+  type ChatErrorTranslator,
 } from "../errors";
 
 // ============================================================================
@@ -90,16 +91,20 @@ export type ParsedServerError =
 
 /**
  * Parse a server error into a typed ChatError.
+ * When `t` is provided (e.g. useTranslations("Chat")), fallback messages are translated.
  */
 export const parseServerError = (
-  error: Error
+  error: Error,
+  t?: ChatErrorTranslator,
 ): Effect.Effect<ParsedServerError, never> =>
   Effect.sync(() => {
     const message = error.message;
+    const E = (key: string, params?: Record<string, string>) =>
+      t ? t(`Errors.${key}`, params) : getFallback(key);
 
     // Check for abort by message content (happens before JSON response)
     if (message.includes("aborted") || message.includes("cancelled")) {
-      return new AbortError({ message: "Request was cancelled" });
+      return new AbortError({ message: E("abort") });
     }
 
     // Try to parse the server response
@@ -108,24 +113,22 @@ export const parseServerError = (
     if (response) {
       switch (response.errorCode) {
         case "ABORTED":
-          return new AbortError({ message: "Request was cancelled" });
+          return new AbortError({ message: E("abort") });
 
         case "NO_SUBSCRIPTION":
           return new NoSubscriptionError({
-            message: response.message || "No active subscription",
+            message: t ? E("noSubscription") : (response.message || getFallback("noSubscription")),
           });
 
         case "SEAT_LIMIT":
           return new SeatLimitError({
-            message:
-              response.message ||
-              "Su organización ha alcanzado el número máximo de usuarios. Pueden contactar a los administradores de la organización para aumentar el límite de usuarios.",
+            message: t ? E("seatLimit") : (response.message || getFallback("seatLimit")),
           });
 
         case "QUOTA_EXCEEDED":
           return new QuotaExceededError({
             quotaType: response.quotaType || "standard",
-            message: response.message || "Message quota exceeded",
+            message: t ? E("quotaExceeded") : (response.message || getFallback("quotaExceeded")),
             currentUsage: response.quotaInfo?.currentUsage ?? 0,
             limit: response.quotaInfo?.limit ?? 0,
             otherTypeUsage: response.otherQuotaInfo?.currentUsage ?? 0,
@@ -134,20 +137,20 @@ export const parseServerError = (
 
         case "TIMEOUT":
           return new ServerError({
-            message: response.error || response.message || "Request timed out. Please try again.",
+            message: response.error || response.message || E("timeout"),
             cause: error,
           });
 
         case "NO_ORGANIZATION":
           return new ServerError({
-            message: response.error || response.message || "No organization found. Please join or create one.",
+            message: response.error || response.message || E("noOrganization"),
             cause: error,
           });
 
         case "INTERNAL_ERROR":
         case "DATABASE_ERROR":
           return new ServerError({
-            message: response.error || response.message || "An internal error occurred",
+            message: response.error || response.message || E("internalError"),
             cause: error,
           });
 
@@ -158,24 +161,39 @@ export const parseServerError = (
         case "REGENERATE_ERROR":
         case "AUTH_ERROR":
           return new ServerError({
-             message: response.error || response.message || "A server error occurred",
-             cause: error,
+            message: response.error || response.message || E("serverErrorGeneric"),
+            cause: error,
           });
 
-        // For other error codes, return as network error with the message
         default:
           return new NetworkError({
-            message: response.error || response.message || "An error occurred",
+            message: response.error || response.message || E("errorOccurred"),
             cause: error,
           });
       }
     }
 
     return new NetworkError({
-      message: error.message || "An error occurred",
+      message: error.message || E("errorOccurred"),
       cause: error,
     });
   });
+
+function getFallback(key: string): string {
+  const fallbacks: Record<string, string> = {
+    abort: "Operation cancelled.",
+    noSubscription: "No active subscription",
+    seatLimit:
+      "Your organization has reached the maximum number of users. Contact your organization administrators to increase the user limit.",
+    quotaExceeded: "Message quota exceeded",
+    timeout: "Request timed out. Please try again.",
+    noOrganization: "No organization found. Please join or create one.",
+    internalError: "An internal error occurred",
+    serverErrorGeneric: "A server error occurred",
+    errorOccurred: "An error occurred",
+  };
+  return fallbacks[key] ?? "An error occurred";
+}
 
 /**
  * Check if an error indicates the user should be shown a quota dialog.

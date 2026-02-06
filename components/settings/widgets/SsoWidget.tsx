@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Flex } from "@radix-ui/themes";
 import { AdminPortalSsoConnection, WorkOsWidgets } from "@workos-inc/widgets";
 import { SettingsSection } from "@/components/settings/SettingsSection";
@@ -10,6 +11,7 @@ interface SsoWidgetProps {
 }
 
 export function SsoWidget({ authTokenPromise }: SsoWidgetProps) {
+  const t = useTranslations('Settings.Widgets');
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -22,8 +24,8 @@ export function SsoWidget({ authTokenPromise }: SsoWidgetProps) {
 
   return (
     <SettingsSection
-      title="Conexiones SSO"
-      description="Configura las conexiones de Inicio de Sesión Único (SSO) para permitir la autenticación segura a través de proveedores de identidad."
+      title={t('ssoTitle')}
+      description={t('ssoDescription')}
     >
       {loading || !authToken ? (
         <div>

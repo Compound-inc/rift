@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import authkitSignOut from "@/actions/signout";
 import {
   Users,
@@ -22,33 +23,37 @@ import {
 } from "lucide-react";
 import { usePermissionsContext } from "@/contexts/permissions-context";
 import { PERMISSIONS } from "@/lib/permissions";
+
 interface SettingsNavItem {
-  title: string;
+  titleKey: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 interface SettingsSection {
-  title: string;
+  titleKey: string;
   items: SettingsNavItem[];
 }
 
 // Inline components to avoid import issues
 function SettingItem({
-  title,
+  titleKey,
   href,
   icon: Icon,
   onClick,
   isLogout = false,
+  t,
 }: {
-  title: string;
+  titleKey: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   onClick?: () => void;
   isLogout?: boolean;
+  t: (key: string) => string;
 }) {
   const pathname = usePathname();
   const isActive = pathname === href;
+  const title = t(titleKey);
 
   const baseClasses = `
     w-full flex items-center px-2 py-1.5 mb-0.5 rounded-lg text-sm font-medium transition-colors border-2 border-transparent focus:outline-none focus-visible:border-blue-500 dark:focus-visible:border-border
@@ -110,26 +115,29 @@ function SettingItem({
 }
 
 function SettingSection({
-  title,
+  titleKey,
   items,
   isLast = false,
+  t,
 }: {
-  title: string;
+  titleKey: string;
   items: SettingsNavItem[];
   isLast?: boolean;
+  t: (key: string) => string;
 }) {
   return (
     <div className="">
       <span className="text-xs font-semibold text-gray-500 dark:text-text-muted px-2 py-1.5 mt-4 mb-1.5 block">
-        {title}
+        {t(titleKey)}
       </span>
 
       {items.map((item) => (
         <SettingItem
           key={item.href}
-          title={item.title}
+          titleKey={item.titleKey}
           href={item.href}
           icon={item.icon}
+          t={t}
         />
       ))}
 
@@ -144,120 +152,41 @@ function SettingSection({
 
 const settingsSections: SettingsSection[] = [
   {
-    title: "Organización",
+    titleKey: "sectionOrganization",
     items: [
-      {
-        title: "Miembros",
-        href: "/settings/members",
-        icon: Users,
-      },
-      {
-        title: "Dominio y SSO",
-        href: "/settings/domain-sso",
-        icon: Building2,
-      },
-      {
-        title: "Analytics",
-        href: "/settings/insights",
-        icon: TrendingUp,
-      },
-      {
-        title: "Suscripción",
-        href: "/settings/billing",
-        icon: ReceiptText,
-      },
+      { titleKey: "members", href: "/settings/members", icon: Users },
+      { titleKey: "domainSso", href: "/settings/domain-sso", icon: Building2 },
+      { titleKey: "analytics", href: "/settings/insights", icon: TrendingUp },
+      { titleKey: "subscription", href: "/settings/billing", icon: ReceiptText },
     ],
   },
   {
-    title: "Cuenta",
+    titleKey: "sectionAccount",
     items: [
-      {
-        title: "Perfil",
-        href: "/settings/profile",
-        icon: Users,
-      },
-      {
-        title: "Seguridad",
-        href: "/settings/security",
-        icon: Shield,
-      },
-      {
-        title: "Uso y Límites",
-        href: "/settings/usage",
-        icon: BarChart3,
-      },
-      {
-        title: "Archivos",
-        href: "/settings/files",
-        icon: File,
-      },
-      // {
-      //   title: "Claves API",
-      //   href: "/settings/api-keys",
-      //   icon: Key,
-      // },
+      { titleKey: "profile", href: "/settings/profile", icon: Users },
+      { titleKey: "security", href: "/settings/security", icon: Shield },
+      { titleKey: "usage", href: "/settings/usage", icon: BarChart3 },
+      { titleKey: "files", href: "/settings/files", icon: File },
     ],
   },
   {
-    title: "Configuración de la App",
+    titleKey: "sectionAppConfig",
     items: [
-      // {
-      //   title: "Respuestas",
-      //   href: "/settings/responses",
-      //   icon: MessageSquare,
-      // },
-      {
-        title: "Instrucciones",
-        href: "/settings/custom-instructions",
-        icon: MessageSquare,
-      },
-      {
-        title: "Modelos",
-        href: "/settings/models",
-        icon: Bot,
-      },
-      // {
-      //   title: "Consejos",
-      //   href: "/settings/tips",
-      //   icon: Lightbulb,
-      // },
-      {
-        title: "Apariencia",
-        href: "/settings/appearance",
-        icon: Palette,
-      },
-      {
-        title: "Memoria",
-        href: "/settings/memoria",
-        icon: Brain,
-      },
-      // {
-      //   title: "Atajos",
-      //   href: "/settings/shortcuts",
-      //   icon: Target,
-      // },
+      { titleKey: "instructions", href: "/settings/custom-instructions", icon: MessageSquare },
+      { titleKey: "models", href: "/settings/models", icon: Bot },
+      { titleKey: "appearance", href: "/settings/appearance", icon: Palette },
+      { titleKey: "memoria", href: "/settings/memoria", icon: Brain },
     ],
   },
 ];
 
 const footerItems: SettingsNavItem[] = [
-  {
-    title: "Actualizaciones",
-    href: "/settings/updates",
-    icon: Bell,
-  },
-  {
-    title: "Reportar Errores",
-    href: "/settings/reportar-errores",
-    icon: Bug,
-  },
-  {
-    title: "Contáctanos",
-    href: "mailto:soporte@rift.mx",
-    icon: Mail,
-  },
+  { titleKey: "updates", href: "/settings/updates", icon: Bell },
+  { titleKey: "reportErrors", href: "/settings/reportar-errores", icon: Bug },
+  { titleKey: "contactUs", href: "mailto:soporte@rift.mx", icon: Mail },
 ];
 export function SettingsSidebar() {
+  const t = useTranslations("Settings.Sidebar");
   const { permissions } = usePermissionsContext();
   
   // Check permissions from context
@@ -283,7 +212,7 @@ export function SettingsSidebar() {
             {/* Navigation Sections */}
             {settingsSections.map((section, sectionIndex) => {
               const filteredItems =
-                section.title === "Organización"
+                section.titleKey === "sectionOrganization"
                   ? section.items.filter((item) => {
                       if (item.href === "/settings/members") {
                         return canManageMembers;
@@ -308,10 +237,11 @@ export function SettingsSidebar() {
 
               return (
                 <SettingSection
-                  key={section.title}
-                  title={section.title}
+                  key={section.titleKey}
+                  titleKey={section.titleKey}
                   items={filteredItems}
                   isLast={sectionIndex === settingsSections.length - 1}
+                  t={t}
                 />
               );
             })}
@@ -325,9 +255,10 @@ export function SettingsSidebar() {
             {footerItems.map((item) => (
               <SettingItem
                 key={item.href}
-                title={item.title}
+                titleKey={item.titleKey}
                 href={item.href}
                 icon={item.icon}
+                t={t}
               />
             ))}
 
@@ -338,11 +269,12 @@ export function SettingsSidebar() {
 
             {/* Logout Button */}
             <SettingItem
-              title="Cerrar sesión"
+              titleKey="signOut"
               href="#"
               icon={LogOut}
               onClick={handleLogout}
               isLogout={true}
+              t={t}
             />
           </ul>
         </div>

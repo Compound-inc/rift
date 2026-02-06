@@ -95,7 +95,7 @@ export type ChatError =
 // ============================================================================
 
 /**
- * Extracts a user-friendly message from a chat error.
+ * Extracts a user-friendly message from a chat error (English fallbacks).
  */
 export const getErrorMessage = (error: ChatError): string => {
   switch (error._tag) {
@@ -115,6 +115,50 @@ export const getErrorMessage = (error: ChatError): string => {
       return error.message;
     case "ServerError":
       return `Server error: ${error.message}`;
+  }
+};
+
+const STATE_UPDATE_OPERATION_KEYS: Record<
+  StateUpdateError["operation"],
+  string
+> = {
+  responseStyle: "operationResponseStyle",
+  messageContent: "operationMessageContent",
+  threadInfo: "operationThreadInfo",
+};
+
+export type ChatErrorTranslator = (
+  key: string,
+  params?: Record<string, string>
+) => string;
+
+/**
+ * Returns a user-friendly message for a chat error using the given translator.
+ * Use in React components: getTranslatedMessage(error, useTranslations("Chat")).
+ * For QuotaExceededError, NoSubscriptionError, SeatLimitError returns error.message (server-provided).
+ */
+export const getTranslatedMessage = (
+  error: ChatError,
+  t: ChatErrorTranslator
+): string => {
+  switch (error._tag) {
+    case "MessageSubmitError":
+      return error.message || t("Errors.messageSubmit");
+    case "StateUpdateError": {
+      const opKey = STATE_UPDATE_OPERATION_KEYS[error.operation];
+      const operation = t(`Errors.${opKey}`);
+      return t("Errors.stateUpdate", { operation });
+    }
+    case "NetworkError":
+      return error.message || t("Errors.network");
+    case "AbortError":
+      return t("Errors.abort");
+    case "QuotaExceededError":
+    case "NoSubscriptionError":
+    case "SeatLimitError":
+      return error.message;
+    case "ServerError":
+      return t("Errors.serverError", { message: error.message });
   }
 };
 

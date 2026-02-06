@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ai/ui/button';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
 import type { UIMessage } from 'ai';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import type { ComponentProps, HTMLAttributes, ReactElement } from 'react';
@@ -143,11 +144,12 @@ export const BranchPrevious = ({
   children,
   ...props
 }: BranchPreviousProps) => {
+  const t = useTranslations('Chat.Branch');
   const { goToPrevious, totalBranches } = useBranch();
 
   return (
     <Button
-      aria-label="Rama anterior"
+      aria-label={t('previous')}
       className={cn(
         'size-7 shrink-0 rounded-full text-muted-foreground transition-colors',
         'hover:bg-accent hover:text-foreground',
@@ -173,11 +175,12 @@ export const BranchNext = ({
   children,
   ...props
 }: BranchNextProps) => {
+  const t = useTranslations('Chat.Branch');
   const { goToNext, totalBranches } = useBranch();
 
   return (
     <Button
-      aria-label="Rama siguiente"
+      aria-label={t('next')}
       className={cn(
         'size-7 shrink-0 rounded-full text-muted-foreground transition-colors',
         'hover:bg-accent hover:text-foreground',

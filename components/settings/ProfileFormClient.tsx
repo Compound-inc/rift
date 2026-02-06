@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { updateCurrentUserProfile } from "@/actions/updateCurrentUserProfile";
 import { type CurrentUserProfile } from "@/actions/getCurrentUserProfile";
 import { SettingRow, SettingsInput } from "@/components/settings";
@@ -54,6 +55,7 @@ export interface ProfileFormProviderProps {
 }
 
 export function ProfileFormProvider({ initialUser, children }: ProfileFormProviderProps) {
+  const t = useTranslations("Settings.Profile");
   const [savedFirstName, setSavedFirstName] = useState(initialUser.firstName ?? "");
   const [savedLastName, setSavedLastName] = useState(initialUser.lastName ?? "");
   const [firstName, setFirstName] = useState(initialUser.firstName ?? "");
@@ -111,7 +113,7 @@ export function ProfileFormProvider({ initialUser, children }: ProfileFormProvid
       });
 
       if (!result.success) {
-        setError(result.error ?? "No se pudo guardar el perfil.");
+        setError(result.error ?? t("saveError"));
         return;
       }
 
@@ -165,6 +167,7 @@ export function ProfileFormProvider({ initialUser, children }: ProfileFormProvid
       isDirty,
       isSubmitCoolingDown,
       initialUser,
+      t,
     ]
   );
 
@@ -176,6 +179,7 @@ export function ProfileFormProvider({ initialUser, children }: ProfileFormProvid
 }
 
 export function ProfileFormButton() {
+  const t = useTranslations("Settings.Profile");
   const { isEditing, setIsEditing } = useProfileForm();
 
   if (isEditing) {
@@ -189,7 +193,7 @@ export function ProfileFormButton() {
       variant="accent"
       className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
     >
-      Editar perfil
+      {t("editProfile")}
     </Button>
   );
 }
@@ -231,6 +235,7 @@ export function ProfileDisplay() {
 }
 
 export function ProfileFormContent() {
+  const t = useTranslations("Settings.Profile");
   const {
     isEditing,
     firstName,
@@ -253,7 +258,7 @@ export function ProfileFormContent() {
   return (
     <div className="border-t border-gray-200 dark:border-border pt-4">
       <form onSubmit={onSave} className="space-y-4">
-        <SettingRow label="Correo electrónico" labelClassName="mb-[5px]">
+        <SettingRow label={t("emailLabel")} labelClassName="mb-[5px]">
           <SettingsInput
             type="email"
             value={initialUser.email}
@@ -264,10 +269,10 @@ export function ProfileFormContent() {
           />
         </SettingRow>
 
-        <SettingRow label="Nombre">
+        <SettingRow label={t("firstNameLabel")}>
           <SettingsInput
             type="text"
-            placeholder="Ingresa tu nombre"
+            placeholder={t("firstNamePlaceholder")}
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             maxLength={100}
@@ -276,10 +281,10 @@ export function ProfileFormContent() {
           />
         </SettingRow>
 
-        <SettingRow label="Apellido" labelClassName="mt-[5px]">
+        <SettingRow label={t("lastNameLabel")} labelClassName="mt-[5px]">
           <SettingsInput
             type="text"
-            placeholder="Ingresa tu apellido"
+            placeholder={t("lastNamePlaceholder")}
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             maxLength={100}
@@ -301,7 +306,7 @@ export function ProfileFormContent() {
             variant="accent"
             className="gap-2 border border-border/60 shadow-sm shadow-black/5 dark:shadow-black/30 text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isPending ? "Guardando..." : "Guardar cambios"}
+            {isPending ? t("saving") : t("saveChanges")}
           </Button>
           <Button
             type="button"
@@ -310,7 +315,7 @@ export function ProfileFormContent() {
             disabled={isPending}
             className="gap-2 border border-border/60 bg-white/90 dark:bg-popover-secondary/75 dark:shadow-black/30 hover:bg-black/[0.04] dark:hover:bg-hover/30 hover:text-foreground dark:hover:text-popover-text disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Cancelar
+            {t("cancel")}
           </Button>
         </div>
       </form>

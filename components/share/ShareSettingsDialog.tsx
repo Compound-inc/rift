@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ai/ui/dialog";
@@ -94,14 +95,15 @@ export function ShareSettingsDialog({
   // Derived values that should not change hook order; compute even if thread/ shareState are null.
   const shareId = shareStatus?.shareId ?? shareState?.shareId;
   const isShared = isSharedLocal;
+  const t = useTranslations("Chat.Share");
   const shareUrl = useMemo(
     () =>
       shareId
         ? typeof window !== "undefined"
           ? `${window.location.origin}/share/${shareId}`
           : `/share/${shareId}`
-        : "Activa el enlace para generar la URL pública",
-    [shareId],
+        : t("activateToGenerate"),
+    [shareId, t],
   );
   const isLoadingShareStatus = Boolean(thread) && shareStatus === undefined;
   const effectiveShareStatus =
@@ -109,27 +111,27 @@ export function ShareSettingsDialog({
   const { statusLabel, statusClass } = useMemo(() => {
     if (isLoadingShareStatus) {
       return {
-        statusLabel: "Cargando estado...",
+        statusLabel: t("statusLoading"),
         statusClass: "bg-muted text-muted-foreground border border-border",
       };
     }
     if (!isShared) {
       return {
-        statusLabel: "Desactivada",
+        statusLabel: t("statusInactive"),
         statusClass: "bg-muted text-muted-foreground border border-border",
       };
     }
     if (effectiveShareStatus === "revoked") {
       return {
-        statusLabel: "Reactivando",
+        statusLabel: t("statusRevoking"),
         statusClass: "bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800",
       };
     }
     return {
-      statusLabel: "Activa",
+      statusLabel: t("statusActive"),
       statusClass: "bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800",
     };
-  }, [effectiveShareStatus, isLoadingShareStatus, isShared]);
+  }, [effectiveShareStatus, isLoadingShareStatus, isShared, t]);
 
   useEffect(() => {
     if (!shareState) return;
@@ -169,7 +171,7 @@ export function ShareSettingsDialog({
       });
     } catch (error) {
       console.error(error);
-      toast.error("No se pudieron guardar las opciones");
+      toast.error(t("toastSettingsError"));
       setOrgOnly(prevOrgOnly);
       setShareName(prevShareName);
     } finally {
@@ -189,7 +191,7 @@ export function ShareSettingsDialog({
     } catch (error) {
       console.error(error);
       setIsSharedLocal(previous);
-      toast.error("No se pudo actualizar el enlace compartido");
+      toast.error(t("toastUpdateError"));
     } finally {
       setPendingToggle(false);
     }
@@ -204,10 +206,10 @@ export function ShareSettingsDialog({
         clearTimeout(copyResetTimeoutRef.current);
       }
       copyResetTimeoutRef.current = setTimeout(() => setCopied(false), 1500);
-      toast.success("Enlace copiado");
+      toast.success(t("toastCopied"));
     } catch (error) {
       console.error(error);
-      toast.error("No se pudo copiar el enlace");
+      toast.error(t("toastCopyError"));
     }
   };
 
@@ -216,10 +218,10 @@ export function ShareSettingsDialog({
     try {
       await regenerateShareLink({ threadId: thread.threadId });
       setIsSharedLocal(true);
-      toast.success("Nuevo enlace generado");
+      toast.success(t("toastRegenerated"));
     } catch (error) {
       console.error(error);
-      toast.error("No se pudo regenerar el enlace");
+      toast.error(t("toastRegenerateError"));
     }
   };
 
@@ -234,9 +236,9 @@ export function ShareSettingsDialog({
     >
       <DialogContent className="sm:max-w-xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800/70 dark:bg-zinc-950/90 data-[state=open]:animate-none data-[state=closed]:animate-none">
         <DialogHeader>
-          <DialogTitle>Compartir conversación</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            Configura cómo quieres compartir <strong>{thread.title}</strong>.
+            {t.rich("description", { title: thread.title, strong: (chunks) => <strong>{chunks}</strong> })}
           </DialogDescription>
         </DialogHeader>
 
@@ -244,23 +246,23 @@ export function ShareSettingsDialog({
           <div className="rounded-lg border bg-muted/30 p-4 md:p-5 space-y-3 dark:border-zinc-800 dark:bg-zinc-900/60">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
-                <p className="text-base font-semibold">Visibilidad del enlace</p>
+                <p className="text-base font-semibold">{t("linkVisibility")}</p>
                 <p className="text-sm text-muted-foreground">
-                  Controla quién puede acceder a la conversación y gestiona el enlace público.
+                  {t("linkVisibilityDesc")}
                 </p>
               </div>
               <Switch
                 checked={isShared}
                 onCheckedChange={handleShareToggle}
                 disabled={pendingToggle}
-                aria-label="Activar o desactivar compartir"
+                aria-label={t("toggleAria")}
                 className="cursor-pointer data-[state=checked]:bg-accent focus-visible:ring-accent/40 mt-1"
               />
             </div>
             <div className="flex w-full flex-col gap-2 text-sm">
               <div className="flex items-center gap-2">
                 <Label htmlFor="share-url" className="text-xs font-medium text-muted-foreground">
-                  URL pública
+                  {t("publicUrl")}
                 </Label>
                 <span
                   className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${statusClass}`}
@@ -278,7 +280,7 @@ export function ShareSettingsDialog({
                     disabled={!isShared || pendingToggle}
                     className="cursor-pointer"
                   >
-                    Regenerar
+                    {t("regenerate")}
                   </Button>
                   <Button
                     variant="outline"
@@ -296,16 +298,16 @@ export function ShareSettingsDialog({
 
           <div className="rounded-lg border bg-card p-4 md:p-5 space-y-4 dark:border-zinc-800 dark:bg-zinc-900/60">
             <div className="space-y-1">
-              <p className="text-sm font-semibold">Configuración de visibilidad</p>
+              <p className="text-sm font-semibold">{t("visibilitySettings")}</p>
               <p className="text-sm text-muted-foreground">
-                Ajusta cómo se muestra la conversación compartida.
+                {t("visibilitySettingsDesc")}
               </p>
             </div>
 
             <div className="space-y-3">
               <ToggleRow
-                label="Solo miembros de la organización"
-                description="Requiere pertenecer a tu organización para acceder."
+                label={t("orgOnlyOnly")}
+                description={t("orgOnlyDesc")}
                 checked={orgOnly}
                 disabled={!isShared}
                 onChange={(checked) => {
@@ -314,8 +316,8 @@ export function ShareSettingsDialog({
               />
 
               <ToggleRow
-                label="Mostrar tu nombre"
-                description="Agrega tu nombre como autor del enlace compartido."
+                label={t("showName")}
+                description={t("showNameDesc")}
                 checked={shareName}
                 disabled={!isShared}
                 onChange={(checked) => {
@@ -328,7 +330,7 @@ export function ShareSettingsDialog({
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} className="cursor-pointer">
-            Cerrar
+            {t("close")}
           </Button>
         </DialogFooter>
       </DialogContent>

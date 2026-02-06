@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ai/ui/button";
 import {
   Select,
@@ -213,10 +214,12 @@ export type PromptInputTextareaProps = ComponentProps<typeof Textarea>;
 export const PromptInputTextarea = ({
   onChange,
   className,
-  placeholder = "¿Qué te gustaría saber?",
+  placeholder,
   ...props
 }: PromptInputTextareaProps) => {
+  const t = useTranslations("Chat.Prompt");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const placeholderText = placeholder ?? t("placeholder");
 
   const adjustHeight = useCallback(() => {
     const textarea = textareaRef.current;
@@ -274,7 +277,7 @@ export const PromptInputTextarea = ({
         adjustHeight();
       }}
       onKeyDown={handleKeyDown}
-      placeholder={placeholder}
+      placeholder={placeholderText}
       {...props}
     />
   );
@@ -343,20 +346,21 @@ export const PromptInputSubmit = ({
   onClick,
   ...props
 }: PromptInputSubmitProps) => {
+  const t = useTranslations("Chat.Prompt");
   let Icon = <SentIcon className="size-5" />;
   let isStreaming = false;
-  let buttonTitle = "Enviar mensaje";
+  let buttonTitle = t("sendMessage");
 
   if (status === "submitted") {
     Icon = <LoadingIcon className="size-5 animate-spin" />;
-    buttonTitle = "Enviando...";
+    buttonTitle = t("sending");
   } else if (status === "streaming") {
     Icon = <StopIcon className="size-5" />;
     isStreaming = true;
-    buttonTitle = "Detener generación";
+    buttonTitle = t("stopGeneration");
   } else if (status === "error") {
     Icon = <AlertTriangle className="size-5" />;
-    buttonTitle = "Ocurrió un error";
+    buttonTitle = t("errorOccurred");
   }
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -484,6 +488,7 @@ export const PromptInputError = ({
   error,
   onDismiss,
 }: PromptInputErrorProps) => {
+  const t = useTranslations("Chat.Prompt");
   if (!error) return null;
 
   return (
@@ -497,7 +502,7 @@ export const PromptInputError = ({
           type="button"
           onClick={onDismiss}
           className="shrink-0 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200 transition-colors"
-          title="Descartar error"
+          title={t("dismissError")}
         >
           <XIcon className="size-4" />
         </button>
@@ -517,6 +522,7 @@ export const PromptInputFilePreview = ({
   onRemoveFile,
   disabled,
 }: PromptInputFilePreviewProps) => {
+  const t = useTranslations("Chat.Prompt");
   if (files.length === 0) return null;
 
   return (
@@ -565,7 +571,7 @@ export const PromptInputFilePreview = ({
                 type="button"
                 onClick={() => onRemoveFile(index)}
                 className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center"
-                title={`Eliminar ${file.name}`}
+                title={t("removeFile", { fileName: file.name })}
               >
                 <XIcon className="w-6 h-6 text-white" />
               </button>

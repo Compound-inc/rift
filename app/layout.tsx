@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "@/styles/globals.css";
-import { ConvexClientProvider } from "@/components/ConvexClientProvider";
-import { ThemeProvider } from "next-themes";
-import { Providers } from "./providers";
+import { headers } from "next/headers";
 
 const inter = Inter({
   weight: ["400"],
   subsets: ["latin"],
 });
 
-const productionDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
-const baseUrl = productionDomain ? `https://${productionDomain}` : "http://localhost:3000";
+const productionDomain =
+  process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+const baseUrl = productionDomain
+  ? `https://${productionDomain}`
+  : "http://localhost:3000";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -30,7 +31,6 @@ export const metadata: Metadata = {
     template: "%s | Rift",
     default: "Rift",
   },
-  description: "Plataforma que unifica todos los modelos de IA en una sola app empresarial.",
   applicationName: "Rift",
   metadataBase: new URL(baseUrl),
   appleWebApp: {
@@ -41,21 +41,6 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
-  keywords: [
-    "rift",
-    "inteligencia artificial",
-    "ia empresarial",
-    "plataforma global ia",
-    "chatgpt",
-    "anthropic",
-    "google gemini",
-    "deepseek",
-    "mistral",
-    "ia para escuela",
-    "ia para negocios",
-    "ia educacional",
-
-  ],
   robots: {
     index: true,
     follow: true,
@@ -68,8 +53,6 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Rift",
-    description: "Todas las IAs, una sola plataforma",
     url: baseUrl,
     siteName: "Rift",
     type: "website",
@@ -81,30 +64,27 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Rift",
-    description: "Todas las IAs, una sola plataforma",
     images: ["/twitter-image.png"],
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const headersList = await headers();
+  const locale =
+    headersList.get("x-next-intl-locale") ?? "es";
+
   return (
-    <html lang="es" className={`${inter.className}`} suppressHydrationWarning>
-      <body className={`bg-[#FBFBFB] dark:bg-[#111113] relative antialiased`}>
-        <ConvexClientProvider>
-          <ThemeProvider
-            attribute="class"
-            defaultTheme="system"
-            enableSystem
-            disableTransitionOnChange
-          >
-            <Providers>{children}</Providers>
-          </ThemeProvider>
-        </ConvexClientProvider>
+    <html
+      lang={locale}
+      className={inter.className}
+      suppressHydrationWarning
+    >
+      <body className="bg-[#FBFBFB] dark:bg-[#111113] relative antialiased">
+        {children}
       </body>
     </html>
   );

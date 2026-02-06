@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ai/ui/button";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -47,6 +48,7 @@ type UpgradeModalProps = {
 };
 
 export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
+  const t = useTranslations("Chat.Upgrade");
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
@@ -73,7 +75,7 @@ export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
           variant="ghost"
           size="sm"
           className="absolute top-4 right-4 z-30"
-          aria-label="Close modal"
+          aria-label={t("closeModal")}
         >
           <X className="h-4 w-4" />
         </Button>
@@ -83,14 +85,14 @@ export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
           {/* Main Title */}
           <div className="space-y-3 text-center">
             <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">
-              RIFT Plus
+              {t("modalTitle")}
             </h2>
             <div className="flex items-baseline justify-center gap-1">
               <span className="text-4xl font-bold text-zinc-900 dark:text-white">
                 $190
               </span>
               <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                MXN /mes
+                {t("pricePeriod")}
               </span>
             </div>
           </div>
@@ -102,25 +104,25 @@ export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
                 <div className="mr-3 shrink-0">
                   <StandarIcon className="h-5 w-5 text-zinc-900 dark:text-white opacity-80" />
                 </div>
-                <span>1,000 mensajes estándar</span>
+                <span>{t("feature1")}</span>
               </li>
               <li className="flex items-center text-sm text-zinc-700 dark:text-zinc-300">
                 <div className="mr-3 shrink-0">
                   <PremiumIcon className="h-5 w-5 text-zinc-900 dark:text-white opacity-80" />
                 </div>
-                <span>100 mensajes premium</span>
+                <span>{t("feature2")}</span>
               </li>
               <li className="flex items-center text-sm text-zinc-700 dark:text-zinc-300">
                 <div className="mr-3 shrink-0">
                   <AIModelsIcon className="h-5 w-5 text-zinc-900 dark:text-white opacity-80" />
                 </div>
-                <span>Acceso a todos los modelos</span>
+                <span>{t("feature3")}</span>
               </li>
               <li className="flex items-center text-sm text-zinc-700 dark:text-zinc-300">
                 <div className="mr-3 shrink-0">
                   <RedoIcon className="h-5 w-5 text-zinc-900 dark:text-white opacity-80" />
                 </div>
-                <span>Historial de chat limitado</span>
+                <span>{t("feature4")}</span>
               </li>
             </ul>
           </div>
@@ -131,7 +133,7 @@ export function UpgradeModal({ isOpen, onClose }: UpgradeModalProps) {
             variant="accent"
             className="w-full h-9 rounded-full text-sm font-medium px-6 shadow-lg hover:shadow-xl transition-all cursor-pointer"
           >
-            Comenzar con Plus
+            {t("startWithPlus")}
           </Button>
         </div>
       </div>

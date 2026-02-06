@@ -1,10 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ai/ui/button";
+import { useTranslations } from "next-intl";
 
 export default function CTASection() {
+  const t = useTranslations("Landing.CTA");
   const router = useRouter();
 
   const handleSignUpHover = () => {
@@ -24,14 +26,14 @@ export default function CTASection() {
       {/* Main content */}
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <h2 id="cta-heading" className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white mb-4 sm:mb-6 tracking-tight">
-          ¿Listo para comenzar?
+          {t("heading")}
         </h2>
         
         <p
           id="cta-summary"
           className="text-lg sm:text-xl md:text-2xl leading-6 sm:leading-7 md:leading-8 text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/0.6)] dark:text-zinc-400 max-w-3xl mx-auto mb-8 sm:mb-10 md:mb-12"
         >
-          Empieza a usar RIFT gratis y descubre el poder de la IA
+          {t("summary")}
         </p>
 
         {/* Buttons */}
@@ -40,8 +42,8 @@ export default function CTASection() {
             asChild
             className="hover:bg-white hover:text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] hover:shadow-[rgba(0,0,0,0.1)_0px_0px_0px_1px] relative flex w-full sm:w-auto cursor-pointer select-none items-center justify-center whitespace-nowrap bg-white text-base leading-6 tracking-normal duration-[0.17s] text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800 shadow-[rgba(0,0,0,0.05)_0px_0px_0px_1px] rounded-[50px] h-14 px-8 border-none"
           >
-            <Link href="/sign-up" onMouseEnter={handleSignUpHover} aria-label="Conocer los precios">
-              Registrarse
+            <Link href="/sign-up" onMouseEnter={handleSignUpHover} aria-label={t("signUpAria")}>
+              {t("signUp")}
             </Link>
           </Button>
         </div>

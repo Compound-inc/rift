@@ -3,6 +3,7 @@
 import { useCustomer } from "autumn-js/react";
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ai/ui/button";
 import CheckoutDialog from "@/components/autumn/checkout-dialog";
 import type { LandingPlan } from "@/components/landing/data/pricing";
@@ -24,18 +25,24 @@ type PlanButtonConfig = {
 type PricingPlanButtonProps = {
   plan: LandingPlan;
   slug: PlanSlug;
+  translatedLabels: { name: string; buttonText: string };
 };
 
 const PAID_PLAN_SLUGS = new Set<PlanSlug>(["plus", "pro"]);
 
-export function PricingPlanButton({ plan, slug }: PricingPlanButtonProps) {
+export function PricingPlanButton({
+  plan,
+  slug,
+  translatedLabels,
+}: PricingPlanButtonProps) {
+  const t = useTranslations("Landing.Pricing.button");
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [isPortalLoading, setIsPortalLoading] = useState(false);
   const { checkout } = useCustomer();
   const resolvedContext = usePricingContext();
   const canManageBilling = resolvedContext.canManageBilling;
 
-  const cta = buildPlanCta(slug, plan, resolvedContext);
+  const cta = buildPlanCta(slug, plan, resolvedContext, translatedLabels, t);
 
   let linkHref: string | null =
     !cta.disabled && typeof cta.href === "string" ? cta.href : null;
@@ -56,7 +63,7 @@ export function PricingPlanButton({ plan, slug }: PricingPlanButtonProps) {
     return (
       <div className="flex w-full flex-col gap-3">
         <Button className={CTA_BUTTON_CLASS} disabled aria-busy="true" aria-live="polite">
-          Suscribirse
+          {t("subscribe")}
         </Button>
       </div>
     );
@@ -149,6 +156,8 @@ function buildPlanCta(
   slug: PlanSlug,
   plan: LandingPlan,
   context: PricingContext,
+  translated: { name: string; buttonText: string },
+  t: (key: string, values?: Record<string, string>) => string,
 ): PlanButtonConfig {
   const defaultHref = getDefaultPlanHref(slug, context.isAuthenticated, plan);
   const isEnterprisePlan = slug === "enterprise";
@@ -160,13 +169,13 @@ function buildPlanCta(
       !context.canManageBilling
     ) {
       return {
-        label: "Suscribirse",
+        label: t("subscribe"),
         disabled: true,
       };
     }
 
     return {
-      label: plan.buttonText,
+      label: translated.buttonText,
       href: defaultHref,
       external: isEnterprisePlan,
       disabled: false,
@@ -175,7 +184,7 @@ function buildPlanCta(
 
   if (!context.activePlan) {
     return {
-      label: "Suscripción activa",
+      label: t("activeSubscription"),
       disabled: true,
     };
   }
@@ -187,7 +196,7 @@ function buildPlanCta(
   if (isSamePlan) {
     if (context.canManageBilling) {
       return {
-        label: "Administrar",
+        label: t("manage"),
         href: "/settings/billing",
         external: false,
         disabled: false,
@@ -196,21 +205,21 @@ function buildPlanCta(
     }
 
     return {
-      label: "Activa",
+      label: t("active"),
       disabled: true,
     };
   }
 
   if (targetRank < userRank) {
     return {
-      label: "Suscribirse",
+      label: t("subscribe"),
       disabled: true,
     };
   }
 
   if (isEnterprisePlan) {
     return {
-      label: plan.buttonText,
+      label: translated.buttonText,
       href: defaultHref,
       external: true,
       disabled: false,
@@ -219,8 +228,8 @@ function buildPlanCta(
 
   const upgradeLabel =
     slug === "pro" && context.activePlan === "plus"
-      ? "Cambiar a Pro"
-      : `Cambiar a ${plan.name}`;
+      ? t("upgradeToPro")
+      : t("upgradeToPlan", { planName: translated.name });
 
   if (!context.canManageBilling) {
     return {

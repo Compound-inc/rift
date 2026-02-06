@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { AIModelsIcon } from "@/components/ui/icons/landing-icons";
 import { Response } from "@/components/ai/response";
@@ -10,22 +11,29 @@ import {
   AvatarImage,
 } from "@/components/ai/ui/avatar";
 
-const EXAMPLES = [
-  {
-    user: "Explica la computación cuántica brevemente",
-    ai: "La **computación cuántica** es un paradigma que aprovecha fenómenos como la *superposición* y el *entrelazamiento*.\n\nDiferencias clave:\n- **Bits Clásicos**: 0 o 1.\n- **Qubits**: 0, 1 o ambos a la vez.\n\nEsto permite resolver problemas complejos (como criptografía) exponencialmente más rápido.",
-  },
-  {
-    user: "Genera una función de Fibonacci en Python",
-    ai: "Aquí tienes una implementación recursiva optimizada con memoización:\n\n```python\ndef fib(n, memo={}):\n    if n in memo: return memo[n]\n    if n <= 1: return n\n    memo[n] = fib(n-1) + fib(n-2)\n    return memo[n]\n```",
-  },
-  {
-    user: "Plan de estudio para aprender física clásica en 1 mes",
-    ai: "### Semana 1: Mecánica\n1. **Días 1-2**: Cinemática (movimiento rectilíneo y circular).\n2. **Días 3-4**: Dinámica (leyes de Newton, fuerzas).\n3. **Día 5**: Energía y trabajo.\n\n### Semana 2: Termodinámica y Ondas\n- **Termodinámica**: Calor, temperatura y leyes.\n- **Ondas**: Movimiento armónico y ondas mecánicas.\n\n### Semana 3-4: Electromagnetismo\n- **Electrostática**: Campo eléctrico y potencial.\n- **Magnetismo**: Campo magnético y fuerza de Lorentz.\n- **Inducción**: Ley de Faraday y corrientes alternas.",
-  },
-];
+// Code block kept outside messages to avoid ICU parsing of braces
+const FIBONACCI_CODE = `\`\`\`python
+def fib(n, memo={}):
+    if n in memo: return memo[n]
+    if n <= 1: return n
+    memo[n] = fib(n-1) + fib(n-2)
+    return memo[n]
+\`\`\``;
 
 export function MockChatDemo() {
+  const t = useTranslations("Landing.MockChat");
+  const examples = useMemo(
+    () => [
+      { user: t("example0User"), ai: t("example0Ai") },
+      {
+        user: t("example1User"),
+        ai: `${t("example1AiIntro")}\n\n${FIBONACCI_CODE}`,
+      },
+      { user: t("example2User"), ai: t("example2Ai") },
+    ],
+    [t]
+  );
+
   const [exampleIndex, setExampleIndex] = useState(0);
   const [displayedResponse, setDisplayedResponse] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -33,7 +41,7 @@ export function MockChatDemo() {
   const [phase, setPhase] = useState<"user_typing" | "thinking" | "streaming" | "done">("user_typing");
   const [userText, setUserText] = useState("");
 
-  const currentExample = EXAMPLES[exampleIndex];
+  const currentExample = examples[exampleIndex];
 
   // Cursor blinking effect
   useEffect(() => {
@@ -86,7 +94,7 @@ export function MockChatDemo() {
       // 4. Wait before next example
       timeout = setTimeout(() => {
         if (isMounted) {
-          setExampleIndex((prev) => (prev + 1) % EXAMPLES.length);
+          setExampleIndex((prev) => (prev + 1) % examples.length);
         }
       }, 4000);
     };
@@ -97,7 +105,7 @@ export function MockChatDemo() {
       isMounted = false;
       clearTimeout(timeout);
     };
-  }, [exampleIndex, currentExample.user, currentExample.ai]);
+  }, [exampleIndex, currentExample.user, currentExample.ai, examples]);
 
   return (
     <div className="relative w-full max-w-[1082px] mx-auto p-4 md:p-12">
@@ -147,8 +155,8 @@ export function MockChatDemo() {
               )} />
             </div>
             <Avatar className="size-8 shrink-0 border border-transparent ring-1 ring-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/0.1)] dark:ring-white/20">
-              <AvatarImage src="/avatar.png" alt="User avatar" />
-              <AvatarFallback className="text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white">U</AvatarFallback>
+              <AvatarImage src="/avatar.png" alt={t("userAvatarAlt")} />
+              <AvatarFallback className="text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white">{t("userFallbackInitial")}</AvatarFallback>
             </Avatar>
           </div>
 
@@ -159,7 +167,7 @@ export function MockChatDemo() {
                  <AIModelsIcon className="w-4 h-4 text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white" />
                </div>
                <div className="flex flex-col gap-1 min-w-0 w-full">
-                 <span className="text-xs font-medium text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/0.8)] dark:text-zinc-400">Rift AI</span>
+                 <span className="text-xs font-medium text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/0.8)] dark:text-zinc-400">{t("aiLabel")}</span>
                  <div className="text-sm text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white leading-relaxed">
                    <Response className="text-sm leading-relaxed">{displayedResponse}</Response>
                    {phase === "streaming" && (

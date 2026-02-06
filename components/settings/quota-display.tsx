@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Progress } from "@/components/ai/ui/progress";
 
 interface QuotaData {
@@ -8,25 +9,23 @@ interface QuotaData {
   quotaConfigured: boolean;
 }
 
-// Hoist static JSX (Vercel best practice: rendering-hoist-jsx)
-const noSubscriptionText = (
-  <p className="text-sm text-gray-500 dark:text-text-muted">
-    No tienes una suscripción activa
-  </p>
-);
-
 export function QuotaUsageDisplay({
   currentUsage,
   limit,
   quotaConfigured,
 }: QuotaData) {
+  const t = useTranslations("Settings.Usage");
   if (!quotaConfigured) {
-    return noSubscriptionText;
+    return (
+      <p className="text-sm text-gray-500 dark:text-text-muted">
+        {t("noSubscription")}
+      </p>
+    );
   }
 
   return (
     <p className="text-2xl font-bold text-gray-900 dark:text-white">
-      {currentUsage}/{limit} usado
+      {t("used", { used: currentUsage, limit })}
     </p>
   );
 }
@@ -36,6 +35,7 @@ export function QuotaRemainingDisplay({
   limit,
   quotaConfigured,
 }: QuotaData) {
+  const t = useTranslations("Settings.Usage");
   if (!quotaConfigured) {
     return null;
   }
@@ -44,7 +44,7 @@ export function QuotaRemainingDisplay({
 
   return (
     <p className="text-sm font-medium text-gray-500 dark:text-text-muted">
-      {remaining} mensajes restantes
+      {t("remaining", { count: remaining })}
     </p>
   );
 }
@@ -54,6 +54,7 @@ export function QuotaProgressDisplay({
   limit,
   quotaConfigured,
 }: QuotaData) {
+  const t = useTranslations("Settings.Usage");
   if (!quotaConfigured) {
     return null;
   }
@@ -64,17 +65,16 @@ export function QuotaProgressDisplay({
     <>
       <Progress value={percentage} className="w-full h-2 [&>div]:bg-accent" />
       <p className="text-xs text-gray-500 dark:text-text-muted">
-        {percentage.toFixed(0)}% utilizado
+        {t("percentUsed", { percent: percentage.toFixed(0) })}
       </p>
     </>
   );
 }
 
-// Hoist formatDate function outside component (Vercel best practice: js-cache-function-results)
-function formatDate(timestamp: number | undefined): string {
-  if (!timestamp) return "No disponible";
+function formatDate(timestamp: number | undefined, notAvailable: string): string {
+  if (!timestamp) return notAvailable;
   const date = new Date(timestamp);
-  return date.toLocaleDateString('es-MX', { 
+  return date.toLocaleDateString("es-MX", { 
     day: 'numeric', 
     month: 'long', 
     year: 'numeric' 
@@ -82,9 +82,10 @@ function formatDate(timestamp: number | undefined): string {
 }
 
 export function ResetDateDisplay({ nextResetDate }: { nextResetDate?: number }) {
+  const t = useTranslations("Settings.Usage");
   return (
     <p className="text-gray-500 dark:text-text-muted text-sm leading-5 mt-1">
-      {formatDate(nextResetDate)}
+      {formatDate(nextResetDate, t("notAvailable"))}
     </p>
   );
 }

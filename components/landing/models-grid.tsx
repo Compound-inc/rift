@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { MODELS } from "@/lib/ai/ai-providers";
 import { AnthropicIcon } from "@/components/ui/icons/anthropic-icon";
 import { TablerBrandOpenai } from "@/components/ui/icons/openai-icon";
@@ -19,7 +20,27 @@ import {
   SearchIcon,
 } from "lucide-react";
 
+const PROVIDER_KEYS: Record<string, string> = {
+  openai: 'providerOpenai',
+  anthropic: 'providerAnthropic',
+  google: 'providerGoogle',
+  xai: 'providerXai',
+  deepseek: 'providerDeepseek',
+  mistral: 'providerMistral',
+  moonshotai: 'providerMoonshot',
+  zai: 'providerZai',
+  'prime-intellect': 'providerPrimeIntellect',
+};
+
+const CAPABILITY_KEYS: Record<string, string> = {
+  supportsTools: 'capabilityTools',
+  supportsReasoning: 'capabilityReasoning',
+  supportsImageInput: 'capabilityVision',
+  supportsPDFInput: 'capabilityPdf',
+};
+
 export function ModelsGrid() {
+  const t = useTranslations('Landing.ModelsGrid');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Provider icon mapping
@@ -44,26 +65,15 @@ export function ModelsGrid() {
     supportsPDFInput: FileIcon,
   } as const;
 
-  // Capability descriptions
-  const capabilityDescriptions = {
-    supportsTools: "Tools",
-    supportsReasoning: "Reasoning",
-    supportsImageInput: "Vision",
-    supportsPDFInput: "PDF",
-  } as const;
+  const getCapabilityLabel = (capability: string) => {
+    const key = CAPABILITY_KEYS[capability];
+    return key ? t(key) : capability;
+  };
 
-  // Provider display names
-  const providerNames = {
-    openai: "OpenAI",
-    anthropic: "Anthropic",
-    google: "Google",
-    xai: "xAI",
-    deepseek: "DeepSeek",
-    mistral: "Mistral",
-    moonshotai: "Moonshot AI",
-    zai: "Z.AI",
-    "prime-intellect": "Prime Intellect",
-  } as const;
+  const getProviderName = (provider: string) => {
+    const key = PROVIDER_KEYS[provider];
+    return key ? t(key) : provider;
+  };
 
   // Filter models based on search query
   const filteredModels = MODELS.filter(model => 
@@ -89,7 +99,7 @@ export function ModelsGrid() {
           <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 size-4 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
           <input
             type="text"
-            placeholder="Buscar modelos (ej. GPT-4, Claude, Gemini)..."
+            placeholder={t('searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-3 border border-gray-200 dark:border-border rounded-xl bg-white/50 dark:bg-popover-secondary backdrop-blur-sm text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all shadow-sm"
@@ -109,7 +119,7 @@ export function ModelsGrid() {
                 ) : null;
               })()}
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                {providerNames[provider as keyof typeof providerNames] || provider}
+                {getProviderName(provider)}
               </h3>
               <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-popover-secondary text-xs text-gray-500 dark:text-text-muted font-medium">
                 {models.length}
@@ -163,7 +173,7 @@ export function ModelsGrid() {
                             <div
                               key={capability}
                               className="inline-flex items-center justify-center size-6 rounded-full bg-gray-50 dark:bg-popover-secondary text-gray-600 dark:text-text-muted border border-gray-200 dark:border-border"
-                              title={capabilityDescriptions[capability as keyof typeof capabilityDescriptions]}
+                              title={getCapabilityLabel(capability)}
                             >
                               <IconComponent className="size-3" />
                             </div>
@@ -187,7 +197,7 @@ export function ModelsGrid() {
             <div className="inline-flex items-center justify-center size-12 rounded-full bg-gray-100 dark:bg-popover-secondary mb-4">
               <SearchIcon className="size-6 text-gray-400" />
             </div>
-            <p className="text-gray-500 dark:text-text-muted">No se encontraron modelos que coincidan con tu búsqueda.</p>
+            <p className="text-gray-500 dark:text-text-muted">{t('noResults')}</p>
           </div>
         )}
       </div>

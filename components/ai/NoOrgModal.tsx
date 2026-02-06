@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useConvexAuth } from "convex/react";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { useState } from "react";
@@ -40,6 +41,7 @@ function GradientBackground() {
 }
 
 export function NoOrgModal() {
+  const t = useTranslations("Chat.NoOrg");
   const { isAuthenticated } = useConvexAuth();
   const auth = useAuth();
   const [mounted] = useState(true);
@@ -75,13 +77,13 @@ export function NoOrgModal() {
     setError("");
     
     if (orgName.trim() === "") {
-        setError("Por favor, ingresa un nombre para tu organización.");
+        setError(t("errorNameRequired"));
         setLoading(false);
         return;
     }
 
     if (orgName.length > 50) {
-        setError("El nombre de la organización no puede exceder los 50 caracteres.");
+        setError(t("errorNameMaxLength"));
         setLoading(false);
         return;
     }
@@ -97,7 +99,7 @@ export function NoOrgModal() {
         }
     } catch (err) {
         console.error(err);
-        setError(err instanceof Error ? err.message : "Error de conexión");
+        setError(err instanceof Error ? err.message : t("errorConnection"));
         setLoading(false);
     }
   };
@@ -112,20 +114,20 @@ export function NoOrgModal() {
           {/* Main Title */}
           <div className="space-y-2 text-center">
             <h2 className="text-2xl font-bold text-zinc-900 dark:text-white">
-            ¡Hola, {userName}!
+              {t("greeting", { name: userName })}
             </h2>
             <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              Crea una organización para comenzar.
+              {t("createOrgPrompt")}
             </p>
           </div>
 
           <div className="space-y-4">
              <div className="space-y-2">
                 <label className="block text-sm font-medium text-zinc-900 dark:text-white">
-                    Nombre de tu organización {orgName.length >= 50 && <span className="text-[10px] text-zinc-500 font-normal">({orgName.length}/50)</span>}
+                    {t("orgNameLabel")} {orgName.length >= 50 && <span className="text-[10px] text-zinc-500 font-normal">({orgName.length}/50)</span>}
                 </label>
                 <input
-                placeholder="Ej. ACME Corp"
+                placeholder={t("orgNamePlaceholder")}
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value.slice(0, 50))}
                 maxLength={50}
@@ -148,10 +150,10 @@ export function NoOrgModal() {
                 {loading ? (
                     <div className="flex items-center gap-2">
                         <LoadingIcon className="size-4 animate-spin" />
-                        <span>Creando...</span>
+                        <span>{t("creating")}</span>
                     </div>
                 ) : (
-                    "Crear organización"
+                    t("createButton")
                 )}
             </Button>
           </div>
@@ -159,18 +161,18 @@ export function NoOrgModal() {
           {/* Existing Org Info */}
           <div className="rounded-xl bg-zinc-50/50 dark:bg-zinc-800/30 border border-zinc-100 dark:border-zinc-800 p-4 space-y-3">
              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                ¿Ya tienes una organización?
+                {t("alreadyHaveOrg")}
              </p>
              <div className="text-xs text-zinc-500 dark:text-zinc-400 space-y-2">
                 <p>
-                  Asegúrate de haber iniciado sesión con el correo de tu organización: <span className="text-blue-500">{auth.user.email}</span>
+                  {t("signInWithOrgEmail")} <span className="text-blue-500">{auth.user.email}</span>
                 </p>
                 <p>
-                  Si te invitaron, pide a tu administrador que te reenvíe la invitación.
+                  {t("askAdminResend")}
                 </p>
              </div>
           </div>
-          
+
           {/* Sign out button */}
           <div className="flex justify-center">
             <Button
@@ -180,7 +182,7 @@ export function NoOrgModal() {
                 size="sm"
             >
                 <LogOut className="h-4 w-4 mr-2" />
-                Cerrar sesión
+                {t("signOut")}
             </Button>
           </div>
         </div>

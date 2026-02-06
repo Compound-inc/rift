@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { MODELS } from "@/lib/ai/ai-providers";
 import { AnthropicIcon } from "@/components/ui/icons/anthropic-icon";
 import { TablerBrandOpenai } from "@/components/ui/icons/openai-icon";
@@ -10,7 +11,26 @@ import { ZaiIcon } from "@/components/ui/icons/zai-icon";
 import { PrimeIntellectIcon } from "@/components/ui/icons/prime-intellect-icon";
 import { cn } from "@/lib/utils";
 
-const MarqueeCard = ({ model }: { model: typeof MODELS[0] }) => {
+const PROVIDER_TRANSLATION_KEYS: Record<string, string> = {
+  openai: "providerOpenai",
+  anthropic: "providerAnthropic",
+  google: "providerGoogle",
+  xai: "providerXai",
+  deepseek: "providerDeepseek",
+  mistral: "providerMistral",
+  moonshot: "providerMoonshot",
+  moonshotai: "providerMoonshot",
+  zai: "providerZai",
+  "prime-intellect": "providerPrimeIntellect",
+};
+
+const MarqueeCard = ({
+  model,
+  providerLabel,
+}: {
+  model: (typeof MODELS)[0];
+  providerLabel: string;
+}) => {
   // Provider icon mapping
   const providerIcons = {
     openai: TablerBrandOpenai,
@@ -65,15 +85,7 @@ const MarqueeCard = ({ model }: { model: typeof MODELS[0] }) => {
                 <ProviderIcon className="size-5 text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/1)] dark:text-white" />
               ) : null}
               <span className="text-xs font-medium text-[color(display-p3_0.1725490196_0.1764705882_0.1882352941/0.6)] dark:text-zinc-400 capitalize">
-                {model.provider === 'xai'
-                  ? 'xAI'
-                  : model.provider === 'moonshotai'
-                    ? 'Moonshot'
-                    : model.provider === 'zai'
-                      ? 'Z.AI'
-                      : model.provider === 'prime-intellect'
-                        ? 'Prime Intellect'
-                        : model.provider.charAt(0).toUpperCase() + model.provider.slice(1)}
+                {providerLabel}
               </span>
             </div>
           </div>
@@ -93,48 +105,58 @@ const MarqueeCard = ({ model }: { model: typeof MODELS[0] }) => {
 
 const MarqueeRow = ({
   models,
+  getProviderLabel,
   reverse = false,
   duration = "40s",
 }: {
-  models: typeof MODELS;
+  models: (typeof MODELS)[number][];
+  getProviderLabel: (provider: string) => string;
   reverse?: boolean;
   duration?: string;
 }) => {
   return (
     <div className="flex overflow-hidden w-full group relative py-3">
-      <div 
+      <div
         className={cn(
           "flex min-w-full shrink-0 items-stretch gap-0",
           "animate-marquee"
         )}
         style={{
-          animationDirection: reverse ? 'reverse' : 'normal',
+          animationDirection: reverse ? "reverse" : "normal",
           animationDuration: duration,
-          willChange: 'transform',
-          backfaceVisibility: 'hidden',
-          WebkitBackfaceVisibility: 'hidden',
+          willChange: "transform",
+          backfaceVisibility: "hidden",
+          WebkitBackfaceVisibility: "hidden",
         }}
       >
         {models.map((model, i) => (
-          <MarqueeCard key={`${model.id}-${i}`} model={model} />
+          <MarqueeCard
+            key={`${model.id}-${i}`}
+            model={model}
+            providerLabel={getProviderLabel(model.provider)}
+          />
         ))}
       </div>
-      <div 
+      <div
         className={cn(
           "flex min-w-full shrink-0 items-stretch gap-0",
           "animate-marquee"
         )}
         style={{
-          animationDirection: reverse ? 'reverse' : 'normal',
+          animationDirection: reverse ? "reverse" : "normal",
           animationDuration: duration,
-          willChange: 'transform',
-          backfaceVisibility: 'hidden',
-          WebkitBackfaceVisibility: 'hidden',
+          willChange: "transform",
+          backfaceVisibility: "hidden",
+          WebkitBackfaceVisibility: "hidden",
         }}
         aria-hidden="true"
       >
         {models.map((model, i) => (
-          <MarqueeCard key={`${model.id}-duplicate-${i}`} model={model} />
+          <MarqueeCard
+            key={`${model.id}-duplicate-${i}`}
+            model={model}
+            providerLabel={getProviderLabel(model.provider)}
+          />
         ))}
       </div>
     </div>
@@ -173,7 +195,14 @@ function seededShuffle<T>(array: T[], seed: number): T[] {
   return shuffled;
 }
 
-export function ModelsMarquee() {
+export async function ModelsMarquee() {
+  const t = await getTranslations("Landing.ModelsMarquee");
+  const getProviderLabel = (provider: string) => {
+    const key = PROVIDER_TRANSLATION_KEYS[provider];
+    if (key) return t(key);
+    return provider.charAt(0).toUpperCase() + provider.slice(1);
+  };
+
   const shuffledModels = seededShuffle(MODELS, 12345);
 
   // Split models into 3 rows
@@ -184,9 +213,9 @@ export function ModelsMarquee() {
 
   return (
     <div className="w-full flex flex-col py-5">
-      <MarqueeRow models={row1} duration="140s" />
-      <MarqueeRow models={row2} reverse duration="210s" />
-      <MarqueeRow models={row3} duration="100s" />
+      <MarqueeRow models={row1} getProviderLabel={getProviderLabel} duration="140s" />
+      <MarqueeRow models={row2} getProviderLabel={getProviderLabel} reverse duration="210s" />
+      <MarqueeRow models={row3} getProviderLabel={getProviderLabel} duration="100s" />
     </div>
   );
 }

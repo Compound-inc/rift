@@ -1,17 +1,18 @@
 "use client";
 
 import React, { useState, useCallback, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useConvexAuth } from "convex/react";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ai/ui/button";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
 } from "../ai/ui/dialog";
 import { MessageSquarePlus, PlusIcon } from "lucide-react";
 import { InstructionForm } from "./InstructionForm";
@@ -75,6 +76,7 @@ function InstructionGrid({
 }
 
 export function InstructionManager() {
+  const t = useTranslations("Settings.CustomInstructions");
   const { user } = useAuth();
   const { isAuthenticated } = useConvexAuth();
   const instructions = useQuery(
@@ -126,11 +128,11 @@ export function InstructionManager() {
             <div className="flex-1 flex flex-col justify-center">
               <div className="flex items-center">
                 <p className="font-medium text-base leading-6 text-gray-900 dark:text-white">
-                  Mis Instrucciones
+                  {t("myInstructions")}
                 </p>
               </div>
               <p className="text-gray-500 dark:text-text-muted text-sm leading-5 mt-1">
-                Instrucciones creadas por ti para tu uso personal o para compartir.
+                {t("myInstructionsDescription")}
               </p>
             </div>
             <div className="flex items-center">
@@ -143,18 +145,18 @@ export function InstructionManager() {
                     className="gap-2 border border-border/60 bg-white/90 dark:bg-popover-secondary/75 dark:shadow-black/30 hover:bg-black/[0.04] dark:hover:bg-hover/30 hover:text-foreground dark:hover:text-popover-text disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <PlusIcon className="size-4" />
-                    <span className="hidden sm:inline">Nueva Instrucción</span>
-                    <span className="sm:hidden">Nueva</span>
+                    <span className="hidden sm:inline">{t("newInstruction")}</span>
+                    <span className="sm:hidden">{t("newShort")}</span>
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-3xl rounded-2xl border border-border/50 bg-white/95 dark:bg-popover-main shadow-2xl dark:shadow-2xl">
                   <div className="space-y-6 p-2">
                     <DialogHeader className="space-y-2">
                       <DialogTitle className="text-2xl font-bold text-foreground dark:text-popover-text">
-                        {editingId ? "Editar Instrucción" : "Crear Instrucción"}
+                        {editingId ? t("editInstruction") : t("createInstruction")}
                       </DialogTitle>
                       <p className="text-base text-muted-foreground leading-relaxed">
-                        {editingId ? "Modifica tu instrucción personalizada." : "Crea una nueva instrucción para tus chats."}
+                        {editingId ? t("editInstructionDescription") : t("createInstructionDescription")}
                       </p>
                     </DialogHeader>
                     <InstructionForm
@@ -171,7 +173,7 @@ export function InstructionManager() {
         <div className="mt-4">
           <InstructionGrid 
             items={myInstructions}
-            emptyMessage="No has creado instrucciones todavía. Crea una para personalizar tus respuestas."
+            emptyMessage={t("emptyMyInstructions")}
             currentUserId={hasUser ? user.id : ""}
             onEdit={handleEdit}
             isLoading={isLoading}
@@ -184,18 +186,18 @@ export function InstructionManager() {
           <div className="flex flex-col">
             <div className="flex items-center">
               <p className="font-medium text-base leading-6 text-gray-900 dark:text-white">
-                Compartidas conmigo
+                {t("sharedWithMe")}
               </p>
             </div>
             <p className="text-gray-500 dark:text-text-muted text-sm leading-5 mt-1">
-              Instrucciones compartidas directamente contigo por otros usuarios.
+              {t("sharedWithMeDescription")}
             </p>
           </div>
         </div>
         <div className="mt-4">
           <InstructionGrid 
             items={sharedWithMe}
-            emptyMessage="Nadie ha compartido instrucciones directamente contigo aún."
+            emptyMessage={t("emptySharedWithMe")}
             currentUserId={hasUser ? user.id : ""}
             onEdit={handleEdit}
             isLoading={isLoading}
@@ -208,18 +210,18 @@ export function InstructionManager() {
           <div className="flex flex-col">
             <div className="flex items-center">
               <p className="font-medium text-base leading-6 text-gray-900 dark:text-white">
-                Instrucciones de la Organización
+                {t("orgInstructions")}
               </p>
             </div>
             <p className="text-gray-500 dark:text-text-muted text-sm leading-5 mt-1">
-              Instrucciones disponibles para todos los miembros de tu organización.
+              {t("orgInstructionsDescription")}
             </p>
           </div>
         </div>
         <div className="mt-4">
           <InstructionGrid 
             items={orgInstructions}
-            emptyMessage="No hay instrucciones globales en tu organización actualmente."
+            emptyMessage={t("emptyOrgInstructions")}
             currentUserId={hasUser ? user.id : ""}
             onEdit={handleEdit}
             isLoading={isLoading}

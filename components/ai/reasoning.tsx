@@ -1,6 +1,7 @@
 "use client";
 
 import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { useTranslations } from "next-intl";
 import {
   Collapsible,
   CollapsibleContent,
@@ -113,6 +114,7 @@ export function Reasoning({
 export type ReasoningTriggerProps = ComponentProps<typeof CollapsibleTrigger>;
 
 export function ReasoningTrigger({ className, children, ...props }: ReasoningTriggerProps) {
+  const t = useTranslations("Chat.Reasoning");
   const { isStreaming, isOpen } = useReasoning();
 
   return (
@@ -128,10 +130,10 @@ export function ReasoningTrigger({ className, children, ...props }: ReasoningTri
           <ReasoningIcon className="size-4" />
           {isStreaming ? (
             <Shimmer duration={1.5} spread={1.5}>
-              Pensando paso a paso...
+              {t("thinkingStepByStep")}
             </Shimmer>
           ) : (
-            <p>Ver proceso de razonamiento</p>
+            <p>{t("viewProcess")}</p>
           )}
           <ChevronDownIcon
             className={cn(

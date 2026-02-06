@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Flex } from "@radix-ui/themes";
 import { UsersManagement, WorkOsWidgets } from "@workos-inc/widgets";
 import { SettingsSection } from "@/components/settings/SettingsSection";
@@ -10,6 +11,7 @@ interface MembersWidgetProps {
 }
 
 export function MembersWidget({ authTokenPromise }: MembersWidgetProps) {
+  const t = useTranslations('Settings.Widgets');
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -22,8 +24,8 @@ export function MembersWidget({ authTokenPromise }: MembersWidgetProps) {
 
   return (
     <SettingsSection
-      title="Gestión de Miembros"
-      description="Gestiona los miembros de la organización, roles y permisos con funciones avanzadas."
+      title={t('membersTitle')}
+      description={t('membersDescription')}
     >
       {loading || !authToken ? (
         <div>
