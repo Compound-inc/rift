@@ -25,9 +25,11 @@ import { Route as appLayoutOrganizationRouteRouteImport } from './routes/(app)/_
 import { Route as appLayoutInsightRouteRouteImport } from './routes/(app)/_layout/insight/route'
 import { Route as appLayoutChatRouteRouteImport } from './routes/(app)/_layout/chat/route'
 import { Route as appLayoutSettingsIndexRouteImport } from './routes/(app)/_layout/settings/index'
+import { Route as appLayoutInsightIndexRouteImport } from './routes/(app)/_layout/insight/index'
 import { Route as appLayoutChatIndexRouteImport } from './routes/(app)/_layout/chat/index'
 import { Route as appLayoutSettingsDebugAuthRouteRouteImport } from './routes/(app)/_layout/settings/debug-auth/route'
 import { Route as appLayoutOrganizationSettingsRouteRouteImport } from './routes/(app)/_layout/organization/settings/route'
+import { Route as appLayoutInsightActivityRouteRouteImport } from './routes/(app)/_layout/insight/activity/route'
 import { Route as appLayoutChatThreadIdRouteRouteImport } from './routes/(app)/_layout/chat/$threadId/route'
 import { Route as appLayoutOrganizationSettingsIndexRouteImport } from './routes/(app)/_layout/organization/settings/index'
 import { Route as appLayoutOrganizationSettingsProviderPolicyRouteRouteImport } from './routes/(app)/_layout/organization/settings/provider-policy/route'
@@ -117,6 +119,11 @@ const appLayoutSettingsIndexRoute = appLayoutSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => appLayoutSettingsRouteRoute,
 } as any)
+const appLayoutInsightIndexRoute = appLayoutInsightIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appLayoutInsightRouteRoute,
+} as any)
 const appLayoutChatIndexRoute = appLayoutChatIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -133,6 +140,12 @@ const appLayoutOrganizationSettingsRouteRoute =
     id: '/settings',
     path: '/settings',
     getParentRoute: () => appLayoutOrganizationRouteRoute,
+  } as any)
+const appLayoutInsightActivityRouteRoute =
+  appLayoutInsightActivityRouteRouteImport.update({
+    id: '/activity',
+    path: '/activity',
+    getParentRoute: () => appLayoutInsightRouteRoute,
   } as any)
 const appLayoutChatThreadIdRouteRoute =
   appLayoutChatThreadIdRouteRouteImport.update({
@@ -186,7 +199,7 @@ const appLayoutOrganizationSettingsModelsProviderIdRouteRoute =
 export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRouteRoute
   '/chat': typeof appLayoutChatRouteRouteWithChildren
-  '/insight': typeof appLayoutInsightRouteRoute
+  '/insight': typeof appLayoutInsightRouteRouteWithChildren
   '/organization': typeof appLayoutOrganizationRouteRouteWithChildren
   '/settings': typeof appLayoutSettingsRouteRouteWithChildren
   '/writer': typeof appLayoutWriterRouteRoute
@@ -199,9 +212,11 @@ export interface FileRoutesByFullPath {
   '/$': typeof appLayoutSplatRoute
   '/': typeof appLayoutIndexRoute
   '/chat/$threadId': typeof appLayoutChatThreadIdRouteRoute
+  '/insight/activity': typeof appLayoutInsightActivityRouteRoute
   '/organization/settings': typeof appLayoutOrganizationSettingsRouteRouteWithChildren
   '/settings/debug-auth': typeof appLayoutSettingsDebugAuthRouteRoute
   '/chat/': typeof appLayoutChatIndexRoute
+  '/insight/': typeof appLayoutInsightIndexRoute
   '/settings/': typeof appLayoutSettingsIndexRoute
   '/organization/settings/byok': typeof appLayoutOrganizationSettingsByokRouteRoute
   '/organization/settings/compliance-policy': typeof appLayoutOrganizationSettingsCompliancePolicyRouteRoute
@@ -213,7 +228,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/api/chat': typeof ApiChatRouteRoute
-  '/insight': typeof appLayoutInsightRouteRoute
   '/organization': typeof appLayoutOrganizationRouteRouteWithChildren
   '/writer': typeof appLayoutWriterRouteRoute
   '/api/auth/callback': typeof ApiAuthCallbackRouteRoute
@@ -225,8 +239,10 @@ export interface FileRoutesByTo {
   '/$': typeof appLayoutSplatRoute
   '/': typeof appLayoutIndexRoute
   '/chat/$threadId': typeof appLayoutChatThreadIdRouteRoute
+  '/insight/activity': typeof appLayoutInsightActivityRouteRoute
   '/settings/debug-auth': typeof appLayoutSettingsDebugAuthRouteRoute
   '/chat': typeof appLayoutChatIndexRoute
+  '/insight': typeof appLayoutInsightIndexRoute
   '/settings': typeof appLayoutSettingsIndexRoute
   '/organization/settings/byok': typeof appLayoutOrganizationSettingsByokRouteRoute
   '/organization/settings/compliance-policy': typeof appLayoutOrganizationSettingsCompliancePolicyRouteRoute
@@ -240,7 +256,7 @@ export interface FileRoutesById {
   '/(app)/_layout': typeof appLayoutRouteRouteWithChildren
   '/api/chat': typeof ApiChatRouteRoute
   '/(app)/_layout/chat': typeof appLayoutChatRouteRouteWithChildren
-  '/(app)/_layout/insight': typeof appLayoutInsightRouteRoute
+  '/(app)/_layout/insight': typeof appLayoutInsightRouteRouteWithChildren
   '/(app)/_layout/organization': typeof appLayoutOrganizationRouteRouteWithChildren
   '/(app)/_layout/settings': typeof appLayoutSettingsRouteRouteWithChildren
   '/(app)/_layout/writer': typeof appLayoutWriterRouteRoute
@@ -253,9 +269,11 @@ export interface FileRoutesById {
   '/(app)/_layout/$': typeof appLayoutSplatRoute
   '/(app)/_layout/': typeof appLayoutIndexRoute
   '/(app)/_layout/chat/$threadId': typeof appLayoutChatThreadIdRouteRoute
+  '/(app)/_layout/insight/activity': typeof appLayoutInsightActivityRouteRoute
   '/(app)/_layout/organization/settings': typeof appLayoutOrganizationSettingsRouteRouteWithChildren
   '/(app)/_layout/settings/debug-auth': typeof appLayoutSettingsDebugAuthRouteRoute
   '/(app)/_layout/chat/': typeof appLayoutChatIndexRoute
+  '/(app)/_layout/insight/': typeof appLayoutInsightIndexRoute
   '/(app)/_layout/settings/': typeof appLayoutSettingsIndexRoute
   '/(app)/_layout/organization/settings/byok': typeof appLayoutOrganizationSettingsByokRouteRoute
   '/(app)/_layout/organization/settings/compliance-policy': typeof appLayoutOrganizationSettingsCompliancePolicyRouteRoute
@@ -283,9 +301,11 @@ export interface FileRouteTypes {
     | '/$'
     | '/'
     | '/chat/$threadId'
+    | '/insight/activity'
     | '/organization/settings'
     | '/settings/debug-auth'
     | '/chat/'
+    | '/insight/'
     | '/settings/'
     | '/organization/settings/byok'
     | '/organization/settings/compliance-policy'
@@ -297,7 +317,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/api/chat'
-    | '/insight'
     | '/organization'
     | '/writer'
     | '/api/auth/callback'
@@ -309,8 +328,10 @@ export interface FileRouteTypes {
     | '/$'
     | '/'
     | '/chat/$threadId'
+    | '/insight/activity'
     | '/settings/debug-auth'
     | '/chat'
+    | '/insight'
     | '/settings'
     | '/organization/settings/byok'
     | '/organization/settings/compliance-policy'
@@ -336,9 +357,11 @@ export interface FileRouteTypes {
     | '/(app)/_layout/$'
     | '/(app)/_layout/'
     | '/(app)/_layout/chat/$threadId'
+    | '/(app)/_layout/insight/activity'
     | '/(app)/_layout/organization/settings'
     | '/(app)/_layout/settings/debug-auth'
     | '/(app)/_layout/chat/'
+    | '/(app)/_layout/insight/'
     | '/(app)/_layout/settings/'
     | '/(app)/_layout/organization/settings/byok'
     | '/(app)/_layout/organization/settings/compliance-policy'
@@ -474,6 +497,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appLayoutSettingsIndexRouteImport
       parentRoute: typeof appLayoutSettingsRouteRoute
     }
+    '/(app)/_layout/insight/': {
+      id: '/(app)/_layout/insight/'
+      path: '/'
+      fullPath: '/insight/'
+      preLoaderRoute: typeof appLayoutInsightIndexRouteImport
+      parentRoute: typeof appLayoutInsightRouteRoute
+    }
     '/(app)/_layout/chat/': {
       id: '/(app)/_layout/chat/'
       path: '/'
@@ -494,6 +524,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/organization/settings'
       preLoaderRoute: typeof appLayoutOrganizationSettingsRouteRouteImport
       parentRoute: typeof appLayoutOrganizationRouteRoute
+    }
+    '/(app)/_layout/insight/activity': {
+      id: '/(app)/_layout/insight/activity'
+      path: '/activity'
+      fullPath: '/insight/activity'
+      preLoaderRoute: typeof appLayoutInsightActivityRouteRouteImport
+      parentRoute: typeof appLayoutInsightRouteRoute
     }
     '/(app)/_layout/chat/$threadId': {
       id: '/(app)/_layout/chat/$threadId'
@@ -566,6 +603,21 @@ const appLayoutChatRouteRouteChildren: appLayoutChatRouteRouteChildren = {
 
 const appLayoutChatRouteRouteWithChildren =
   appLayoutChatRouteRoute._addFileChildren(appLayoutChatRouteRouteChildren)
+
+interface appLayoutInsightRouteRouteChildren {
+  appLayoutInsightActivityRouteRoute: typeof appLayoutInsightActivityRouteRoute
+  appLayoutInsightIndexRoute: typeof appLayoutInsightIndexRoute
+}
+
+const appLayoutInsightRouteRouteChildren: appLayoutInsightRouteRouteChildren = {
+  appLayoutInsightActivityRouteRoute: appLayoutInsightActivityRouteRoute,
+  appLayoutInsightIndexRoute: appLayoutInsightIndexRoute,
+}
+
+const appLayoutInsightRouteRouteWithChildren =
+  appLayoutInsightRouteRoute._addFileChildren(
+    appLayoutInsightRouteRouteChildren,
+  )
 
 interface appLayoutOrganizationSettingsModelsRouteRouteChildren {
   appLayoutOrganizationSettingsModelsProviderIdRouteRoute: typeof appLayoutOrganizationSettingsModelsProviderIdRouteRoute
@@ -645,7 +697,7 @@ const appLayoutSettingsRouteRouteWithChildren =
 
 interface appLayoutRouteRouteChildren {
   appLayoutChatRouteRoute: typeof appLayoutChatRouteRouteWithChildren
-  appLayoutInsightRouteRoute: typeof appLayoutInsightRouteRoute
+  appLayoutInsightRouteRoute: typeof appLayoutInsightRouteRouteWithChildren
   appLayoutOrganizationRouteRoute: typeof appLayoutOrganizationRouteRouteWithChildren
   appLayoutSettingsRouteRoute: typeof appLayoutSettingsRouteRouteWithChildren
   appLayoutWriterRouteRoute: typeof appLayoutWriterRouteRoute
@@ -655,7 +707,7 @@ interface appLayoutRouteRouteChildren {
 
 const appLayoutRouteRouteChildren: appLayoutRouteRouteChildren = {
   appLayoutChatRouteRoute: appLayoutChatRouteRouteWithChildren,
-  appLayoutInsightRouteRoute: appLayoutInsightRouteRoute,
+  appLayoutInsightRouteRoute: appLayoutInsightRouteRouteWithChildren,
   appLayoutOrganizationRouteRoute: appLayoutOrganizationRouteRouteWithChildren,
   appLayoutSettingsRouteRoute: appLayoutSettingsRouteRouteWithChildren,
   appLayoutWriterRouteRoute: appLayoutWriterRouteRoute,

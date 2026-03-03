@@ -9,6 +9,11 @@
     "build": "tsup"
   },
   "exports": {
+    "./filterable-data-table": {
+      "types": "./src/components/filterable-data-table.tsx",
+      "import": "./src/components/filterable-data-table.tsx",
+      "default": "./src/components/filterable-data-table.tsx"
+    },
     "./accordion": {
       "types": "./src/components/accordion.tsx",
       "import": "./src/components/accordion.tsx",
@@ -189,6 +194,11 @@
       "import": "./src/components/table.tsx",
       "default": "./src/components/table.tsx"
     },
+    "./tabbed-table-cards": {
+      "types": "./src/components/tabbed-table-cards.tsx",
+      "import": "./src/components/tabbed-table-cards.tsx",
+      "default": "./src/components/tabbed-table-cards.tsx"
+    },
     "./charts/pie-chart": {
       "types": "./src/components/charts/pie-chart.tsx",
       "import": "./src/components/charts/pie-chart.tsx",
@@ -203,6 +213,46 @@
       "types": "./src/components/charts/pie-center.tsx",
       "import": "./src/components/charts/pie-center.tsx",
       "default": "./src/components/charts/pie-center.tsx"
+    },
+    "./charts/line-chart": {
+      "types": "./src/components/charts/line-chart.tsx",
+      "import": "./src/components/charts/line-chart.tsx",
+      "default": "./src/components/charts/line-chart.tsx"
+    },
+    "./charts/line": {
+      "types": "./src/components/charts/line.tsx",
+      "import": "./src/components/charts/line.tsx",
+      "default": "./src/components/charts/line.tsx"
+    },
+    "./charts/grid": {
+      "types": "./src/components/charts/grid.tsx",
+      "import": "./src/components/charts/grid.tsx",
+      "default": "./src/components/charts/grid.tsx"
+    },
+    "./charts/x-axis": {
+      "types": "./src/components/charts/x-axis.tsx",
+      "import": "./src/components/charts/x-axis.tsx",
+      "default": "./src/components/charts/x-axis.tsx"
+    },
+    "./charts/tooltip": {
+      "types": "./src/components/charts/tooltip/index.ts",
+      "import": "./src/components/charts/tooltip/index.ts",
+      "default": "./src/components/charts/tooltip/index.ts"
+    },
+    "./charts/area-chart": {
+      "types": "./src/components/charts/area-chart.tsx",
+      "import": "./src/components/charts/area-chart.tsx",
+      "default": "./src/components/charts/area-chart.tsx"
+    },
+    "./charts/area": {
+      "types": "./src/components/charts/area.tsx",
+      "import": "./src/components/charts/area.tsx",
+      "default": "./src/components/charts/area.tsx"
+    },
+    "./charts/markers": {
+      "types": "./src/components/charts/markers.tsx",
+      "import": "./src/components/charts/markers.tsx",
+      "default": "./src/components/charts/markers.tsx"
     },
     "./tabs": {
       "types": "./src/components/tabs.tsx",
