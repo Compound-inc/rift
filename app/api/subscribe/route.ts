@@ -1,5 +1,5 @@
-import { stripe } from '@/app/api/stripe';
-import { workos } from '@/app/api/workos';
+import { getStripe } from '@/app/api/stripe';
+import { getWorkos } from '@/app/api/workos';
 import { NextRequest, NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { getPermissions, checkPermission, PERMISSIONS } from '@/lib/permissions';
@@ -23,6 +23,9 @@ export const POST = async (req: NextRequest) => {
     );
   }
   */
+
+  const stripe = getStripe();
+  const workos = getWorkos();
 
   const productionDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
   const baseUrl = productionDomain ? `https://${productionDomain}` : "http://localhost:3000";

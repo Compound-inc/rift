@@ -1,5 +1,17 @@
 import Stripe from 'stripe';
 
-const stripe = new Stripe(process.env.STRIPE_API_KEY as string);
+let stripeClient: Stripe | null = null;
 
-export { stripe };
+export const getStripe = (): Stripe => {
+  if (stripeClient) {
+    return stripeClient;
+  }
+
+  const apiKey = process.env.STRIPE_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing STRIPE_API_KEY");
+  }
+
+  stripeClient = new Stripe(apiKey);
+  return stripeClient;
+};

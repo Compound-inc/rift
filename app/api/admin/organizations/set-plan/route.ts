@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe } from '@/app/api/stripe';
-import { workos } from '@/app/api/workos';
+import { getStripe } from '@/app/api/stripe';
+import { getWorkos } from '@/app/api/workos';
 
 const CONVEX_SITE_URL = process.env.CONVEX_SITE_URL || process.env.NEXT_PUBLIC_CONVEX_URL!.replace('.convex.cloud', '.convex.site');
 const CONVEX_ADMIN_TOKEN = process.env.CONVEX_ADMIN_TOKEN!;
@@ -15,6 +15,8 @@ const FEATURE_LOOKUP_KEYS = {
 
 export async function POST(request: NextRequest) {
   try {
+    const stripe = getStripe();
+    const workos = getWorkos();
     const body = await request.json();
     const { organizationId, plan, workos_id, customStandardQuotaLimit, customPremiumQuotaLimit, seatQuantity, features } = body;
 
