@@ -50,12 +50,22 @@ export const getProviderDisplayName = (provider?: string) => {
   return PROVIDER_DISPLAY_NAMES[provider] ?? toTitleCase(provider);
 };
 
-// Configure OpenRouter provider
-export const openrouter = createOpenRouter({
-  apiKey: process.env.OPENROUTER_API_KEY,
-});
+let openrouterProvider: ReturnType<typeof createOpenRouter> | null = null;
 
-globalThis.AI_SDK_DEFAULT_PROVIDER = openrouter.chat;
+const getOpenRouterProvider = () => {
+  if (openrouterProvider) {
+    return openrouterProvider;
+  }
+
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) {
+    throw new Error("Missing OPENROUTER_API_KEY");
+  }
+
+  openrouterProvider = createOpenRouter({ apiKey });
+  globalThis.AI_SDK_DEFAULT_PROVIDER = openrouterProvider.chat;
+  return openrouterProvider;
+};
 
 // Model resolution
 const SHORTCUTS: Record<string, string> = {
@@ -86,6 +96,7 @@ export const supportsReasoning = (id: string) =>
 // Main model creation function
 export function getLanguageModel(modelId: string) {
   const resolved = resolveModel(modelId);
+  const openrouter = getOpenRouterProvider();
 
   console.log(`Model via OpenRouter: ${resolved}`);
 
