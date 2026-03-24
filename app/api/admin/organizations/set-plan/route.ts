@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from '@/app/api/stripe';
 import { getWorkos } from '@/app/api/workos';
 
-const CONVEX_SITE_URL = process.env.CONVEX_SITE_URL || process.env.NEXT_PUBLIC_CONVEX_URL!.replace('.convex.cloud', '.convex.site');
-const CONVEX_ADMIN_TOKEN = process.env.CONVEX_ADMIN_TOKEN!;
-
 // Map internal features to Stripe feature lookup keys
 const FEATURE_LOOKUP_KEYS = {
   domainVerification: "domain-verification",
@@ -17,6 +14,9 @@ export async function POST(request: NextRequest) {
   try {
     const stripe = getStripe();
     const workos = getWorkos();
+    const convexSiteUrl = process.env.CONVEX_SITE_URL
+      ?? process.env.NEXT_PUBLIC_CONVEX_URL?.replace('.convex.cloud', '.convex.site');
+    const convexAdminToken = process.env.CONVEX_ADMIN_TOKEN;
     const body = await request.json();
     const { organizationId, plan, workos_id, customStandardQuotaLimit, customPremiumQuotaLimit, seatQuantity, features } = body;
 
@@ -169,8 +169,8 @@ export async function POST(request: NextRequest) {
         // Sync to Convex
         try {
             const secret = process.env.CONVEX_SYNC_SECRET;
-            if (CONVEX_SITE_URL && secret) {
-                await fetch(`${CONVEX_SITE_URL}/sync-stripe-customer`, {
+            if (convexSiteUrl && secret) {
+                await fetch(`${convexSiteUrl}/sync-stripe-customer`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
@@ -187,10 +187,24 @@ export async function POST(request: NextRequest) {
         }
     }
 
-    const response = await fetch(`${CONVEX_SITE_URL}/admin/organizations/set-plan`, {
+    if (!convexSiteUrl) {
+      return NextResponse.json(
+        { error: "CONVEX_SITE_URL or NEXT_PUBLIC_CONVEX_URL is required" },
+        { status: 500 }
+      );
+    }
+
+    if (!convexAdminToken) {
+      return NextResponse.json(
+        { error: "CONVEX_ADMIN_TOKEN is required" },
+        { status: 500 }
+      );
+    }
+
+    const response = await fetch(`${convexSiteUrl}/admin/organizations/set-plan`, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${CONVEX_ADMIN_TOKEN}`,
+        "Authorization": `Bearer ${convexAdminToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ organizationId, plan, customStandardQuotaLimit, customPremiumQuotaLimit, seatQuantity }),

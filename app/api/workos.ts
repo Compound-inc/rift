@@ -18,3 +18,9 @@ export const getWorkos = (): WorkOS => {
 
   return workosClient;
 };
+
+export const workos = new Proxy({} as WorkOS, {
+  get(_target, prop) {
+    return (getWorkos() as any)[prop];
+  },
+});

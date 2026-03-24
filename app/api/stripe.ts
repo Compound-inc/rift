@@ -15,3 +15,9 @@ export const getStripe = (): Stripe => {
   stripeClient = new Stripe(apiKey);
   return stripeClient;
 };
+
+export const stripe = new Proxy({} as Stripe, {
+  get(_target, prop) {
+    return (getStripe() as any)[prop];
+  },
+});

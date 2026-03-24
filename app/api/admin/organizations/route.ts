@@ -1,14 +1,28 @@
 import { NextResponse } from "next/server";
 
-const CONVEX_SITE_URL = process.env.CONVEX_SITE_URL;
-const CONVEX_ADMIN_TOKEN = process.env.CONVEX_ADMIN_TOKEN!;
-
 export async function GET() {
   try {
-    const response = await fetch(`${CONVEX_SITE_URL}/admin/organizations`, {
+    const convexSiteUrl = process.env.CONVEX_SITE_URL;
+    const convexAdminToken = process.env.CONVEX_ADMIN_TOKEN;
+
+    if (!convexSiteUrl) {
+      return NextResponse.json(
+        { error: "CONVEX_SITE_URL is required" },
+        { status: 500 }
+      );
+    }
+
+    if (!convexAdminToken) {
+      return NextResponse.json(
+        { error: "CONVEX_ADMIN_TOKEN is required" },
+        { status: 500 }
+      );
+    }
+
+    const response = await fetch(`${convexSiteUrl}/admin/organizations`, {
       method: "GET",
       headers: {
-        "Authorization": `Bearer ${CONVEX_ADMIN_TOKEN}`,
+        "Authorization": `Bearer ${convexAdminToken}`,
         "Content-Type": "application/json",
       },
     });
