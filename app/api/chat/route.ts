@@ -28,7 +28,7 @@ import { ToolType } from "@/lib/ai/config/base";
 import { Id } from "@/convex/_generated/dataModel";
 import { valyuSearchTools } from "@/lib/ai/tools/valyu-search";
 
-export const maxDuration = 500;
+export const maxDuration = 300;
 
 import {
   ValidationError,
@@ -115,11 +115,7 @@ const getAttributionHeaders = (): Record<string, string> => {
 // Response Helpers
 // ============================================================================
 
-const jsonResponse = (
-  body: object,
-  status: number,
-  start: number
-): Response =>
+const jsonResponse = (body: object, status: number, start: number): Response =>
   new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -135,7 +131,7 @@ const errorToResponse = (
   error: ChatRouteError,
   start: number,
   requestId: string,
-  logContext: LogContext
+  logContext: LogContext,
 ): Response => {
   captureChatError(error, logContext);
 
@@ -153,7 +149,11 @@ const errorToResponse = (
 
   switch (error._tag) {
     case "ValidationError":
-      return makeResponse({ error: error.message, field: error.field }, 400, "VALIDATION_ERROR");
+      return makeResponse(
+        { error: error.message, field: error.field },
+        400,
+        "VALIDATION_ERROR",
+      );
 
     case "RegenerateError":
       return makeResponse({ error: error.message }, 400, "REGENERATE_ERROR");
@@ -172,7 +172,7 @@ const errorToResponse = (
           quotaType: error.quotaType,
         },
         403,
-        "NO_SUBSCRIPTION"
+        "NO_SUBSCRIPTION",
       );
 
     case "QuotaExceededError":
@@ -188,7 +188,7 @@ const errorToResponse = (
           otherQuotaInfo: error.otherQuotaInfo,
         },
         429,
-        "QUOTA_EXCEEDED"
+        "QUOTA_EXCEEDED",
       );
 
     case "AbortError":
@@ -198,36 +198,38 @@ const errorToResponse = (
       });
 
     case "ModelError":
-      logger.error(`Model error: ${error.message}`, logContext, { 
+      logger.error(`Model error: ${error.message}`, logContext, {
         modelId: error.modelId,
-        cause: error.cause 
+        cause: error.cause,
       });
       return makeResponse(
         { error: error.message, modelId: error.modelId },
         400,
-        "MODEL_ERROR"
+        "MODEL_ERROR",
       );
 
     case "ToolError":
-      logger.error(`Tool error: ${error.message}`, logContext, { cause: error.cause });
+      logger.error(`Tool error: ${error.message}`, logContext, {
+        cause: error.cause,
+      });
       return makeResponse(
         { error: "Tool initialization failed" },
         500,
-        "TOOL_ERROR"
+        "TOOL_ERROR",
       );
 
     case "TimeoutError":
       return makeResponse(
         { error: error.message, timeoutMs: error.timeoutMs },
         504,
-        "TIMEOUT"
+        "TIMEOUT",
       );
 
     case "BotDetectionError":
       return makeResponse(
         { error: error.message, reason: error.reason },
         403,
-        "BOT_DETECTED"
+        "BOT_DETECTED",
       );
 
     case "ProviderError":
@@ -239,16 +241,16 @@ const errorToResponse = (
             : error.errorType === "token_limit"
               ? 400
               : 502;
-      
+
       // Log provider errors appropriately
       if (providerStatus >= 500) {
-        logger.error(`Provider error: ${error.message}`, logContext, { 
+        logger.error(`Provider error: ${error.message}`, logContext, {
           errorType: error.errorType,
-          cause: error.cause 
+          cause: error.cause,
         });
       } else {
         logger.warn(`Provider error: ${error.message}`, logContext, {
-          errorType: error.errorType
+          errorType: error.errorType,
         });
       }
 
@@ -259,19 +261,23 @@ const errorToResponse = (
           retryable: error.retryable,
         },
         providerStatus,
-        "PROVIDER_ERROR"
+        "PROVIDER_ERROR",
       );
 
     case "DatabaseError":
-      logger.error(`Database error: ${error.message}`, logContext, { 
+      logger.error(`Database error: ${error.message}`, logContext, {
         operation: error.operation,
-        cause: error.cause 
+        cause: error.cause,
       });
       return makeResponse({ error: error.message }, 500, "DATABASE_ERROR");
 
     default:
       logger.error(`Unknown error type`, logContext, { error });
-      return makeResponse({ error: "Internal server error" }, 500, "INTERNAL_ERROR");
+      return makeResponse(
+        { error: "Internal server error" },
+        500,
+        "INTERNAL_ERROR",
+      );
   }
 };
 
@@ -309,14 +315,14 @@ const verifyBotProtection = (logContext: LogContext) =>
 // Only these search tools from Valyu should increment quota
 // All other tools are automatically excluded
 const SEARCH_TOOLS = new Set([
-  'webSearch',
-  'financeSearch',
-  'paperSearch',
-  'bioSearch',
-  'patentSearch',
-  'secSearch',
-  'economicsSearch',
-  'companyResearch',
+  "webSearch",
+  "financeSearch",
+  "paperSearch",
+  "bioSearch",
+  "patentSearch",
+  "secSearch",
+  "economicsSearch",
+  "companyResearch",
 ]);
 
 // ============================================================================
@@ -337,10 +343,10 @@ interface StreamingState {
 
 const handleChatRequest = (
   req: Request,
-  requestId: string
+  requestId: string,
 ): Effect.Effect<Response, ChatRouteError, Scope.Scope> =>
   Effect.gen(function* () {
-  const start = Date.now();
+    const start = Date.now();
     const logContext: LogContext = { requestId };
 
     // yield* verifyBotProtection(logContext);
@@ -351,8 +357,7 @@ const handleChatRequest = (
     // Parse request body
     const rawBody = yield* Effect.tryPromise({
       try: () => req.json(),
-      catch: () =>
-        new ValidationError({ message: "Invalid JSON body" }),
+      catch: () => new ValidationError({ message: "Invalid JSON body" }),
     });
 
     // Validate request
@@ -373,14 +378,17 @@ const handleChatRequest = (
     logContext.threadId = threadId;
     logContext.modelId = modelId;
 
-    logger.debug("Request validated", logContext, { trigger, messageCount: messages.length });
+    logger.debug("Request validated", logContext, {
+      trigger,
+      messageCount: messages.length,
+    });
 
     // Authenticate
     const auth = yield* getAuthContext();
     logContext.userId = auth.userId;
 
-    logger.debug("Authentication complete", logContext, { 
-      timeMs: Date.now() - start 
+    logger.debug("Authentication complete", logContext, {
+      timeMs: Date.now() - start,
     });
 
     // Validate thread ownership and custom instruction access
@@ -388,7 +396,7 @@ const handleChatRequest = (
       auth.userId,
       auth.orgId,
       threadId,
-      customInstructionId
+      customInstructionId,
     );
 
     if (!thread) {
@@ -399,11 +407,16 @@ const handleChatRequest = (
     }
 
     const customInstructionsContent = customInstruction?.instructions;
-    const validatedCustomInstructionId = customInstruction ? customInstructionId : undefined;
+    const validatedCustomInstructionId = customInstruction
+      ? customInstructionId
+      : undefined;
 
     const lastUser = messages.filter((m) => m.role === "user").pop();
-    const userText = lastUser?.parts?.find((part) => part.type === "text")?.text;
-    const userFiles = lastUser?.parts?.filter((part) => part.type === "file") || [];
+    const userText = lastUser?.parts?.find(
+      (part) => part.type === "text",
+    )?.text;
+    const userFiles =
+      lastUser?.parts?.filter((part) => part.type === "file") || [];
 
     const quotaType = isPremium(modelId) ? "premium" : "standard";
     const newMessageId = crypto.randomUUID();
@@ -440,7 +453,11 @@ const handleChatRequest = (
           host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
         }),
       catch: (error) => {
-        logger.warn("PostHog initialization failed, analytics disabled", logContext, error);
+        logger.warn(
+          "PostHog initialization failed, analytics disabled",
+          logContext,
+          error,
+        );
         return null;
       },
     }).pipe(Effect.catchAll(() => Effect.succeed(null)));
@@ -452,20 +469,26 @@ const handleChatRequest = (
     const model = yield* Effect.try({
       try: () => {
         if (phClient) {
-          return withTracing(modelWithProvider as any as Parameters<typeof withTracing>[0], phClient, {
-            posthogDistinctId: auth.userId,
-            posthogTraceId: newMessageId,
-            posthogProperties: {
-              threadId,
-              modelId,
-              quotaType,
-              orgId: auth.orgId || null,
-              trigger: trigger || "submit-message",
-              requestId,
+          return withTracing(
+            modelWithProvider as any as Parameters<typeof withTracing>[0],
+            phClient,
+            {
+              posthogDistinctId: auth.userId,
+              posthogTraceId: newMessageId,
+              posthogProperties: {
+                threadId,
+                modelId,
+                quotaType,
+                orgId: auth.orgId || null,
+                trigger: trigger || "submit-message",
+                requestId,
+              },
+              posthogPrivacyMode: false,
+              posthogGroups: auth.orgId
+                ? { organization: auth.orgId }
+                : undefined,
             },
-            posthogPrivacyMode: false,
-            posthogGroups: auth.orgId ? { organization: auth.orgId } : undefined,
-          }) as unknown as LanguageModel;
+          ) as unknown as LanguageModel;
         }
         return modelWithProvider as unknown as LanguageModel;
       },
@@ -479,32 +502,37 @@ const handleChatRequest = (
 
     const modelConfig = getModel(modelId);
     const fallbackModelName = modelId.includes("/")
-      ? modelId.split("/").pop() ?? modelId
+      ? (modelId.split("/").pop() ?? modelId)
       : modelId;
     const modelDisplayName = modelConfig?.name ?? fallbackModelName;
 
     // Tools setup - run in parallel with quota check
-    const [providerTools, _quotaResult] = yield* Effect.all([
-      // Tools initialization
-      Effect.try({
-        try: () =>
-          enabledTools.length > 0 ? createToolsForModel(modelId, enabledTools) : {},
-        catch: (error) =>
-          new ToolError({
-            message: "Failed to create tools for model",
-            cause: error,
-          }),
-      }),
-      // Quota check
-      lastUser && (userText || userFiles.length > 0)
-        ? checkUserQuota(auth.userId, auth.orgId, modelId)
-        : Effect.succeed({ allowed: true as const, quotaType }),
-    ], { concurrency: 2 });
+    const [providerTools, _quotaResult] = yield* Effect.all(
+      [
+        // Tools initialization
+        Effect.try({
+          try: () =>
+            enabledTools.length > 0
+              ? createToolsForModel(modelId, enabledTools)
+              : {},
+          catch: (error) =>
+            new ToolError({
+              message: "Failed to create tools for model",
+              cause: error,
+            }),
+        }),
+        // Quota check
+        lastUser && (userText || userFiles.length > 0)
+          ? checkUserQuota(auth.userId, auth.orgId, modelId)
+          : Effect.succeed({ allowed: true as const, quotaType }),
+      ],
+      { concurrency: 2 },
+    );
 
     const tools = yield* Effect.try({
       try: () => ({
-      ...providerTools,
-      ...(enabledTools.includes("web_search") ? valyuSearchTools : {}),
+        ...providerTools,
+        ...(enabledTools.includes("web_search") ? valyuSearchTools : {}),
       }),
       catch: (error) =>
         new ToolError({
@@ -525,7 +553,7 @@ const handleChatRequest = (
         }),
     });
 
-    logger.debug("Model and tools initialized", logContext, { 
+    logger.debug("Model and tools initialized", logContext, {
       timeMs: Date.now() - start,
       toolCount: Object.keys(tools).length,
     });
@@ -541,12 +569,12 @@ const handleChatRequest = (
     // Persist user message or increment quota based on trigger
     if (lastUser && (userText || userFiles.length > 0)) {
       const idempotencyKey = generateIdempotencyKey(
-        auth.userId, 
-        threadId, 
-        lastUser.id, 
-        trigger === "regenerate-message" ? "increment_quota" : "send_message"
+        auth.userId,
+        threadId,
+        lastUser.id,
+        trigger === "regenerate-message" ? "increment_quota" : "send_message",
       );
-      
+
       if (trigger !== "regenerate-message") {
         const attachmentIds = userFiles
           .filter((part) => part.attachmentId)
@@ -556,27 +584,35 @@ const handleChatRequest = (
         yield* sendUserMessage({
           userId: auth.userId,
           orgId: auth.orgId,
-              threadId,
-              content: userText || "",
-              model: modelId,
-              messageId: lastUser.id,
-              quotaType,
-              attachmentIds: attachmentIds.length > 0 ? attachmentIds : undefined,
+          threadId,
+          content: userText || "",
+          model: modelId,
+          messageId: lastUser.id,
+          quotaType,
+          attachmentIds: attachmentIds.length > 0 ? attachmentIds : undefined,
         }).pipe(
           Effect.tapError((error) =>
             Effect.sync(() => {
-              logger.error(`Failed to save user message: ${idempotencyKey}`, logContext, error);
-            })
-          )
+              logger.error(
+                `Failed to save user message: ${idempotencyKey}`,
+                logContext,
+                error,
+              );
+            }),
+          ),
         );
       } else {
         // Run synchronously for regeneration quota increment
         yield* incrementUserQuota(auth.userId, auth.orgId, quotaType).pipe(
           Effect.tapError((error) =>
             Effect.sync(() => {
-              logger.error(`Failed to increment quota: ${idempotencyKey}`, logContext, error);
-            })
-          )
+              logger.error(
+                `Failed to increment quota: ${idempotencyKey}`,
+                logContext,
+                error,
+              );
+            }),
+          ),
         );
       }
     }
@@ -609,8 +645,8 @@ const handleChatRequest = (
         Effect.catchAll((error) =>
           Effect.sync(() => {
             logger.error("Failed to finalize message", logContext, error);
-          })
-        )
+          }),
+        ),
       );
 
     const shutdownQueue = (reason: string) =>
@@ -622,9 +658,13 @@ const handleChatRequest = (
       }).pipe(
         Effect.catchAll((error) =>
           Effect.sync(() => {
-            logger.error("Failed to shutdown dbQueue", { ...logContext, reason }, error);
-          })
-        )
+            logger.error(
+              "Failed to shutdown dbQueue",
+              { ...logContext, reason },
+              error,
+            );
+          }),
+        ),
       );
 
     // Build system prompt
@@ -649,10 +689,14 @@ const handleChatRequest = (
             messageId: newMessageId,
             model: modelId,
           }),
-          "startAssistantMessage"
+          "startAssistantMessage",
         );
-        Effect.runPromise(startEffect).catch((err) => 
-          logger.error("Failed to enqueue startAssistantMessage", logContext, err)
+        Effect.runPromise(startEffect).catch((err) =>
+          logger.error(
+            "Failed to enqueue startAssistantMessage",
+            logContext,
+            err,
+          ),
         );
 
         // Flush pending updates to database
@@ -670,7 +714,7 @@ const handleChatRequest = (
             Ref.update(stateRef, (s) => ({
               ...s,
               pendingUpdate: { content: "", reasoning: "" },
-            }))
+            })),
           );
 
           if (update.content.length > 0 || update.reasoning.length > 0) {
@@ -679,12 +723,17 @@ const handleChatRequest = (
                 userId: auth.userId,
                 messageId: newMessageId,
                 delta: update.content || " ",
-                reasoningDelta: update.reasoning.length > 0 ? update.reasoning : undefined,
+                reasoningDelta:
+                  update.reasoning.length > 0 ? update.reasoning : undefined,
               }),
-              "appendMessageDelta"
+              "appendMessageDelta",
             );
-            Effect.runPromise(appendEffect).catch((err) => 
-              logger.error("Failed to enqueue appendMessageDelta", logContext, err)
+            Effect.runPromise(appendEffect).catch((err) =>
+              logger.error(
+                "Failed to enqueue appendMessageDelta",
+                logContext,
+                err,
+              ),
             );
           }
         };
@@ -698,7 +747,7 @@ const handleChatRequest = (
             if (state.isComplete) return;
 
             await Effect.runPromise(
-              Ref.update(stateRef, (s) => ({ ...s, isComplete: true }))
+              Ref.update(stateRef, (s) => ({ ...s, isComplete: true })),
             );
 
             cleanup();
@@ -716,9 +765,12 @@ const handleChatRequest = (
             await Effect.runPromise(
               finalize({
                 ok: true,
-                finalContent: finalState.content.length > 0 ? finalState.content : undefined,
+                finalContent:
+                  finalState.content.length > 0
+                    ? finalState.content
+                    : undefined,
                 finalReasoning: finalState.reasoning || undefined,
-              })
+              }),
             );
 
             logger.info("Request aborted by client", logContext, {
@@ -728,12 +780,15 @@ const handleChatRequest = (
 
             // Increment tool call quota if any search tools were used
             if (finalState.searchToolCallCount > 0) {
-              logger.debug("Incrementing tool quota (abort)", logContext, { 
-                searchToolCallCount: finalState.searchToolCallCount 
+              logger.debug("Incrementing tool quota (abort)", logContext, {
+                searchToolCallCount: finalState.searchToolCallCount,
               });
               try {
                 await Effect.runPromise(
-                  incrementToolCallQuota(auth.userId, finalState.searchToolCallCount)
+                  incrementToolCallQuota(
+                    auth.userId,
+                    finalState.searchToolCallCount,
+                  ),
                 );
               } catch (err) {
                 logger.error("Failed to increment tool quota", logContext, err);
@@ -751,13 +806,15 @@ const handleChatRequest = (
 
         req.signal?.addEventListener("abort", handleAbort);
 
-        logger.debug("Starting AI stream", logContext, { timeMs: Date.now() - start });
+        logger.debug("Starting AI stream", logContext, {
+          timeMs: Date.now() - start,
+        });
 
         try {
           const result = streamText({
             model,
             messages: await convertToModelMessages(
-              filterMessagesForModel(messages as UIMessage[], modelId)
+              filterMessagesForModel(messages as UIMessage[], modelId),
             ),
             tools: toolSet,
             system: systemPrompt,
@@ -781,7 +838,7 @@ const handleChatRequest = (
                       ...s.pendingUpdate,
                       content: s.pendingUpdate.content + chunk.text,
                     },
-                  }))
+                  })),
                 );
               } else if (chunk.type === "reasoning-delta" && chunk.text) {
                 Effect.runPromise(
@@ -792,10 +849,10 @@ const handleChatRequest = (
                       ...s.pendingUpdate,
                       reasoning: s.pendingUpdate.reasoning + chunk.text,
                     },
-                  }))
+                  })),
                 );
               } else if (chunk.type === "tool-call") {
-                logger.debug("Tool call detected", logContext, { 
+                logger.debug("Tool call detected", logContext, {
                   toolName: chunk.toolName,
                 });
                 // Only increment quota for search tools; all other tools are automatically excluded
@@ -804,13 +861,17 @@ const handleChatRequest = (
                     Ref.update(stateRef, (s) => ({
                       ...s,
                       searchToolCallCount: s.searchToolCallCount + 1,
-                    }))
+                    })),
                   );
                 } else {
                   // Log non-search tool calls but don't increment quota
-                  logger.debug("Non-search tool call (not counted for quota)", logContext, {
-                    toolName: chunk.toolName,
-                  });
+                  logger.debug(
+                    "Non-search tool call (not counted for quota)",
+                    logContext,
+                    {
+                      toolName: chunk.toolName,
+                    },
+                  );
                 }
               } else if (
                 chunk.type === "tool-result" &&
@@ -840,13 +901,17 @@ const handleChatRequest = (
                       dbQueue.enqueue(
                         addSourcesToMessage({
                           userId: auth.userId,
-                            messageId: newMessageId,
+                          messageId: newMessageId,
                           sources,
                         }),
-                        "addSourcesToMessage"
-                      )
-                    ).catch((err) => 
-                      logger.error("Failed to enqueue addSourcesToMessage", logContext, err)
+                        "addSourcesToMessage",
+                      ),
+                    ).catch((err) =>
+                      logger.error(
+                        "Failed to enqueue addSourcesToMessage",
+                        logContext,
+                        err,
+                      ),
                     );
                   }
                 }
@@ -854,12 +919,12 @@ const handleChatRequest = (
             },
             onFinish: async () => {
               const totalTime = Date.now() - start;
-              
+
               const state = await Effect.runPromise(Ref.get(stateRef));
               if (state.isComplete) return;
 
               await Effect.runPromise(
-                Ref.update(stateRef, (s) => ({ ...s, isComplete: true }))
+                Ref.update(stateRef, (s) => ({ ...s, isComplete: true })),
               );
 
               cleanup();
@@ -871,13 +936,13 @@ const handleChatRequest = (
 
               await Effect.runPromise(
                 finalize({
-                ok: success,
+                  ok: success,
                   finalContent: success ? finalState.content : undefined,
                   finalReasoning: finalState.reasoning || undefined,
                   error: success
                     ? undefined
                     : { type: "empty", message: "No content generated" },
-                })
+                }),
               );
 
               logger.info("Stream completed successfully", logContext, {
@@ -889,26 +954,40 @@ const handleChatRequest = (
               });
 
               if (finalState.searchToolCallCount > 0) {
-                logger.debug("Incrementing tool quota", logContext, { 
-                  searchToolCallCount: finalState.searchToolCallCount 
+                logger.debug("Incrementing tool quota", logContext, {
+                  searchToolCallCount: finalState.searchToolCallCount,
                 });
                 try {
                   await Effect.runPromise(
-                    incrementToolCallQuota(auth.userId, finalState.searchToolCallCount)
+                    incrementToolCallQuota(
+                      auth.userId,
+                      finalState.searchToolCallCount,
+                    ),
                   );
                 } catch (err) {
-                  logger.error("Failed to increment tool quota", logContext, err);
+                  logger.error(
+                    "Failed to increment tool quota",
+                    logContext,
+                    err,
+                  );
                 }
               }
 
               if (validatedCustomInstructionId) {
                 try {
-                  await fetchMutation(api.customInstructions.serverIncrementUsage, {
-                    id: validatedCustomInstructionId as Id<"customInstructions">,
-                    secret: process.env.CONVEX_SECRET_TOKEN!,
-                  });
+                  await fetchMutation(
+                    api.customInstructions.serverIncrementUsage,
+                    {
+                      id: validatedCustomInstructionId as Id<"customInstructions">,
+                      secret: process.env.CONVEX_SECRET_TOKEN!,
+                    },
+                  );
                 } catch (err) {
-                  logger.warn("Failed to increment custom instruction usage", logContext, err);
+                  logger.warn(
+                    "Failed to increment custom instruction usage",
+                    logContext,
+                    err,
+                  );
                 }
               }
 
@@ -919,35 +998,43 @@ const handleChatRequest = (
               if (state.isComplete) return;
 
               await Effect.runPromise(
-                Ref.update(stateRef, (s) => ({ ...s, isComplete: true }))
+                Ref.update(stateRef, (s) => ({ ...s, isComplete: true })),
               );
 
               cleanup();
-              
+
               const errorObj = error.error as Error;
-              const isAbort = errorObj.name === "AbortError" || req.signal?.aborted;
-              
+              const isAbort =
+                errorObj.name === "AbortError" || req.signal?.aborted;
+
               if (isAbort) {
                 // Finalize as successful abort
                 const finalState = await Effect.runPromise(Ref.get(stateRef));
                 await Effect.runPromise(
                   finalize({
                     ok: true,
-                    finalContent: finalState.content.length > 0 ? finalState.content : undefined,
+                    finalContent:
+                      finalState.content.length > 0
+                        ? finalState.content
+                        : undefined,
                     finalReasoning: finalState.reasoning || undefined,
-                  })
-                ).catch((err) => logger.error("Failed to finalize on abort", logContext, err));
-                
-                logger.info("Stream aborted", logContext, { contentLength: finalState.content.length });
+                  }),
+                ).catch((err) =>
+                  logger.error("Failed to finalize on abort", logContext, err),
+                );
+
+                logger.info("Stream aborted", logContext, {
+                  contentLength: finalState.content.length,
+                });
                 await Effect.runPromise(shutdownQueue("abort-signal"));
                 return;
               }
 
               // Classify the provider error for better debugging
               const classifiedError = classifyProviderError(errorObj);
-              
+
               captureChatError(classifiedError, logContext);
-              
+
               logger.error("Stream error from AI provider", logContext, {
                 errorType: classifiedError.errorType,
                 retryable: classifiedError.retryable,
@@ -957,13 +1044,15 @@ const handleChatRequest = (
 
               await Effect.runPromise(
                 finalize({
-                ok: false,
-                error: {
+                  ok: false,
+                  error: {
                     type: classifiedError.errorType,
                     message: classifiedError.message,
-                },
-                })
-              ).catch((err) => logger.error("Failed to finalize on error", logContext, err));
+                  },
+                }),
+              ).catch((err) =>
+                logger.error("Failed to finalize on error", logContext, err),
+              );
 
               await Effect.runPromise(shutdownQueue("error"));
 
@@ -972,7 +1061,7 @@ const handleChatRequest = (
                 const userMessage = classifiedError.retryable
                   ? "Generation failed. Please try again."
                   : classifiedError.message;
-                  
+
                 writer.write({
                   type: "error",
                   errorText: userMessage,
@@ -988,17 +1077,19 @@ const handleChatRequest = (
               sendStart: false,
               sendSources: true,
               sendReasoning: true,
-            })
+            }),
           );
         } catch (error) {
           cleanup();
-          
-          const errorMessage = error instanceof Error ? error.message : "Unknown error";
+
+          const errorMessage =
+            error instanceof Error ? error.message : "Unknown error";
           logger.error("Stream execution error", logContext, error);
-          
+
           // Capture execution error to Sentry
           try {
-            const errorObj = error instanceof Error ? error : new Error(String(error));
+            const errorObj =
+              error instanceof Error ? error : new Error(String(error));
             Sentry.captureException(errorObj, {
               tags: {
                 error_type: "stream_execution_error",
@@ -1007,18 +1098,25 @@ const handleChatRequest = (
               extra: logContext,
             });
           } catch (sentryError) {
-            console.error("Failed to capture stream execution error to Sentry", sentryError);
+            console.error(
+              "Failed to capture stream execution error to Sentry",
+              sentryError,
+            );
           }
-          
+
           await Effect.runPromise(
             finalize({
               ok: false,
               error: { type: "execution_error", message: errorMessage },
-            })
-          ).catch((finalizeErr) => 
-            logger.error("Failed to finalize on error", logContext, finalizeErr)
+            }),
+          ).catch((finalizeErr) =>
+            logger.error(
+              "Failed to finalize on error",
+              logContext,
+              finalizeErr,
+            ),
           );
-          
+
           await Effect.runPromise(shutdownQueue("execute-catch"));
           throw error;
         }
@@ -1041,28 +1139,30 @@ const handleChatRequest = (
 export async function POST(req: Request): Promise<Response> {
   const start = Date.now();
   const requestId = generateRequestId();
-  
+
   const logContext: LogContext = { requestId };
 
   const abortEffect = fromAbortSignal(req.signal);
 
   const program = Effect.gen(function* (_) {
-    const mainFiber = yield* _(Effect.forkScoped(handleChatRequest(req, requestId)));
+    const mainFiber = yield* _(
+      Effect.forkScoped(handleChatRequest(req, requestId)),
+    );
 
     // Interrupt the main fiber if the request is aborted.
     yield* _(
       abortEffect.pipe(
         Effect.catchAll(() => Fiber.interrupt(mainFiber)),
-        Effect.forkScoped
-      )
+        Effect.forkScoped,
+      ),
     );
 
     return yield* Fiber.join(mainFiber).pipe(
       Effect.catchAllCause((cause) =>
         Cause.isInterruptedOnly(cause)
           ? Effect.fail(new AbortError({ message: "Request aborted" }))
-          : Effect.failCause(cause)
-      )
+          : Effect.failCause(cause),
+      ),
     );
   }).pipe(
     Effect.scoped,
@@ -1073,30 +1173,43 @@ export async function POST(req: Request): Promise<Response> {
         new TimeoutError({
           message: "Request timed out. Please try again.",
           timeoutMs: CONFIG.REQUEST_TIMEOUT_MS,
-        })
-      )
+        }),
+      ),
     ),
     Effect.catchTags({
-      ValidationError: (e: ValidationError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      RegenerateError: (e: RegenerateError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      AuthenticationError: (e: AuthenticationError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      ValidationError: (e: ValidationError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      RegenerateError: (e: RegenerateError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      AuthenticationError: (e: AuthenticationError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
       // BotDetectionError: (e: BotDetectionError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      NoOrganizationError: (e: NoOrganizationError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      NoSubscriptionError: (e: NoSubscriptionError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      QuotaExceededError: (e: QuotaExceededError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      AbortError: (e: AbortError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      DatabaseError: (e: DatabaseError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      ModelError: (e: ModelError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      ToolError: (e: ToolError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      ProviderError: (e: ProviderError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
-      TimeoutError: (e: TimeoutError) => Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      NoOrganizationError: (e: NoOrganizationError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      NoSubscriptionError: (e: NoSubscriptionError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      QuotaExceededError: (e: QuotaExceededError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      AbortError: (e: AbortError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      DatabaseError: (e: DatabaseError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      ModelError: (e: ModelError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      ToolError: (e: ToolError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      ProviderError: (e: ProviderError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
+      TimeoutError: (e: TimeoutError) =>
+        Effect.succeed(errorToResponse(e, start, requestId, logContext)),
     }),
     Effect.catchAll((error: unknown) => {
       logger.error("Unhandled error in chat route", logContext, error);
-      
+
       // Capture unknown errors to Sentry
       try {
-        const errorObj = error instanceof Error ? error : new Error(String(error));
+        const errorObj =
+          error instanceof Error ? error : new Error(String(error));
         Sentry.captureException(errorObj, {
           tags: {
             error_type: "unhandled",
@@ -1105,20 +1218,26 @@ export async function POST(req: Request): Promise<Response> {
           extra: logContext,
         });
       } catch (sentryError) {
-        console.error("Failed to capture unhandled error to Sentry", sentryError);
+        console.error(
+          "Failed to capture unhandled error to Sentry",
+          sentryError,
+        );
       }
-      
-      const errorResponse = new Response(JSON.stringify({ error: "Internal server error", requestId }), {
-      status: 500,
-      headers: {
-        "Content-Type": "application/json",
-        "X-Response-Time": `${Date.now() - start}ms`,
-          "X-Request-ID": requestId,
-      },
-    });
+
+      const errorResponse = new Response(
+        JSON.stringify({ error: "Internal server error", requestId }),
+        {
+          status: 500,
+          headers: {
+            "Content-Type": "application/json",
+            "X-Response-Time": `${Date.now() - start}ms`,
+            "X-Request-ID": requestId,
+          },
+        },
+      );
       return Effect.succeed(errorResponse);
-    })
+    }),
   );
 
   return Effect.runPromise(program);
-  }
+}
