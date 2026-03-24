@@ -37,6 +37,8 @@ export default defineSchema({
     premiumQuotaLimit: v.optional(v.number()),
     // Plan field based on Stripe price lookup key
     plan: v.optional(v.union(v.literal("free"), v.literal("plus"), v.literal("pro"), v.literal("enterprise"))),
+    // Legacy field still present in some existing documents in production.
+    productStatus: v.optional(v.string()),
     seatQuantity: v.optional(v.number()),
     // Stripe subscription data
     subscriptionId: v.optional(v.string()),
