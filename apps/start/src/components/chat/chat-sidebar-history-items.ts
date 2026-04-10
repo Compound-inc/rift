@@ -30,6 +30,35 @@ export type RenderableHistoryItem<TRow extends ThreadIdentity> =
     }
 
 /**
+ * Skeleton rows are helpful while the very first history page is unresolved,
+ * but once at least one real thread row is visible they mostly show up as
+ * trailing flicker during permalink restoration. Trimming boundary-only
+ * skeletons keeps the list stable without hiding interior gaps that would
+ * indicate a genuine pagination hole.
+ */
+function trimBoundarySkeletons<TRow extends ThreadIdentity>(
+  items: readonly RenderableHistoryItem<TRow>[],
+): RenderableHistoryItem<TRow>[] {
+  let startIndex = 0
+  let endIndex = items.length
+
+  while (startIndex < endIndex && items[startIndex]?.kind === 'skeleton') {
+    startIndex += 1
+  }
+
+  while (
+    endIndex > startIndex
+    && items[endIndex - 1]?.kind === 'skeleton'
+  ) {
+    endIndex -= 1
+  }
+
+  return startIndex === 0 && endIndex === items.length
+    ? [...items]
+    : items.slice(startIndex, endIndex)
+}
+
+/**
  * `useZeroVirtualizer` can briefly surface the permalink row alongside its
  * neighboring page windows while a thread-focused sidebar view is restoring.
  * Rendering those duplicate materializations produces stacked copies of the
@@ -83,5 +112,48 @@ export function buildRenderableHistoryItems<TRow extends ThreadIdentity>({
     })
   }
 
-  return renderableItems
+  return renderableItems.some((item) => item.kind === 'thread')
+    ? trimBoundarySkeletons(renderableItems)
+    : renderableItems
+}
+
+/**
+ * Group headers are injected outside the virtualizer's row model, so visible
+ * rows need extra offset for headers that have already scrolled past. We only
+ * preserve groups through the last currently visible group; keeping later
+ * groups around creates phantom height beneath the active thread during reload
+ * or permalink restoration.
+ */
+export function resolveRenderableHistoryGroups<TGroupKey extends string>({
+  orderedGroupKeys,
+  discoveredGroupKeys,
+  visibleGroupKeys,
+}: {
+  orderedGroupKeys: readonly TGroupKey[]
+  discoveredGroupKeys: readonly TGroupKey[]
+  visibleGroupKeys: readonly TGroupKey[]
+}): TGroupKey[] {
+  if (visibleGroupKeys.length === 0) {
+    return []
+  }
+
+  const visibleGroupKeySet = new Set(visibleGroupKeys)
+  const discoveredGroupKeySet = new Set(discoveredGroupKeys)
+  let lastVisibleGroupIndex = -1
+
+  orderedGroupKeys.forEach((groupKey, index) => {
+    if (visibleGroupKeySet.has(groupKey)) {
+      lastVisibleGroupIndex = index
+    }
+  })
+
+  if (lastVisibleGroupIndex === -1) {
+    return []
+  }
+
+  return orderedGroupKeys.filter(
+    (groupKey, index) =>
+      index <= lastVisibleGroupIndex
+      && (visibleGroupKeySet.has(groupKey) || discoveredGroupKeySet.has(groupKey)),
+  )
 }

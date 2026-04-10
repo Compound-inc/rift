@@ -41,7 +41,10 @@ import { m } from '@/paraglide/messages.js'
 import { openChatSearchCommand } from './chat-search-command'
 import { resolveChatSidebarDateGroup } from './chat-sidebar-date-groups'
 import type { ChatSidebarDateGroupKey } from './chat-sidebar-date-groups'
-import { buildRenderableHistoryItems } from './chat-sidebar-history-items'
+import {
+  buildRenderableHistoryItems,
+  resolveRenderableHistoryGroups,
+} from './chat-sidebar-history-items'
 import { ChatSidebarUpgradeCta } from './chat-sidebar-upgrade-cta'
 import { resolveChatSidebarBottomPanelVisibility } from './chat-sidebar.logic'
 import { syncThreadGenerationStatuses } from './thread-status-store'
@@ -84,6 +87,7 @@ type ThreadItemRow = {
 
 type ThreadHistoryListContext = {
   readonly organizationId?: string
+  readonly ownerId: string
   readonly revision: number
 }
 
@@ -392,9 +396,11 @@ function ThreadRenameInput({
 function ChatSidebarHistory({
   pathname,
   activeOrganizationId,
+  historyOwnerId,
 }: {
   pathname: string
   activeOrganizationId?: string
+  historyOwnerId: string
 }) {
   const navigate = useNavigate()
   const z = useZero()
@@ -413,9 +419,10 @@ function ChatSidebarHistory({
   const listContextParams = useMemo<ThreadHistoryListContext>(
     () => ({
       organizationId: activeOrganizationId,
+      ownerId: historyOwnerId,
       revision: historyRevision,
     }),
-    [activeOrganizationId, historyRevision],
+    [activeOrganizationId, historyOwnerId, historyRevision],
   )
 
   const getPageQuery = useCallback(
@@ -516,14 +523,21 @@ function ChatSidebarHistory({
       ),
     [renderableHistoryItems],
   )
+  const visibleGroupKeys = useMemo(
+    () =>
+      visibleGroupHeaders.map(
+        (header) => header.groupKey as ThreadHistoryGroupKey,
+      ),
+    [visibleGroupHeaders],
+  )
   const effectiveDiscoveredGroups = useMemo(
     () =>
-      THREAD_HISTORY_GROUP_ORDER.filter(
-        (groupKey) =>
-          discoveredHistoryGroups.includes(groupKey) ||
-          visibleGroupHeaders.some((header) => header.groupKey === groupKey),
-      ),
-    [discoveredHistoryGroups, visibleGroupHeaders],
+      resolveRenderableHistoryGroups({
+        orderedGroupKeys: THREAD_HISTORY_GROUP_ORDER,
+        discoveredGroupKeys: discoveredHistoryGroups,
+        visibleGroupKeys,
+      }),
+    [discoveredHistoryGroups, visibleGroupKeys],
   )
 
   useEffect(() => {
@@ -812,6 +826,7 @@ export function ChatSidebarContent({ pathname }: { pathname: string }) {
   const { activeOrganizationId, isAnonymous, loading, user } = useAppAuth()
   const { entitlement, loading: billingLoading } = useOrgBillingSummary()
   const normalizedOrganizationId = activeOrganizationId?.trim() || undefined
+  const shouldRenderHistory = !loading && user != null
   const staticSections = useMemo(() => getStaticSections(), [])
   const { shouldShowLoginButton, shouldShowUpgradeCta, shouldShowBottomPanel } =
     resolveChatSidebarBottomPanelVisibility({
@@ -837,10 +852,13 @@ export function ChatSidebarContent({ pathname }: { pathname: string }) {
           pathname={pathname}
         />
         <div className="mt-8 flex min-h-0 flex-1 flex-col">
-          <ChatSidebarHistory
-            pathname={pathname}
-            activeOrganizationId={normalizedOrganizationId}
-          />
+          {shouldRenderHistory ? (
+            <ChatSidebarHistory
+              pathname={pathname}
+              activeOrganizationId={normalizedOrganizationId}
+              historyOwnerId={user.id}
+            />
+          ) : null}
         </div>
       </div>
       {shouldShowBottomPanel ? (
