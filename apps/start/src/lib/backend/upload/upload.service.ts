@@ -6,9 +6,10 @@ import {
   getUploadValidationError,
 } from '@/lib/shared/upload/upload-validation'
 import {
-  resolveUploadStorageConfig,
-  type UploadStorageConfig,
+  resolveUploadStorageConfig
+  
 } from './storage-config'
+import type {UploadStorageConfig} from './storage-config';
 
 type S3WriteOptions = {
   type?: string
