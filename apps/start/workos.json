@@ -1,0 +1,281 @@
+{
+  "timestamp": "2026-04-14T02:01:52.419Z",
+  "users": [
+    {
+      "workosId": "user_01KMG90RYQYYK8ZC21QGDJ1K8S",
+      "betterAuthId": "WPkkoxsXaFIJns7WUwxxCiBuTPVYeSfh",
+      "email": "karina.munozen@anahuac.mx",
+      "name": "User",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KMG90RAP085XZVCYM3R8QXEZ",
+      "betterAuthId": "qeelwftvTH4Z85boLcHKFWA69wu9UzZS",
+      "email": "oscar.degante@anahuac.mx",
+      "name": "User",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KMG90QPG16P9MFXZK56CSBRP",
+      "betterAuthId": "mHLA3Qt8TU77BalrTOJqQntxJ6Pj7Rwn",
+      "email": "fernando.verasa@anahuac.mx",
+      "name": "Fernando Vera Sánchez",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KK189HTHBWHADH8YV8HWWQVQ",
+      "betterAuthId": "9aQTyBNC4K9nVBgyXlxJLEDFQTeO6FW5",
+      "email": "jose.luis.alvarez.jlav@gmail.com",
+      "name": "J L Alvarez",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KJWR61YEK9KKYRPTE1B6FRRH",
+      "betterAuthId": "Whq4TKIyE0jIQLzrL4TDq8SpHo8cL42Q",
+      "email": "susana.galinasu@anahuac.mx",
+      "name": "User",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KH941K8P96VWPFDEAHS49NZE",
+      "betterAuthId": "ec2RJHl2xY1Yjkvh9QGUaN3zXhZxNhQp",
+      "email": "arisay@rift.mx",
+      "name": "Arisay A",
+      "status": "skipped"
+    },
+    {
+      "workosId": "user_01KH7V60ZEZ2Y58P5NGCP80A53",
+      "betterAuthId": "FL3auC620R2PjmUfjV2oAG904jS3G6yT",
+      "email": "ana.martinezdi@anahuac.mx",
+      "name": "Karen Martínez",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KH7TG7WWGTWP94FG1JKWF8V6",
+      "betterAuthId": "1bRq7ZkCGbUPPpT8nIms7HLnch76ZbAK",
+      "email": "karen.barrioslo@anahuac.mx",
+      "name": "Ittay BL",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KH7TG78S246BTA1PETT01RD9",
+      "betterAuthId": "pNXZfD4B2U8G5ucoGuQzbBIZc3DkWV6F",
+      "email": "dani.francisco.hdz@gmail.com",
+      "name": "User",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KH7TG6J3P5TZ9DQNKGACWMB4",
+      "betterAuthId": "PcHBh5DCHzW8cNiwpRmadRAUIaA1Y3ix",
+      "email": "karlarazo1501@gmail.com",
+      "name": "Karla Razo Leon",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KH70A0VH4G4XSKTM943SBX88",
+      "betterAuthId": "82yv30Ps3t2hWpvBKDeHDeqj1dY7zPfm",
+      "email": "luis_camacho@anahuac.mx",
+      "name": "Luis Camacho",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KFXPADS2GA5AGHDFX60MBSHM",
+      "betterAuthId": "XaiDrM1J9zYmgINs7pAVEoxiWlo0DsBV",
+      "email": "admon.software@udlap.mx",
+      "name": "User",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KCVGR164CAM4WD3K4FSZG2N0",
+      "betterAuthId": "7vrOXg3vhHUaDadJDrzNdH3HIUbwI49A",
+      "email": "acherit@ironbluesolutions.com",
+      "name": "Adib Cherit",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KCVGQNFC1CZ03N1AQSJ4JKMJ",
+      "betterAuthId": "QC7FZWSOl6QjWJRFGraAdvVbdS4d0kbX",
+      "email": "raul.escalante@ulibertad.edu.mx",
+      "name": "User",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KB0PDPRWEP1BP8NHBRTD7MD6",
+      "betterAuthId": "sRC8PxowqoOHPtKlDCulvWouUevR3l82",
+      "email": "webmaster@uad.mx",
+      "name": "User",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KB0P4TA2TEV87VR58N43VEZM",
+      "betterAuthId": "52VibDhdwQM2X75ySTvp6bHr37AOYJAF",
+      "email": "sistemas.administrativo1@uad.mx",
+      "name": "Manuel Soto",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KB0NY49EB8KT9PJAS71PZ8XW",
+      "betterAuthId": "1WAFiwlpEL8dmvML1O7LFBjkDhmeIpQc",
+      "email": "secretariaacademicageneral@uad.mx",
+      "name": "Iliana Cárdenas",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KB0KZZ56FHW074V9VRJ09ATY",
+      "betterAuthId": "tlMfDztdwqb7wYz5nmE0mFIAAcejR9Kz",
+      "email": "sistemas@uad.mx",
+      "name": "Jairo Avila",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01KAW3ABVNJR96TNBP81HMYVH4",
+      "betterAuthId": "OFgF5yIfT64XvYmFdx4yoPqTyZaRoGCG",
+      "email": "luis.alvarez@tucompound.com",
+      "name": "J Luis Alvarez V",
+      "status": "migrated"
+    },
+    {
+      "workosId": "user_01K9CWFX6RKDS1SYK8FCM3HZQP",
+      "betterAuthId": "EsJ0yChkq3nHVCTwy5flHQg4Z3383Vsq",
+      "email": "miguel.vazquezpe@anahuac.mx",
+      "name": "Miguel Vazquez",
+      "status": "migrated"
+    }
+  ],
+  "organizations": [
+    {
+      "workosId": "org_01KFXNNRN957T5ZCJ25H0QSN0X",
+      "betterAuthId": "7kDJW1dPp8aiP5bL1TvdjfqNh47i2EIS",
+      "name": "UDLAP",
+      "slug": "udlap",
+      "status": "migrated"
+    },
+    {
+      "workosId": "org_01KCVGPBN8RBTS1JPVNQA2ZHWJ",
+      "betterAuthId": "t9w5pbBPGUSyLIvXr1F2FDXgBGSaYhWg",
+      "name": "Iron Blue Solutions",
+      "slug": "iron-blue-solutions",
+      "status": "migrated"
+    },
+    {
+      "workosId": "org_01KB0KWVNX3BE3YXBWZ7ZNQ8W4",
+      "betterAuthId": "uk0ixeUWbMBqruOzjcGNFHTu6r2nuUWX",
+      "name": "Universidad Autónoma de Durango",
+      "slug": "universidad-aut-noma-de-durango",
+      "status": "migrated"
+    },
+    {
+      "workosId": "org_01KAW2SKRBZK2BKCYKCWH9SCBR",
+      "betterAuthId": "Jnhwz0sQJ0tYrPCULeVsdghk2p9XVnpJ",
+      "name": "Compound",
+      "slug": "compound",
+      "status": "migrated"
+    },
+    {
+      "workosId": "org_01K8PKFG9NBN25KR5Z4EN1DZFQ",
+      "betterAuthId": "9PDJqKm1DDJZVWxxUFvKaRCT4kioEikI",
+      "name": "Anahuac Puebla",
+      "slug": "anahuac-puebla",
+      "status": "migrated"
+    }
+  ],
+  "members": [
+    {
+      "workosUserId": "user_01KCVGR164CAM4WD3K4FSZG2N0",
+      "workosOrgId": "org_01KCVGPBN8RBTS1JPVNQA2ZHWJ",
+      "betterAuthUserId": "7vrOXg3vhHUaDadJDrzNdH3HIUbwI49A",
+      "betterAuthOrgId": "t9w5pbBPGUSyLIvXr1F2FDXgBGSaYhWg",
+      "role": "admin",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KB0P4TA2TEV87VR58N43VEZM",
+      "workosOrgId": "org_01KB0KWVNX3BE3YXBWZ7ZNQ8W4",
+      "betterAuthUserId": "52VibDhdwQM2X75ySTvp6bHr37AOYJAF",
+      "betterAuthOrgId": "uk0ixeUWbMBqruOzjcGNFHTu6r2nuUWX",
+      "role": "member",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KB0NY49EB8KT9PJAS71PZ8XW",
+      "workosOrgId": "org_01KB0KWVNX3BE3YXBWZ7ZNQ8W4",
+      "betterAuthUserId": "1WAFiwlpEL8dmvML1O7LFBjkDhmeIpQc",
+      "betterAuthOrgId": "uk0ixeUWbMBqruOzjcGNFHTu6r2nuUWX",
+      "role": "admin",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KB0KZZ56FHW074V9VRJ09ATY",
+      "workosOrgId": "org_01KB0KWVNX3BE3YXBWZ7ZNQ8W4",
+      "betterAuthUserId": "tlMfDztdwqb7wYz5nmE0mFIAAcejR9Kz",
+      "betterAuthOrgId": "uk0ixeUWbMBqruOzjcGNFHTu6r2nuUWX",
+      "role": "admin",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KH941K8P96VWPFDEAHS49NZE",
+      "workosOrgId": "org_01KAW2SKRBZK2BKCYKCWH9SCBR",
+      "betterAuthUserId": "",
+      "betterAuthOrgId": "Jnhwz0sQJ0tYrPCULeVsdghk2p9XVnpJ",
+      "role": "admin",
+      "status": "skipped",
+      "error": "User not found in migration mapping"
+    },
+    {
+      "workosUserId": "user_01KAW3ABVNJR96TNBP81HMYVH4",
+      "workosOrgId": "org_01KAW2SKRBZK2BKCYKCWH9SCBR",
+      "betterAuthUserId": "OFgF5yIfT64XvYmFdx4yoPqTyZaRoGCG",
+      "betterAuthOrgId": "Jnhwz0sQJ0tYrPCULeVsdghk2p9XVnpJ",
+      "role": "admin",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KMG90QPG16P9MFXZK56CSBRP",
+      "workosOrgId": "org_01K8PKFG9NBN25KR5Z4EN1DZFQ",
+      "betterAuthUserId": "mHLA3Qt8TU77BalrTOJqQntxJ6Pj7Rwn",
+      "betterAuthOrgId": "9PDJqKm1DDJZVWxxUFvKaRCT4kioEikI",
+      "role": "member",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KH7V60ZEZ2Y58P5NGCP80A53",
+      "workosOrgId": "org_01K8PKFG9NBN25KR5Z4EN1DZFQ",
+      "betterAuthUserId": "FL3auC620R2PjmUfjV2oAG904jS3G6yT",
+      "betterAuthOrgId": "9PDJqKm1DDJZVWxxUFvKaRCT4kioEikI",
+      "role": "member",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KH7TG7WWGTWP94FG1JKWF8V6",
+      "workosOrgId": "org_01K8PKFG9NBN25KR5Z4EN1DZFQ",
+      "betterAuthUserId": "1bRq7ZkCGbUPPpT8nIms7HLnch76ZbAK",
+      "betterAuthOrgId": "9PDJqKm1DDJZVWxxUFvKaRCT4kioEikI",
+      "role": "member",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KH7TG6J3P5TZ9DQNKGACWMB4",
+      "workosOrgId": "org_01K8PKFG9NBN25KR5Z4EN1DZFQ",
+      "betterAuthUserId": "PcHBh5DCHzW8cNiwpRmadRAUIaA1Y3ix",
+      "betterAuthOrgId": "9PDJqKm1DDJZVWxxUFvKaRCT4kioEikI",
+      "role": "member",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01KH70A0VH4G4XSKTM943SBX88",
+      "workosOrgId": "org_01K8PKFG9NBN25KR5Z4EN1DZFQ",
+      "betterAuthUserId": "82yv30Ps3t2hWpvBKDeHDeqj1dY7zPfm",
+      "betterAuthOrgId": "9PDJqKm1DDJZVWxxUFvKaRCT4kioEikI",
+      "role": "member",
+      "status": "migrated"
+    },
+    {
+      "workosUserId": "user_01K9CWFX6RKDS1SYK8FCM3HZQP",
+      "workosOrgId": "org_01K8PKFG9NBN25KR5Z4EN1DZFQ",
+      "betterAuthUserId": "EsJ0yChkq3nHVCTwy5flHQg4Z3383Vsq",
+      "betterAuthOrgId": "9PDJqKm1DDJZVWxxUFvKaRCT4kioEikI",
+      "role": "admin",
+      "status": "migrated"
+    }
+  ]
+}
