@@ -1,0 +1,56 @@
+---
+title: Chats and Files
+description: Work with models, attachments, and thread context without losing your place.
+icon: MessagesSquare
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs'
+import { Callout } from 'fumadocs-ui/components/callout'
+
+Rift is built around practical chat workflows, not isolated prompts.
+
+## Pick the right model for the task
+
+<Tabs items={['Fast iteration', 'High quality', 'Specialized work']}>
+  <Tab>
+    Use a lighter or faster model when you are exploring, restructuring, or
+    refining prompts in short loops.
+  </Tab>
+  <Tab>
+    Use a stronger model when output quality matters more than response speed,
+    especially for synthesis, planning, and careful writing.
+  </Tab>
+  <Tab>
+    Choose domain-specific models when a provider has stronger reasoning,
+    coding, or multilingual behavior for your use case.
+  </Tab>
+</Tabs>
+
+## Files are part of the conversation
+
+When you attach files, the model can ground its answer in the actual material
+instead of guessing from prior training.
+
+Use attachments for:
+
+- Specs and PRDs
+- Meeting notes
+- Customer interviews
+- CSV or exported data summaries
+- Policies, contracts, and reference docs
+
+## Keep threads focused
+
+One thread should usually represent one job to be done. When the task changes
+shape, start a new chat instead of forcing unrelated work into the same
+history.
+
+<Callout type="info" title="When to split a thread">
+  Start over when the audience changes, the source material changes completely,
+  or you need a cleaner context window for a new line of reasoning.
+</Callout>
+
+## Use branching when the conversation diverges
+
+If you want to explore a second direction without losing the first one, branch
+the conversation instead of rewriting history in place.

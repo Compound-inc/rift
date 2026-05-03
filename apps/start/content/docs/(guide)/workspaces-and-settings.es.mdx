@@ -1,0 +1,41 @@
+---
+title: Workspaces y ajustes
+description: Entiende cómo Rift organiza equipos, facturación, idioma y controles de seguridad.
+icon: Building2
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import { Files, Folder, File } from 'fumadocs-ui/components/files'
+
+Rift separa la actividad personal de los controles compartidos del workspace
+para que los equipos avancen rápido sin perder orden.
+
+## Lo básico del workspace
+
+Un workspace marca el límite para:
+
+- Miembros e invitaciones
+- Facturación y uso
+- Políticas de organización
+- Conocimiento compartido y configuración
+
+## Ajustes de cuenta vs ajustes del workspace
+
+<Files>
+  <Folder name="Cuenta">
+    <File name="Perfil" />
+    <File name="Idioma" />
+    <File name="Contraseña y seguridad" />
+  </Folder>
+  <Folder name="Workspace" defaultOpen>
+    <File name="Miembros" />
+    <File name="Facturación y uso" />
+    <File name="BYOK / políticas de modelos" />
+    <File name="Conocimiento y cumplimiento" />
+  </Folder>
+</Files>
+
+<Callout type="warning" title="Para administradores self-hosted">
+  La infraestructura, el despliegue y la configuración del runtime viven en la
+  sección técnica, no en los ajustes normales del workspace.
+</Callout>

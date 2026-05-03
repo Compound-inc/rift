@@ -1,4 +1,9 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import {
+  HeadContent,
+  Scripts,
+  createRootRoute,
+  useRouterState,
+} from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import ZeroProvider from '../integrations/zero/provider'
@@ -11,6 +16,7 @@ import appCss from '../styles.css?url'
 import { getLocale } from '@/paraglide/runtime.js'
 import { PostHogClientBootstrap } from '@/components/app/posthog-client-bootstrap'
 import { getPublicPostHogConfigFn } from '@/lib/frontend/observability/posthog.functions'
+import { resolveDocsLocaleFromPathname } from '@/lib/docs/i18n'
 import {
   buildAbsoluteMetadataUrl,
   buildRootLinks,
@@ -95,7 +101,11 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   const { posthog } = Route.useLoaderData()
-  const locale = getLocale()
+  const pathname = useRouterState({
+    select: (state) =>
+      state.resolvedLocation?.pathname ?? state.location.pathname,
+  })
+  const locale = resolveDocsLocaleFromPathname(pathname) ?? getLocale()
   const direction = getLocaleDirection(locale)
 
   return (

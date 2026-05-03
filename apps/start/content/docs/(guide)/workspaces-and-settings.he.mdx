@@ -1,0 +1,41 @@
+---
+title: סביבות עבודה והגדרות
+description: להבין איך Rift מארגן צוותים, חיוב, שפה ובקרות אבטחה.
+icon: Building2
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import { Files, Folder, File } from 'fumadocs-ui/components/files'
+
+Rift מפריד בין הפעילות האישית לבין הבקרות המשותפות של סביבת העבודה, כדי
+שצוותים יוכלו להתקדם מהר בלי לאבד סדר ואחריות.
+
+## יסודות סביבת העבודה
+
+סביבת עבודה מגדירה את הגבול עבור:
+
+- חברים והזמנות לצוות
+- חיוב ושימוש
+- מדיניות ארגונית
+- ידע משותף והגדרות
+
+## הגדרות חשבון מול הגדרות סביבת עבודה
+
+<Files>
+  <Folder name="חשבון">
+    <File name="פרופיל" />
+    <File name="שפה" />
+    <File name="סיסמה ואבטחה" />
+  </Folder>
+  <Folder name="סביבת עבודה" defaultOpen>
+    <File name="חברים" />
+    <File name="חיוב ושימוש" />
+    <File name="BYOK / מדיניות מודלים" />
+    <File name="ידע וציות" />
+  </Folder>
+</Files>
+
+<Callout type="warning" title="למנהלי self-hosted">
+  תשתית, פריסה והגדרות runtime נמצאות באזור הטכני, לא במסכי ההגדרות הרגילים
+  של סביבת העבודה.
+</Callout>

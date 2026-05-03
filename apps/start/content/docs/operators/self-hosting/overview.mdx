@@ -1,0 +1,48 @@
+---
+title: Self-Hosting Overview
+description: Plan the services and operational boundaries needed to run Rift outside the hosted product.
+icon: Server
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import { Step, Steps } from 'fumadocs-ui/components/steps'
+
+Self-hosting Rift is primarily an application operations task. Treat it as a
+full deployment, not just a static frontend.
+
+## Core planning areas
+
+- Application runtime for the TanStack Start app
+- Database and Zero sync infrastructure
+- Authentication and public origin configuration
+- File storage and any external AI provider credentials
+- Logging, metrics, and deployment rollback strategy
+
+## Recommended rollout order
+
+<Steps>
+  <Step>
+    Prepare a staging environment with the same auth and storage shape you want
+    in production.
+  </Step>
+  <Step>
+    Configure core runtime secrets and verify the app origin used for auth and
+    metadata.
+  </Step>
+  <Step>
+    Run migrations, validate uploads, then test a complete chat workflow before
+    opening the instance to other users.
+  </Step>
+</Steps>
+
+## Hosted vs self-hosted mindset
+
+On the hosted product, billing, storage, and auth are already wired. In a
+self-hosted deployment, those responsibilities move to your team, so operational
+clarity matters more than visual setup.
+
+<Callout type="info" title="Use the setup route intentionally">
+  The `/setup` flow is part of the app, but it does not replace infrastructure
+  planning. Have your environment variables and backing services ready before
+  you rely on the in-app setup experience.
+</Callout>

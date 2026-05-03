@@ -1,0 +1,44 @@
+---
+title: Architecture Notes
+description: A short map of the main application boundaries so contributors can place changes confidently.
+icon: FolderGit2
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import { Files, Folder, File } from 'fumadocs-ui/components/files'
+
+## High-level layout
+
+<Files>
+  <Folder name="apps/start" defaultOpen>
+    <File name="src/routes" />
+    <File name="src/components" />
+    <File name="src/lib/frontend" />
+    <File name="src/lib/backend" />
+    <File name="zero/" />
+  </Folder>
+  <Folder name="packages">
+    <File name="ui" />
+    <File name="utils" />
+    <File name="chat-scroll" />
+    <File name="tailwind-config" />
+  </Folder>
+</Files>
+
+## Practical ownership rules
+
+- Prefer `apps/*/src` and `packages/*/src` for real code changes.
+- Keep shared UI and helpers in workspace packages when multiple areas need the
+  same behavior.
+- Treat `reference/` as reference material, not as an active source tree.
+
+## Backend shape
+
+Rift uses a TanStack Start frontend with server functions and API routes, while
+backend behavior is organized into services under `src/lib/backend`. Shared
+types and policy logic live in `src/lib/shared`.
+
+<Callout type="info" title="Good contributor instinct">
+  Make the smallest change that matches the existing ownership boundary instead
+  of introducing a new abstraction layer too early.
+</Callout>

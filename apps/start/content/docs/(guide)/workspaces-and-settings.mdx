@@ -1,0 +1,56 @@
+---
+title: Workspaces and Settings
+description: Understand how Rift organizes teams, billing, language, and security controls.
+icon: Building2
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import { Files, Folder, File } from 'fumadocs-ui/components/files'
+
+Rift separates personal activity from shared workspace controls so teams can
+move quickly without losing ownership.
+
+## Workspace basics
+
+A workspace is the boundary for:
+
+- Members and invited teammates
+- Billing and usage
+- Organization policies
+- Shared knowledge and configuration
+
+## Account settings vs workspace settings
+
+<Files>
+  <Folder name="Account">
+    <File name="Profile" />
+    <File name="Language" />
+    <File name="Password and security" />
+  </Folder>
+  <Folder name="Workspace" defaultOpen>
+    <File name="Members" />
+    <File name="Billing and usage" />
+    <File name="BYOK / model policies" />
+    <File name="Knowledge and compliance" />
+  </Folder>
+</Files>
+
+## Language and accessibility
+
+If your team works across regions, set the interface language each person is
+most comfortable with. Rift keeps that preference at the account level so the
+product can feel local without fragmenting a shared workspace.
+
+## Security defaults
+
+Review these areas early for any production workspace:
+
+- Who can join the workspace
+- Whether password login or external auth is required
+- Model access restrictions
+- File and knowledge upload policies
+
+<Callout type="warning" title="For self-hosted administrators">
+  Infrastructure settings and deployment controls live in the operators
+  section, not in the normal workspace settings pages.
+</Callout>
