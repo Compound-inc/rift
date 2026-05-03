@@ -1,0 +1,36 @@
+---
+title: Operators
+description: The technical track for self-hosting Rift and contributing to the codebase.
+icon: ServerCog
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+import { Card, Cards } from 'fumadocs-ui/components/card'
+
+This section is for teams running Rift themselves or changing the product.
+
+<Callout type="warning" title="Technical audience">
+  If you are looking for normal product help, go back to the product guide. The
+  pages here assume responsibility for deployment, secrets, infrastructure, or
+  source code.
+</Callout>
+
+<Cards>
+  <Card
+    title="Self-Hosting Overview"
+    description="Plan runtime services, environment variables, storage, and deployment boundaries."
+    href="./self-hosting/overview"
+  />
+  <Card
+    title="Local Development"
+    description="Set up the monorepo, install dependencies, and understand the main moving parts."
+    href="./development/local-setup"
+  />
+</Cards>
+
+## What this section covers
+
+- Operating Rift as a deployed application
+- Configuring auth, storage, and observability
+- Working inside the Bun + Turborepo monorepo
+- Understanding how the Start app, shared packages, and backend services fit together

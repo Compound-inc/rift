@@ -1,0 +1,6 @@
+{
+  "title": "Operadores",
+  "description": "Referencias para self-hosting y desarrollo.",
+  "pages": ["index", "self-hosting", "development"],
+  "defaultOpen": false
+}

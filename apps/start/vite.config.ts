@@ -2,14 +2,16 @@ import { defineConfig } from 'vite'
 import { nitro } from 'nitro/vite'
 import { devtools } from '@tanstack/devtools-vite'
 import { paraglideVitePlugin } from '@inlang/paraglide-js'
+import fumadocsMdx from 'fumadocs-mdx/vite'
 import tsconfigPaths from 'vite-tsconfig-paths'
 
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import * as DocsConfig from './source.config'
 
-const config = defineConfig(({ command }) => {
+const config = defineConfig(async ({ command }) => {
   const isDevServer = command === 'serve'
 
   return {
@@ -37,6 +39,11 @@ const config = defineConfig(({ command }) => {
         '@rocicorp/zero',
         '@rocicorp/zero/react',
         '@rocicorp/zero-virtual',
+        '@tanstack/start-server-core',
+        '@tanstack/react-start',
+        '@tanstack/start-client-core',
+        '@tanstack/react-start-server',
+        '@tanstack/start-plugin-core',
       ],
     },
     ssr: {
@@ -49,6 +56,7 @@ const config = defineConfig(({ command }) => {
       ],
     },
     plugins: [
+      await fumadocsMdx(DocsConfig),
       ...(isDevServer
         ? [
             paraglideVitePlugin({
@@ -63,7 +71,33 @@ const config = defineConfig(({ command }) => {
       devtools(),
       tsconfigPaths({ projects: ['./tsconfig.json'] }),
       tailwindcss(),
-      tanstackStart(),
+      tanstackStart({
+        prerender: {
+          enabled: true,
+          crawlLinks: true,
+          filter: ({ path }) => path === '/docs' || path.startsWith('/docs/'),
+        },
+        pages: [
+          {
+            path: '/docs',
+            prerender: {
+              enabled: true,
+            },
+          },
+          {
+            path: '/docs/es',
+            prerender: {
+              enabled: true,
+            },
+          },
+          {
+            path: '/docs/he',
+            prerender: {
+              enabled: true,
+            },
+          },
+        ],
+      }),
       nitro({
         preset: 'bun',
         compressPublicAssets: {

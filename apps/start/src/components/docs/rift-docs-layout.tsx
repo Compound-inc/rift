@@ -1,0 +1,59 @@
+import type { ReactNode } from 'react'
+import { RootProvider } from 'fumadocs-ui/provider/tanstack'
+import { DocsLayout } from 'fumadocs-ui/layouts/docs'
+import { useFumadocsLoader } from 'fumadocs-core/source/client'
+import { baseOptions } from '@/lib/docs/layout.shared'
+import {
+  docsI18nUI,
+  getDocsDirection,
+  type DocsLocale,
+} from '@/lib/docs/i18n'
+
+type SerializedDocsTreeData = {
+  locale: DocsLocale
+  pageTree: unknown
+}
+
+/**
+ * Rift-specific wrapper around Fumadocs' docs layout.
+ *
+ * RootProvider is scoped to the docs surface so the rest of the application
+ * keeps its existing providers, while docs still receive Fumadocs search, i18n,
+ * and layout context.
+ */
+export function RiftDocsLayout({
+  data,
+  children,
+}: {
+  data: SerializedDocsTreeData
+  children: ReactNode
+}) {
+  const { pageTree } = useFumadocsLoader(data)
+
+  return (
+    <div className="rift-docs-theme scrollbar-app min-h-screen bg-surface-base">
+      <RootProvider
+        dir={getDocsDirection(data.locale)}
+        theme={{ enabled: false }}
+        search={{
+          enabled: true,
+          options: {
+            type: 'fetch',
+            api: '/api/docs/search',
+          },
+        }}
+        i18n={docsI18nUI.provider(data.locale)}
+      >
+        <DocsLayout
+          {...baseOptions(data.locale)}
+          tree={pageTree}
+          sidebar={{
+            collapsible: true,
+          }}
+        >
+          {children}
+        </DocsLayout>
+      </RootProvider>
+    </div>
+  )
+}

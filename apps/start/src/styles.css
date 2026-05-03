@@ -1,6 +1,8 @@
 @import '@rift/tailwind-config';
 @import '@rift/tailwind-config/base.css';
 @import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
 @import 'streamdown/styles.css';
 @import './streamdown.css';
 
@@ -192,4 +194,75 @@ code {
 .scrollbar-app .overflow-auto::-webkit-scrollbar-thumb:active,
 .scrollbar-sidebar::-webkit-scrollbar-thumb:active {
   background: color-mix(in srgb, var(--foreground-secondary) 75%, transparent);
+}
+
+/**
+ * Public docs theme bridge.
+ *
+ * Fumadocs ships its own token system, so we remap those variables to Rift's
+ * surface and foreground palette instead of maintaining a second visual theme.
+ */
+.rift-docs-theme {
+  --color-fd-background: var(--surface-base);
+  --color-fd-foreground: var(--foreground-primary);
+  --color-fd-muted: var(--surface-raised);
+  --color-fd-muted-foreground: var(--foreground-secondary);
+  --color-fd-popover: var(--surface-overlay);
+  --color-fd-popover-foreground: var(--foreground-primary);
+  --color-fd-card: var(--surface-raised);
+  --color-fd-card-foreground: var(--foreground-primary);
+  --color-fd-border: var(--border-base);
+  --color-fd-primary: var(--accent-primary);
+  --color-fd-primary-foreground: rgb(255 255 255);
+  --color-fd-secondary: color-mix(in srgb, var(--surface-overlay) 92%, transparent);
+  --color-fd-secondary-foreground: var(--foreground-primary);
+  --color-fd-accent: color-mix(in srgb, var(--surface-overlay) 84%, var(--accent-primary) 16%);
+  --color-fd-accent-foreground: var(--foreground-strong);
+  --color-fd-ring: var(--accent-primary);
+  --color-fd-overlay: rgba(5, 5, 5, 0.2);
+}
+
+.rift-docs-theme #nd-docs-layout {
+  --fd-layout-width: 1440px;
+}
+
+.rift-docs-theme #nd-sidebar {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--surface-overlay) 96%, transparent) 0%,
+      color-mix(in srgb, var(--surface-base) 100%, transparent) 100%
+    );
+  border-inline-end: 1px solid var(--border-base);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--border-base) 85%, transparent);
+}
+
+.rift-docs-theme #nd-subnav {
+  background: color-mix(in srgb, var(--surface-base) 86%, transparent);
+  border-bottom: 1px solid var(--border-base);
+  backdrop-filter: blur(12px);
+}
+
+.rift-docs-theme #nd-sidebar .fd-page-tree-item-name,
+.rift-docs-theme #nd-sidebar a {
+  text-wrap: pretty;
+}
+
+.rift-docs-theme #nd-page {
+  text-wrap: pretty;
+}
+
+.rift-docs-theme #nd-page h1,
+.rift-docs-theme #nd-page h2,
+.rift-docs-theme #nd-page h3 {
+  text-wrap: balance;
+}
+
+.rift-docs-theme #nd-page code,
+.rift-docs-theme #nd-page pre {
+  font-family: var(--font-geist-mono);
+}
+
+.rift-docs-theme #nd-page img {
+  outline: 1px solid color-mix(in srgb, var(--border-base) 75%, transparent);
 }
