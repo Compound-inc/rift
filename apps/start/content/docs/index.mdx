@@ -1,0 +1,75 @@
+---
+title: Rift Documentation
+description: Learn the product quickly, then dive into self-hosting and development only when you need them.
+icon: Home
+---
+
+import { Card, Cards } from 'fumadocs-ui/components/card'
+import { Callout } from 'fumadocs-ui/components/callout'
+import { Step, Steps } from 'fumadocs-ui/components/steps'
+
+Rift is organized as two tracks:
+
+- The product guide is for day-to-day usage.
+- The operators section is for self-hosting and development.
+
+<Cards>
+  <Card
+    title="Start Using Rift"
+    description="Create a workspace, run your first chats, and get comfortable with models, files, and settings."
+    href="./getting-started"
+  />
+  <Card
+    title="Technical Guide"
+    description="Deployment, configuration, and contributor workflows for teams managing their own Rift install."
+    href="./operators"
+  />
+</Cards>
+
+<Callout type="info" title="Where most people should start">
+  If you are here to use Rift instead of operate it, stay in the product guide.
+  The self-hosting and development section assumes you are administering or
+  extending the app.
+</Callout>
+
+## Your first 10 minutes
+
+<Steps>
+  <Step>
+    Open <a href="./getting-started">Getting Started</a> and set up your first
+    workspace.
+  </Step>
+  <Step>
+    Continue with <a href="./chats-and-files">Chats and Files</a> to understand
+    models, attachments, and how Rift keeps context grounded.
+  </Step>
+  <Step>
+    Visit <a href="./workspaces-and-settings">Workspaces and Settings</a> when
+    you are ready to manage teammates, billing, language, and security.
+  </Step>
+</Steps>
+
+## What lives in each section
+
+### Product Guide
+
+- Getting started with the app
+- Everyday chat workflows
+- File uploads and model selection
+- Workspace administration for normal product usage
+
+### Operators
+
+- Self-hosting architecture and environment planning
+- Runtime configuration and deployment notes
+- Local development setup
+- Monorepo layout and implementation patterns
+
+## Recommended path for technical teams
+
+If you are planning to run Rift yourself:
+
+1. Read <a href="./operators">Operators</a> for the audience and scope.
+2. Continue to <a href="./operators/self-hosting/overview">Self-Hosting Overview</a>.
+3. Use <a href="./operators/development/local-setup">Local Setup</a> only when
+   you are modifying the codebase.

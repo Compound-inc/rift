@@ -1,0 +1,42 @@
+---
+title: Runtime Configuration
+description: Focus the configuration surface before you move a self-hosted Rift deployment toward production.
+icon: Settings2
+---
+
+import { Files, Folder, File } from 'fumadocs-ui/components/files'
+import { Callout } from 'fumadocs-ui/components/callout'
+
+## Configuration buckets
+
+<Files>
+  <Folder name="Application">
+    <File name="BETTER_AUTH_URL" />
+    <File name="Public origin and metadata" />
+    <File name="Feature flags and environment modes" />
+  </Folder>
+  <Folder name="Data" defaultOpen>
+    <File name="Database connection" />
+    <File name="Zero sync services" />
+    <File name="Migrations and reset scripts" />
+  </Folder>
+  <Folder name="Integrations">
+    <File name="AI provider credentials" />
+    <File name="File storage" />
+    <File name="Observability / PostHog" />
+  </Folder>
+</Files>
+
+## Operational checks before go-live
+
+- Verify auth callbacks and invitation flows against the final public origin.
+- Confirm file upload limits and object storage permissions.
+- Validate organization settings pages using a non-owner account as well as an
+  admin account.
+- Confirm rate limits and model policies match your intended rollout.
+
+<Callout type="warning" title="Treat origin mismatches as critical">
+  Metadata, auth redirects, and external callbacks depend on the correct public
+  origin. A wrong `BETTER_AUTH_URL` is one of the fastest ways to create a
+  broken deployment that looks superficially healthy.
+</Callout>

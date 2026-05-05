@@ -1,0 +1,66 @@
+---
+title: Documentación de Rift
+description: Aprende el producto rápido y entra a self-hosting o desarrollo solo cuando realmente lo necesites.
+icon: Home
+---
+
+import { Card, Cards } from 'fumadocs-ui/components/card'
+import { Callout } from 'fumadocs-ui/components/callout'
+import { Step, Steps } from 'fumadocs-ui/components/steps'
+
+Rift se organiza en dos recorridos:
+
+- La guía del producto es para el uso diario.
+- La sección de operadores es para self-hosting y desarrollo.
+
+<Cards>
+  <Card
+    title="Empezar a usar Rift"
+    description="Crea un workspace, inicia tus primeros chats y entiende modelos, archivos y ajustes."
+    href="./getting-started"
+  />
+  <Card
+    title="Guía técnica"
+    description="Despliegue, configuración y flujos de contribución para equipos que administran su propia instalación."
+    href="./operators"
+  />
+</Cards>
+
+<Callout type="info" title="Dónde debería empezar la mayoría">
+  Si vienes a usar Rift y no a operarlo, quédate en la guía del producto. La
+  sección de self-hosting y desarrollo asume que vas a administrar o extender
+  la aplicación.
+</Callout>
+
+## Tus primeros 10 minutos
+
+<Steps>
+  <Step>
+    Abre <a href="./getting-started">Primeros pasos</a> y configura tu primer
+    workspace.
+  </Step>
+  <Step>
+    Sigue con <a href="./chats-and-files">Chats y archivos</a> para entender
+    modelos, adjuntos y cómo Rift mantiene el contexto bien apoyado.
+  </Step>
+  <Step>
+    Visita <a href="./workspaces-and-settings">Workspaces y ajustes</a> cuando
+    quieras administrar miembros, facturación, idioma y seguridad.
+  </Step>
+</Steps>
+
+## Qué vive en cada sección
+
+### Guía del producto
+
+- Primeros pasos con la app
+- Flujos cotidianos de chat
+- Carga de archivos y selección de modelos
+- Administración normal del workspace
+
+### Operadores
+
+- Arquitectura de self-hosting y planeación del entorno
+- Configuración del runtime y notas de despliegue
+- Preparación del entorno local de desarrollo
+- Estructura del monorepo y patrones de implementación

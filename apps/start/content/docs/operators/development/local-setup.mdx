@@ -1,0 +1,39 @@
+---
+title: Local Setup
+description: Prepare the monorepo for local product work without tripping over the repo's native and generated tooling.
+icon: Wrench
+---
+
+import { Callout } from 'fumadocs-ui/components/callout'
+
+## Prerequisites
+
+- Bun installed locally
+- Node available for package scripts and toolchains that still expect it
+- Access to the services and environment variables used by `apps/start`
+
+## Main commands
+
+```bash
+bun install
+bun run lint
+bun run check
+cd apps/start && bun run test
+```
+
+## Repository shape
+
+- `apps/start`: TanStack Start app and the main docs surface
+- `packages/ui`, `packages/utils`, `packages/chat-scroll`, `packages/tailwind-config`: shared workspace packages
+- `reference/`: snapshots and references, not active app code
+
+## Native dependency caveat
+
+`@rocicorp/zero-sqlite3` needs its native `better_sqlite3.node` binding after
+`bun install`. If it is missing, run `npm run install` inside the package
+directory that Bun placed under `.bun` or `node_modules`.
+
+<Callout type="warning" title="Why this matters">
+  Without the native binding, the Zero cache process crashes with a bindings
+  lookup failure before the rest of the local stack becomes useful.
+</Callout>

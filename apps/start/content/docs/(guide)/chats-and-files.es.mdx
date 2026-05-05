@@ -1,0 +1,42 @@
+---
+title: Chats y archivos
+description: Trabaja con modelos, adjuntos y contexto del hilo sin perder el rumbo.
+icon: MessagesSquare
+---
+
+import { Tabs, Tab } from 'fumadocs-ui/components/tabs'
+import { Callout } from 'fumadocs-ui/components/callout'
+
+Rift está pensado para flujos de chat reales, no para prompts aislados.
+
+## Elige el modelo adecuado
+
+<Tabs items={['Iteración rápida', 'Mayor calidad', 'Trabajo especializado']}>
+  <Tab>
+    Usa un modelo más ligero o rápido cuando estés explorando, reorganizando o
+    afinando prompts en ciclos cortos.
+  </Tab>
+  <Tab>
+    Usa un modelo más potente cuando la calidad importe más que la velocidad,
+    especialmente para síntesis, planeación y redacción cuidadosa.
+  </Tab>
+  <Tab>
+    Elige modelos específicos cuando un proveedor tenga mejor rendimiento en
+    razonamiento, código o trabajo multilingüe para tu caso.
+  </Tab>
+</Tabs>
+
+## Los archivos forman parte de la conversación
+
+Cuando adjuntas archivos, el modelo puede apoyarse en el material real en lugar
+de adivinar desde memoria previa.
+
+## Mantén los hilos enfocados
+
+Un hilo normalmente debería representar un solo trabajo. Cuando la tarea cambia
+de forma, abre un chat nuevo en vez de mezclar trabajos sin relación.
+
+<Callout type="info" title="Cuándo dividir un hilo">
+  Empieza otro cuando cambie la audiencia, cambie por completo el material de
+  origen o necesites una ventana de contexto más limpia.
+</Callout>

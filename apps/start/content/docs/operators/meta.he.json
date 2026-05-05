@@ -1,0 +1,6 @@
+{
+  "title": "מפעילים",
+  "description": "תיעוד ל-self-hosting ולפיתוח.",
+  "pages": ["index", "self-hosting", "development"],
+  "defaultOpen": false
+}

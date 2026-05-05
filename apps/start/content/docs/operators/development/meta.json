@@ -1,0 +1,5 @@
+{
+  "title": "Development",
+  "pages": ["local-setup", "architecture"],
+  "defaultOpen": false
+}
