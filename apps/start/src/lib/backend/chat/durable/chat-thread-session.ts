@@ -33,9 +33,8 @@ import { THREAD_ID_HEADER } from '../http/forward-to-thread-session'
  * - stream still active in this instance: check again later;
  * - marker written by this instance and the stream is gone: the turn ended
  *   normally, drop the marker;
- * - marker written by another (dead) instance, or older than any generation
- *   can live: mark the thread failed so the client offers retry instead of a
- *   spinner.
+ * - marker written by another (dead) instance: mark the thread failed so the
+ *   client offers retry instead of a spinner.
  * `markThreadGenerationFailed` only touches threads still pending/generating,
  * so a late or duplicate recovery is harmless.
  */
@@ -49,11 +48,6 @@ type GenerationMarker = {
 
 const MARKER_KEY = 'generation'
 const RECHECK_INTERVAL_MS = 30_000
-/**
- * Outbound connections keep a Durable Object alive for at most 15 minutes, so
- * a generation older than this cannot still be running.
- */
-const MAX_GENERATION_AGE_MS = 20 * 60_000
 
 export class ChatThreadSession extends DurableObject<PlatformBindings> {
   /** Distinguishes markers this instance wrote from ones a dead instance left. */
@@ -108,21 +102,18 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     const marker = await this.ctx.storage.get<GenerationMarker>(MARKER_KEY)
     if (!marker) return
 
-    const expired = Date.now() - marker.startedAt > MAX_GENERATION_AGE_MS
-    const mine = marker.instanceId === this.instanceId
-
-    if (!expired && findActiveGenerationForThread(marker.threadId)) {
-      await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
+    if (marker.instanceId === this.instanceId) {
+      // This instance owns the turn: keep watching while it streams (however
+      // long), and drop the marker once the stream is gone.
+      if (findActiveGenerationForThread(marker.threadId)) {
+        await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
+      } else {
+        await this.ctx.storage.delete(MARKER_KEY)
+      }
       return
     }
 
-    if (mine && !expired) {
-      // This instance ran the turn and its stream is gone: it finished.
-      await this.ctx.storage.delete(MARKER_KEY)
-      return
-    }
-
-    // Written by a dead instance, or stuck past any possible lifetime.
+    // Written by an instance that no longer exists: its turn died with it.
     await ChatRuntime.run(
       Effect.gen(function* () {
         const threads = yield* ThreadService

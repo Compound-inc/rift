@@ -48,14 +48,15 @@ export const THREAD_ID_HEADER = 'x-rift-thread-id'
  */
 async function readThreadId(request: Request): Promise<string | null> {
   if (request.method !== 'POST') {
-    const fromQuery = new URL(request.url).searchParams.get('threadId')?.trim()
-    return fromQuery ? fromQuery : null
+    const fromQuery = new URL(request.url).searchParams.get('threadId')
+    return fromQuery && fromQuery.trim() ? fromQuery : null
   }
   try {
     // Read a clone so the original body is still forwarded intact.
     const body = (await request.clone().json()) as { threadId?: unknown }
+    // Not trimmed: the handler keys the registry by the raw value.
     return typeof body.threadId === 'string' && body.threadId.trim()
-      ? body.threadId.trim()
+      ? body.threadId
       : null
   } catch {
     return null

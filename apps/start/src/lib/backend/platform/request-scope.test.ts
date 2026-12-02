@@ -51,12 +51,20 @@ describe('request scope', () => {
   })
 
   it('keeps status and headers of the wrapped response', async () => {
-    const { result } = scoped(() =>
-      releaseScopeWhenDone(
+    const { result } = scoped(() => {
+      getRequestScope()!.pool = { end: async () => undefined } as never
+      return releaseScopeWhenDone(
         new Response('x', { status: 201, headers: { 'x-test': '1' } }),
-      ),
-    )
+      )
+    })
     expect(result.status).toBe(201)
     expect(result.headers.get('x-test')).toBe('1')
+  })
+
+  it('passes responses through untouched when the scope never used Postgres', async () => {
+    const original = new Response('stream')
+    const { result, settle } = scoped(() => releaseScopeWhenDone(original))
+    expect(result).toBe(original)
+    await settle()
   })
 })

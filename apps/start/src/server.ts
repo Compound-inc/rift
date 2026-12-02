@@ -57,6 +57,7 @@ export default {
           )
           return releaseScopeWhenDone(response)
         } catch (error) {
+          releaseScopeWhenDone(null)
           await captureUnhandledServerErrorInPostHog({ error, request })
           throw error
         }

@@ -90,7 +90,11 @@ export function releaseScopeWhenDone<T extends Response | null>(response: T): T 
 
   let bodyDone: Promise<void> = Promise.resolve()
   let result = response
-  if (response?.body) {
+  // Only a scope that already used Postgres can still be using it while the
+  // body streams. Everything else (forwarded Durable Object streams, R2 file
+  // responses) passes through untouched, keeping native stream piping and
+  // Content-Length. A pool created later is closed after background work.
+  if (response?.body && scope.pool) {
     const observed = observeBodyCompletion(response.body)
     bodyDone = observed.done
     result = new Response(observed.stream, response) as T

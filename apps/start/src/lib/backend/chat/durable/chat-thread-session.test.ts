@@ -110,17 +110,14 @@ describe('ChatThreadSession recovery', () => {
     expect(shared.data.has('generation')).toBe(false)
   })
 
-  it('gives up on markers older than any generation can live', async () => {
+  it('keeps watching a long generation in its own instance', async () => {
     const { session, state } = await makeSession()
     active.set('t1', { userId: 'u1', streamId: 's1' })
-    state.data.set('generation', {
-      threadId: 't1',
-      userId: 'u1',
-      instanceId: 'whatever',
-      startedAt: Date.now() - 60 * 60_000,
-    })
+    await session.fetch(turn('t1'))
+    const marker = state.data.get('generation') as { startedAt: number }
+    state.data.set('generation', { ...marker, startedAt: Date.now() - 60 * 60_000 })
     await session.alarm()
-    expect(markFailed).toHaveBeenCalledOnce()
-    expect(state.data.has('generation')).toBe(false)
+    expect(markFailed).not.toHaveBeenCalled()
+    expect(state.data.has('generation')).toBe(true)
   })
 })

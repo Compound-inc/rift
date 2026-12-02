@@ -1,4 +1,5 @@
 import { Effect, Layer, Logger, References } from 'effect'
+import { isWorkersRuntime } from '@/lib/backend/platform/request-scope'
 import * as FetchHttpClient from 'effect/unstable/http/FetchHttpClient'
 import * as Observability from 'effect/unstable/observability'
 
@@ -112,7 +113,12 @@ const unhandledLogLevelLayer = Layer.succeed(
   'Error',
 )
 
-const otlpLayer = otlpBaseUrl
+/**
+ * The OTLP exporter runs a periodic export fiber owned by whichever request
+ * built the layer, which on Workers would do I/O for a finished request. Use
+ * Workers observability (wrangler.jsonc) there instead.
+ */
+const otlpLayer = otlpBaseUrl && !isWorkersRuntime
   ? Observability.Otlp.layerJson({
       baseUrl: otlpBaseUrl,
       headers: otlpHeaders,

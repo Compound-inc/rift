@@ -58,7 +58,6 @@ const SERVER_INSTANCE_CAPABILITIES: ServerInstanceCapabilities = {
 }
 
 let cachedInstanceSettings: SelfHostedInstanceSettings | null = null
-let cachedInstanceSettingsPromise: Promise<SelfHostedInstanceSettings> | null = null
 
 function hasEnvValue(name: string): boolean {
   const value = process.env[name]?.trim()
@@ -142,23 +141,16 @@ export async function getSelfHostedInstanceSettings(): Promise<SelfHostedInstanc
     return cachedInstanceSettings
   }
 
-  if (!cachedInstanceSettingsPromise) {
-    cachedInstanceSettingsPromise = loadSelfHostedInstanceSettings()
-      .then((settings) => {
-        cachedInstanceSettings = settings
-        return settings
-      })
-      .finally(() => {
-        cachedInstanceSettingsPromise = null
-      })
-  }
-
-  return cachedInstanceSettingsPromise
+  // Cache the value, not the in-flight promise: on Workers a promise owned by
+  // one request must not be awaited by another. Concurrent cold reads just
+  // load twice.
+  const settings = await loadSelfHostedInstanceSettings()
+  cachedInstanceSettings = settings
+  return settings
 }
 
 export function invalidateSelfHostedInstanceSettingsCache(): void {
   cachedInstanceSettings = null
-  cachedInstanceSettingsPromise = null
 }
 
 export async function withSelfHostedSetupLock<T>(

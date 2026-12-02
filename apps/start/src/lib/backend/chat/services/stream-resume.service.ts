@@ -1,6 +1,7 @@
 import { Effect, Layer, ServiceMap } from 'effect'
 import type { StreamStopReason } from './chat-orchestrator/stream-stop'
 import type { StreamProtocolError } from '../domain/errors'
+import { keepAlive } from '@/lib/backend/platform/request-scope'
 
 /**
  * Active-generation registry, stop signalling and stream resume for chat.
@@ -389,7 +390,14 @@ const implementation: StreamResumeServiceShape = {
     }) =>
       Effect.promise(async () => {
         input.onPhaseChange?.('mirror_replay_buffer')
-        await mirrorIntoReplayBuffer(liveStreams.get(input.streamId), input.stream)
+        const mirrored = mirrorIntoReplayBuffer(
+          liveStreams.get(input.streamId),
+          input.stream,
+        )
+        // The caller's detached wrapper stops waiting after its timeout; the
+        // generation itself must keep the invocation (and its pool) alive.
+        keepAlive(mirrored)
+        await mirrored
         input.onPhaseChange?.('completed')
       }),
   ),
