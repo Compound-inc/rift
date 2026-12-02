@@ -55,11 +55,12 @@ type LiveStream = {
 const STOP_INTENT_TTL_MS = 60_000
 
 /**
- * Upper bound on buffered SSE text per generation. SSE framing roughly
- * multiplies token text by 20-60x, so this covers very long responses while
- * keeping one runaway stream from exhausting the isolate's 128 MB.
+ * Upper bound on buffered SSE text per generation (about 4 MB as UTF-16).
+ * Several thread objects can share one isolate's 128 MB, so this is kept
+ * modest. Past it, resume returns `null` and the client waits for the stored
+ * message, which is written when the turn finishes.
  */
-const REPLAY_MAX_BUFFER_CHARS = 8_000_000
+const REPLAY_MAX_BUFFER_CHARS = 2_000_000
 
 const activeStreams = new Map<string, ActiveStreamRecord>()
 const abortControllers = new Map<string, AbortController>()
@@ -467,9 +468,12 @@ export function findActiveGenerationForThread(
 ): { readonly userId: string; readonly streamId: string } | null {
   const suffix = `:${threadId}`
   for (const [key, record] of activeStreams) {
-    if (key.endsWith(suffix)) {
-      return { userId: key.slice(0, -suffix.length), streamId: record.streamId }
-    }
+    if (!key.endsWith(suffix)) continue
+    // An aborted stream releases its buffer before the orchestrator clears
+    // the active record; only a stream that is still producing counts.
+    const live = liveStreams.get(record.streamId)
+    if (!live || live.released || live.done) return null
+    return { userId: key.slice(0, -suffix.length), streamId: record.streamId }
   }
   return null
 }

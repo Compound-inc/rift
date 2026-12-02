@@ -1,7 +1,10 @@
 import { DurableObject } from 'cloudflare:workers'
 import { Effect } from 'effect'
 import type { PlatformBindings } from '@/lib/backend/platform/bindings'
-import { runInRequestScope } from '@/lib/backend/platform/request-scope'
+import {
+  releaseScopeWhenDone,
+  runInRequestScope,
+} from '@/lib/backend/platform/request-scope'
 import { MemoryPurgeRuntime } from '../runtime/memory-purge-runtime'
 import { memoryPurgeTick } from '../services/personalization/memory-purge-loop.service'
 import { MEMORY_PURGE_DELAY_MS } from '../services/personalization/memory-purge.service'
@@ -47,12 +50,14 @@ export class MemoryPurgeCoordinator extends DurableObject<PlatformBindings> {
         waitUntil: (promise) => this.ctx.waitUntil(promise),
         label: 'do.memory-purge',
       },
-      () =>
-        MemoryPurgeRuntime.run(
+      async () => {
+        await MemoryPurgeRuntime.run(
           memoryPurgeTick().pipe(
             Effect.catchCause(() => Effect.logWarning('memory_purge_tick_failed')),
           ),
-        ),
+        )
+        releaseScopeWhenDone(null)
+      },
     )
   }
 }

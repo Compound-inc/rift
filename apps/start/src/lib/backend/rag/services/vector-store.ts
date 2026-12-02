@@ -51,7 +51,13 @@ const QDRANT_WAKE_RETRY_DELAYS_MS = [250, 500, 1_000, 2_000] as const
 /** Payload fields returned by searches; the rest stays server-side. */
 const SEARCH_PAYLOAD_FIELDS = ['attachmentId', 'chunkIndex', 'content', 'section']
 
-let ensureReadyPromise: Promise<void> | null = null
+/**
+ * Only the outcome is cached across requests, never the in-flight promise: on
+ * Workers a promise owned by one request must not be awaited by another (it
+ * dies with the first request). Concurrent first calls just repeat the
+ * idempotent setup.
+ */
+let collectionReady = false
 
 function getQdrantUrl(): string | null {
   const raw = process.env.QDRANT_URL
@@ -201,28 +207,22 @@ async function qdrantRequest<T>(
  * expected on every boot after the first.
  */
 async function ensureCollection(vectorSize: number): Promise<void> {
-  if (ensureReadyPromise) return ensureReadyPromise
+  if (collectionReady) return
   const collection = getQdrantCollectionName()
-  ensureReadyPromise = (async () => {
-    await qdrantRequest('PUT', `/collections/${collection}`, {
-      vectors: { size: vectorSize, distance: 'Cosine' },
-    }).catch(() => undefined)
+  await qdrantRequest('PUT', `/collections/${collection}`, {
+    vectors: { size: vectorSize, distance: 'Cosine' },
+  }).catch(() => undefined)
 
-    await Promise.all(
-      ['attachmentId', 'scopeType', 'userId', 'ownerOrgId', 'projectId'].map(
-        (fieldName) =>
-          qdrantRequest('PUT', `/collections/${collection}/index`, {
-            field_name: fieldName,
-            field_schema: 'keyword',
-          }).catch(() => undefined),
-      ),
-    )
-  })().catch((error) => {
-    // Allow a later call to retry instead of caching a failed bootstrap.
-    ensureReadyPromise = null
-    throw error
-  })
-  return ensureReadyPromise
+  await Promise.all(
+    ['attachmentId', 'scopeType', 'userId', 'ownerOrgId', 'projectId'].map(
+      (fieldName) =>
+        qdrantRequest('PUT', `/collections/${collection}/index`, {
+          field_name: fieldName,
+          field_schema: 'keyword',
+        }).catch(() => undefined),
+    ),
+  )
+  collectionReady = true
 }
 
 /** Qdrant point ids must be integers or UUIDs; derive a stable UUID. */

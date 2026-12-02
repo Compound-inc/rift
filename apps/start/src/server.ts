@@ -1,7 +1,10 @@
 import handler from '@tanstack/react-start/server-entry'
 import { paraglideMiddleware } from './paraglide/server.js'
 import { captureUnhandledServerErrorInPostHog } from './lib/backend/chat/observability/posthog.server'
-import { runInRequestScope } from './lib/backend/platform/request-scope'
+import {
+  releaseScopeWhenDone,
+  runInRequestScope,
+} from './lib/backend/platform/request-scope'
 import type { PlatformBindings } from './lib/backend/platform/bindings'
 import {
   isMemoryPurgeConfigured,
@@ -49,9 +52,10 @@ export default {
       },
       async () => {
         try {
-          return await wwwRedirectMiddleware(request, () =>
+          const response = await wwwRedirectMiddleware(request, () =>
             paraglideMiddleware(request, () => handler.fetch(request)),
           )
+          return releaseScopeWhenDone(response)
         } catch (error) {
           await captureUnhandledServerErrorInPostHog({ error, request })
           throw error

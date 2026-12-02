@@ -59,7 +59,8 @@ Rift runs as a single Cloudflare Worker (see
 zero-cache still needs a host of its own.
 
 1. Create the resources named in `apps/start/wrangler.jsonc`: a Hyperdrive
-   config for your Postgres (`wrangler hyperdrive create`), the `rift-uploads`
+   config for your Postgres with query caching disabled
+   (`wrangler hyperdrive create rift-db --connection-string=... --caching-disabled`), the `rift-uploads`
    R2 bucket, and set the `placement` region and `DURABLE_OBJECT_LOCATION_HINT`
    to match the database.
 2. Set secrets with `wrangler secret put` (see `apps/start/.env.example`).

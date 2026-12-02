@@ -26,6 +26,8 @@ export type RequestScope = {
   readonly label: string
   /** Lazily created Postgres pool owned by this invocation. */
   pool?: Pool
+  /** Background work registered through `keepAlive`, still running. */
+  readonly pending: Set<Promise<unknown>>
 }
 
 const storage = new AsyncLocalStorage<RequestScope>()
@@ -43,6 +45,7 @@ export function runInRequestScope<T>(
     bindings: input.bindings,
     waitUntil: input.waitUntil,
     label: input.label,
+    pending: new Set(),
   }
   return storage.run(scope, fn)
 }
@@ -65,7 +68,80 @@ export function getPlatformBindings(): PlatformBindings | undefined {
  */
 export function keepAlive(promise: Promise<unknown>): void {
   const settled = promise.catch(() => undefined)
-  storage.getStore()?.waitUntil?.(settled)
+  const scope = storage.getStore()
+  if (!scope) return
+  scope.pending.add(settled)
+  void settled.finally(() => scope.pending.delete(settled))
+  scope.waitUntil?.(settled)
+}
+
+/**
+ * Closes the scope's Postgres pool once the response body has been fully sent
+ * (or cancelled) and all `keepAlive` work has settled, so Hyperdrive
+ * connections are returned promptly instead of idling until pg's timeout.
+ *
+ * Call it as the last step of a scoped handler; it returns the response to
+ * send (wrapped to observe body completion). Pass `null` when there is no
+ * response, e.g. from an alarm.
+ */
+export function releaseScopeWhenDone<T extends Response | null>(response: T): T {
+  const scope = storage.getStore()
+  if (!scope) return response
+
+  let bodyDone: Promise<void> = Promise.resolve()
+  let result = response
+  if (response?.body) {
+    const observed = observeBodyCompletion(response.body)
+    bodyDone = observed.done
+    result = new Response(observed.stream, response) as T
+  }
+
+  const cleanup = bodyDone
+    .then(() => drainPending(scope))
+    .then(async () => {
+      const pool = scope.pool
+      scope.pool = undefined
+      await pool?.end()
+    })
+    .catch(() => undefined)
+  scope.waitUntil?.(cleanup)
+  return result
+}
+
+async function drainPending(scope: RequestScope) {
+  // Settled work removes itself; new work may be added while we wait.
+  while (scope.pending.size > 0) {
+    await Promise.allSettled([...scope.pending])
+  }
+}
+
+function observeBodyCompletion(body: ReadableStream<Uint8Array>) {
+  let finish!: () => void
+  const done = new Promise<void>((resolve) => {
+    finish = resolve
+  })
+  const reader = body.getReader()
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const chunk = await reader.read()
+        if (chunk.done) {
+          controller.close()
+          finish()
+          return
+        }
+        controller.enqueue(chunk.value)
+      } catch (error) {
+        controller.error(error)
+        finish()
+      }
+    },
+    async cancel(reason) {
+      finish()
+      await reader.cancel(reason).catch(() => undefined)
+    },
+  })
+  return { stream, done }
 }
 
 /** True when running inside workerd (deployed Worker or `vite dev`). */

@@ -17,7 +17,9 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      // `wrangler hyperdrive create rift-db --connection-string=...`
+      // `wrangler hyperdrive create rift-db --connection-string=... --caching-disabled`
+      // Caching MUST stay off: cached SELECTs would serve revoked sessions,
+      // stale generation status and branch state for up to a minute.
       "id": "REPLACE_WITH_HYPERDRIVE_ID",
       // Used by `vite dev`; matches docker-compose.postgres.yml.
       "localConnectionString": "postgresql://rift:rift@127.0.0.1:5432/rift"

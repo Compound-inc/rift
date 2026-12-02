@@ -168,19 +168,23 @@ export async function withSelfHostedSetupLock<T>(
     return operation()
   }
 
+  // Hyperdrive pools connections per transaction, so a session-level advisory
+  // lock could be taken and released on different backend connections. A
+  // transaction-scoped lock stays pinned to this client until COMMIT.
   const client = await authPool.connect()
 
   try {
-    await client.query('select pg_advisory_lock(hashtext($1))', [
+    await client.query('begin')
+    await client.query('select pg_advisory_xact_lock(hashtext($1))', [
       SELF_HOSTED_SETUP_LOCK_KEY,
     ])
-    return await operation()
+    const result = await operation()
+    await client.query('commit')
+    return result
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined)
+    throw error
   } finally {
-    await client
-      .query('select pg_advisory_unlock(hashtext($1))', [
-        SELF_HOSTED_SETUP_LOCK_KEY,
-      ])
-      .catch(() => undefined)
     client.release()
   }
 }

@@ -16,7 +16,9 @@ navigation comes from having data before the click, not from Zero itself.
 
 One Worker (TanStack Start through `@cloudflare/vite-plugin`) serves SSR, the
 API, static assets and background jobs. Postgres stays the source of truth and
-is reached through Hyperdrive.
+is reached through Hyperdrive with query caching disabled: the app reads its
+own writes (sessions, generation status, branch versions, quotas) and cannot
+tolerate cached SELECTs.
 
 ### Chat runs in one Durable Object per thread
 
@@ -84,6 +86,12 @@ CLI scripts) keeps a process-wide pool.
 - Local development runs the server in workerd (`vite dev`). The `AI` binding
   needs `wrangler login`. Point `WRANGLER_CONFIG` at a copy without `ai` to work
   offline (markdown conversion then falls back to `CF_MARKDOWN_WORKER_URL`).
+- Hyperdrive pools per transaction, so session-level Postgres state (advisory
+  locks, `SET`) must be transaction-scoped. The self-host setup lock already
+  uses `pg_advisory_xact_lock`.
+- Better Auth's built-in rate limiter counts in memory, which on Workers is per
+  isolate. Sign-in throttling needs shared storage (a Durable Object-backed
+  `secondaryStorage`) before relying on it.
 - A thread's stream replay lives in the memory of its Durable Object. A restart
   mid-turn loses the partial answer; the thread is marked failed and can be
   retried.

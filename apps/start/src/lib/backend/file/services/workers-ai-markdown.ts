@@ -3,6 +3,7 @@ import type {
   WorkersAiLike,
 } from '@/lib/backend/platform/bindings'
 import { readUploadPublicBaseUrl } from '@/lib/backend/upload/storage-config'
+import { verifyStorageKeySignature } from '@/lib/backend/upload/upload.service'
 
 /**
  * Document → markdown through the Worker's own Workers AI binding.
@@ -53,8 +54,13 @@ async function loadSourceBlob(input: {
 
 /**
  * Maps a URL produced by `uploadService.upload` back to its object key:
- * either the signed proxy (`/api/files/object?key=...`) or a path under the
- * public R2 base URL. Anything else is fetched over HTTP.
+ * either the signed proxy (`/api/files/object?key=...&sig=...`) or a path
+ * under the public R2 base URL. Anything else is fetched over HTTP.
+ *
+ * Reading through the binding bypasses the proxy's signature check, so it is
+ * repeated here: the URL is client-supplied, and without this a user could
+ * convert someone else's private file by guessing or leaking its key. Public
+ * base URL objects are readable by anyone anyway.
  */
 export function resolveOwnStorageKey(fileUrl: string): string | null {
   let url: URL
@@ -64,7 +70,10 @@ export function resolveOwnStorageKey(fileUrl: string): string | null {
     return null
   }
   if (url.pathname.replace(/\/$/, '').endsWith('/api/files/object')) {
-    return url.searchParams.get('key')
+    const key = url.searchParams.get('key')
+    const signature = url.searchParams.get('sig')
+    if (!key || !signature) return null
+    return verifyStorageKeySignature({ key, signature }) ? key : null
   }
   const publicBase = readUploadPublicBaseUrl()?.replace(/\/$/, '')
   if (publicBase && fileUrl.startsWith(`${publicBase}/`)) {

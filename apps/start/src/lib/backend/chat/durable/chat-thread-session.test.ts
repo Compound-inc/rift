@@ -1,0 +1,126 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const markFailed = vi.fn()
+const active = new Map<string, { userId: string; streamId: string }>()
+
+vi.mock('cloudflare:workers', () => ({
+  DurableObject: class {
+    ctx: unknown
+    env: unknown
+    constructor(ctx: unknown, env: unknown) {
+      this.ctx = ctx
+      this.env = env
+    }
+  },
+}))
+vi.mock('../runtime/chat-runtime', () => ({
+  ChatRuntime: { run: () => Promise.resolve(markFailed()) },
+}))
+vi.mock('../services/thread.service', () => ({ ThreadService: {} }))
+vi.mock('../services/stream-resume.service', () => ({
+  findActiveGenerationForThread: (threadId: string) => active.get(threadId) ?? null,
+}))
+vi.mock('../http/chat-route-handlers', () => ({
+  handleChatRequest: vi.fn(async () => new Response('ok')),
+}))
+
+function fakeState() {
+  const data = new Map<string, unknown>()
+  let alarm: number | null = null
+  return {
+    data,
+    getAlarmTime: () => alarm,
+    state: {
+      id: { toString: () => 'id' },
+      waitUntil: () => undefined,
+      blockConcurrencyWhile: <T>(fn: () => Promise<T>) => fn(),
+      storage: {
+        get: async (key: string) => data.get(key),
+        put: async (key: string, value: unknown) => void data.set(key, value),
+        delete: async (key: string) => data.delete(key),
+        getAlarm: async () => alarm,
+        setAlarm: async (time: number) => void (alarm = time),
+        deleteAlarm: async () => void (alarm = null),
+      },
+    },
+  }
+}
+
+async function makeSession(state = fakeState()) {
+  const { ChatThreadSession } = await import('./chat-thread-session')
+  const session = new ChatThreadSession(state.state as never, {} as never)
+  return { session, state }
+}
+
+function turn(threadId: string) {
+  return new Request('https://rift.test/api/chat', {
+    method: 'POST',
+    body: '{}',
+    headers: { 'x-rift-thread-id': threadId },
+  })
+}
+
+beforeEach(() => {
+  markFailed.mockReset()
+  active.clear()
+})
+
+describe('ChatThreadSession recovery', () => {
+  it('records a marker for a started turn and keeps checking while it streams', async () => {
+    const { session, state } = await makeSession()
+    active.set('t1', { userId: 'u1', streamId: 's1' })
+    await session.fetch(turn('t1'))
+    expect(state.data.get('generation')).toMatchObject({ threadId: 't1', userId: 'u1' })
+    expect(state.getAlarmTime()).not.toBeNull()
+
+    await session.alarm()
+    expect(state.data.has('generation')).toBe(true)
+    expect(markFailed).not.toHaveBeenCalled()
+  })
+
+  it('drops its own marker after a normal finish without marking the thread failed', async () => {
+    const { session, state } = await makeSession()
+    active.set('t1', { userId: 'u1', streamId: 's1' })
+    await session.fetch(turn('t1'))
+    active.clear()
+    await session.alarm()
+    expect(state.data.has('generation')).toBe(false)
+    expect(markFailed).not.toHaveBeenCalled()
+  })
+
+  it('does not write a marker for a rejected turn', async () => {
+    const { session, state } = await makeSession()
+    await session.fetch(turn('t1'))
+    expect(state.data.has('generation')).toBe(false)
+  })
+
+  it('marks the thread failed when a restarted instance finds a dead instance marker', async () => {
+    const shared = fakeState()
+    const first = await makeSession(shared)
+    active.set('t1', { userId: 'u1', streamId: 's1' })
+    await first.session.fetch(turn('t1'))
+
+    // Restart: registry is empty and a new instance handles the alarm,
+    // even if a rejected POST reached it first.
+    active.clear()
+    const second = await makeSession(shared)
+    await second.session.fetch(turn('t1'))
+    await second.session.alarm()
+    expect(markFailed).toHaveBeenCalledOnce()
+    expect(shared.data.has('generation')).toBe(false)
+  })
+
+  it('gives up on markers older than any generation can live', async () => {
+    const { session, state } = await makeSession()
+    active.set('t1', { userId: 'u1', streamId: 's1' })
+    state.data.set('generation', {
+      threadId: 't1',
+      userId: 'u1',
+      instanceId: 'whatever',
+      startedAt: Date.now() - 60 * 60_000,
+    })
+    await session.alarm()
+    expect(markFailed).toHaveBeenCalledOnce()
+    expect(state.data.has('generation')).toBe(false)
+  })
+})

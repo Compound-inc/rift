@@ -40,10 +40,17 @@ export async function forwardToChatThreadSession(
 
 export const THREAD_ID_HEADER = 'x-rift-thread-id'
 
+/**
+ * Routes by exactly the id the handler will act on: the query param for
+ * GET/DELETE and the JSON body for POST (the handler ignores a POST query
+ * param, so trusting it would let one thread's turn run in another thread's
+ * object).
+ */
 async function readThreadId(request: Request): Promise<string | null> {
-  const fromQuery = new URL(request.url).searchParams.get('threadId')?.trim()
-  if (fromQuery) return fromQuery
-  if (request.method !== 'POST') return null
+  if (request.method !== 'POST') {
+    const fromQuery = new URL(request.url).searchParams.get('threadId')?.trim()
+    return fromQuery ? fromQuery : null
+  }
   try {
     // Read a clone so the original body is still forwarded intact.
     const body = (await request.clone().json()) as { threadId?: unknown }

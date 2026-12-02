@@ -1,7 +1,10 @@
 import { DurableObject } from 'cloudflare:workers'
 import { Effect } from 'effect'
 import type { PlatformBindings } from '@/lib/backend/platform/bindings'
-import { runInRequestScope } from '@/lib/backend/platform/request-scope'
+import {
+  releaseScopeWhenDone,
+  runInRequestScope,
+} from '@/lib/backend/platform/request-scope'
 import { ChatRuntime } from '../runtime/chat-runtime'
 import { ThreadService } from '../services/thread.service'
 import { findActiveGenerationForThread } from '../services/stream-resume.service'
@@ -25,28 +28,36 @@ import { THREAD_ID_HEADER } from '../http/forward-to-thread-session'
  *
  * Deploys and host moves restart Durable Objects, which kills an in-flight
  * generation and would leave `threads.generation_status` stuck at
- * `generation`. While a generation runs, the object keeps a small marker in
- * its storage and re-checks it from an alarm. An instance that wakes up to a
- * marker it did not create knows the previous instance died mid-turn and marks
- * the thread failed, so the client can show retry instead of a spinner.
+ * `generation`. Once a turn has registered its stream, the object stores a
+ * marker tagged with a per-instance id and re-checks it from an alarm:
+ * - stream still active in this instance: check again later;
+ * - marker written by this instance and the stream is gone: the turn ended
+ *   normally, drop the marker;
+ * - marker written by another (dead) instance, or older than any generation
+ *   can live: mark the thread failed so the client offers retry instead of a
+ *   spinner.
  * `markThreadGenerationFailed` only touches threads still pending/generating,
- * which makes a late or duplicate recovery harmless.
+ * so a late or duplicate recovery is harmless.
  */
 
 type GenerationMarker = {
   readonly threadId: string
   readonly userId: string
+  readonly instanceId: string
   readonly startedAt: number
 }
 
 const MARKER_KEY = 'generation'
 const RECHECK_INTERVAL_MS = 30_000
-/** A POST can spend a while in setup (RAG, compaction) before registering. */
-const SETUP_GRACE_MS = 120_000
+/**
+ * Outbound connections keep a Durable Object alive for at most 15 minutes, so
+ * a generation older than this cannot still be running.
+ */
+const MAX_GENERATION_AGE_MS = 20 * 60_000
 
 export class ChatThreadSession extends DurableObject<PlatformBindings> {
-  /** Set when this instance handled a turn; distinguishes "mine" from "lost". */
-  private lastTurnStartedAt: number | undefined
+  /** Distinguishes markers this instance wrote from ones a dead instance left. */
+  private readonly instanceId = crypto.randomUUID()
 
   override async fetch(request: Request): Promise<Response> {
     return runInRequestScope(
@@ -56,14 +67,11 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
         label: 'do.chat-thread',
       },
       async () => {
-        if (request.method !== 'POST') return handleChatRequest(request)
-
-        this.lastTurnStartedAt = Date.now()
         const response = await handleChatRequest(request)
         // The orchestrator registers the stream before returning headers, so
-        // the owner is known here for a successful turn.
-        await this.recordGenerationMarker(request)
-        return response
+        // a turn that actually started is visible in the registry here.
+        if (request.method === 'POST') await this.recordGenerationMarker(request)
+        return releaseScopeWhenDone(response)
       },
     )
   }
@@ -75,7 +83,10 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
         waitUntil: (promise) => this.ctx.waitUntil(promise),
         label: 'do.chat-thread.alarm',
       },
-      () => this.reconcileGeneration(),
+      async () => {
+        await this.reconcileGeneration()
+        releaseScopeWhenDone(null)
+      },
     )
   }
 
@@ -87,6 +98,7 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     await this.ctx.storage.put<GenerationMarker>(MARKER_KEY, {
       threadId,
       userId: active.userId,
+      instanceId: this.instanceId,
       startedAt: Date.now(),
     })
     await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
@@ -96,22 +108,21 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     const marker = await this.ctx.storage.get<GenerationMarker>(MARKER_KEY)
     if (!marker) return
 
-    if (findActiveGenerationForThread(marker.threadId)) {
+    const expired = Date.now() - marker.startedAt > MAX_GENERATION_AGE_MS
+    const mine = marker.instanceId === this.instanceId
+
+    if (!expired && findActiveGenerationForThread(marker.threadId)) {
       await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
       return
     }
 
-    if (this.lastTurnStartedAt !== undefined) {
-      // This instance ran the turn; it either finished or is still in setup.
-      if (Date.now() - this.lastTurnStartedAt < SETUP_GRACE_MS) {
-        await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
-        return
-      }
+    if (mine && !expired) {
+      // This instance ran the turn and its stream is gone: it finished.
       await this.ctx.storage.delete(MARKER_KEY)
       return
     }
 
-    // A fresh instance found a marker: the previous one died mid-generation.
+    // Written by a dead instance, or stuck past any possible lifetime.
     await ChatRuntime.run(
       Effect.gen(function* () {
         const threads = yield* ThreadService
