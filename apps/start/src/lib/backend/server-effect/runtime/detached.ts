@@ -1,4 +1,5 @@
 import { Cause, Duration, Effect, Exit, Option } from 'effect'
+import { keepAlive } from '@/lib/backend/platform/request-scope'
 
 const DETACHED_TASK_TIMEOUT = Duration.seconds(30)
 type DetachedTimeout = ReturnType<typeof Duration.seconds>
@@ -44,6 +45,9 @@ function withDetachedTimeout<TError, TRequirements>(input: {
 /**
  * Forks background work without failing the caller while preserving
  * observability through a typed error side-channel.
+ *
+ * On Cloudflare the fiber is registered with `waitUntil`, otherwise the
+ * runtime may cancel it once the response is sent.
  */
 export const runDetachedObserved = Effect.fn('server-effect.runDetachedObserved')(
   function* <TValue, TError, TRequirements>(input: {
@@ -53,7 +57,7 @@ export const runDetachedObserved = Effect.fn('server-effect.runDetachedObserved'
     readonly onInterrupt?: DetachedOutcomeHandler<TRequirements>
     readonly timeout?: DetachedTimeout
   }): Effect.fn.Return<void, never, TRequirements> {
-    yield* withDetachedTimeout({
+    const fiber = yield* withDetachedTimeout({
       effect: input.effect.pipe(
         Effect.catch((error) => input.onFailure(error)),
         Effect.asVoid,
@@ -62,6 +66,7 @@ export const runDetachedObserved = Effect.fn('server-effect.runDetachedObserved'
       onInterrupt: input.onInterrupt,
       timeout: input.timeout,
     }).pipe(Effect.forkDetach)
+    keepAlive(new Promise<void>((resolve) => fiber.addObserver(() => resolve())))
   },
 )
 
@@ -76,7 +81,7 @@ export function runDetachedUnsafe<TValue, TError>(input: {
   readonly onInterrupt?: DetachedOutcomeHandler<never>
   readonly timeout?: DetachedTimeout
 }): void {
-  void Effect.runPromise(
+  keepAlive(Effect.runPromise(
     withDetachedTimeout({
       effect: input.effect.pipe(
         Effect.catch((error) => input.onFailure(error)),
@@ -86,5 +91,5 @@ export function runDetachedUnsafe<TValue, TError>(input: {
       onInterrupt: input.onInterrupt,
       timeout: input.timeout,
     }),
-  ).catch(() => undefined)
+  ))
 }

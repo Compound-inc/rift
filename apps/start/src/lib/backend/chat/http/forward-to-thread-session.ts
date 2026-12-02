@@ -1,0 +1,56 @@
+import { getPlatformBindings } from '@/lib/backend/platform/request-scope'
+
+/**
+ * Routes an `/api/chat` request to the thread's `ChatThreadSession` Durable
+ * Object, or runs it in place when no binding exists (Vitest, scripts).
+ *
+ * The thread id comes from the `threadId` query param (GET resume, DELETE stop)
+ * or the JSON body (POST). Requests without one run locally so the handler can
+ * return its usual validation error. The original request, cookies included,
+ * is forwarded unchanged: the Durable Object authenticates it itself, so the
+ * Worker never has to trust a caller-supplied identity.
+ *
+ * Durable Objects are placed where they are first used. Chat setup issues
+ * dozens of sequential Postgres queries, so the object is pinned near the
+ * database with `DURABLE_OBJECT_LOCATION_HINT` instead of near the first
+ * visitor. Token streaming then crosses Cloudflare's backbone once.
+ */
+export async function forwardToChatThreadSession(
+  request: Request,
+  runLocally: (request: Request) => Promise<Response>,
+): Promise<Response> {
+  const bindings = getPlatformBindings()
+  const namespace = bindings?.CHAT_THREADS
+  if (!namespace) return runLocally(request)
+
+  const threadId = await readThreadId(request)
+  if (!threadId) return runLocally(request)
+
+  const locationHint = bindings.DURABLE_OBJECT_LOCATION_HINT?.trim()
+  const stub = namespace.get(
+    namespace.idFromName(threadId),
+    locationHint ? { locationHint } : undefined,
+  )
+  // The Worker sets this header (overwriting any client value) so the session
+  // knows its thread after the POST body has been consumed.
+  const forwarded = new Request(request)
+  forwarded.headers.set(THREAD_ID_HEADER, threadId)
+  return stub.fetch(forwarded)
+}
+
+export const THREAD_ID_HEADER = 'x-rift-thread-id'
+
+async function readThreadId(request: Request): Promise<string | null> {
+  const fromQuery = new URL(request.url).searchParams.get('threadId')?.trim()
+  if (fromQuery) return fromQuery
+  if (request.method !== 'POST') return null
+  try {
+    // Read a clone so the original body is still forwarded intact.
+    const body = (await request.clone().json()) as { threadId?: unknown }
+    return typeof body.threadId === 'string' && body.threadId.trim()
+      ? body.threadId.trim()
+      : null
+  } catch {
+    return null
+  }
+}

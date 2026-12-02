@@ -26,7 +26,7 @@ Rift is built around TanStack Start, Rocicorp Zero for sync-first state and real
 - Native provider tools routing and policy-aware tool gating
 - ZDR (Zero Data Retention) compliance at provider level
 - Team management via organizations, members, invitations, and role-based setting
-- Stream resumability with Redis-backed resume lifecycle for reconnecting clients
+- Resumable chat streams: each thread's generation runs in its own Cloudflare Durable Object, so reloads and other tabs pick up the live stream
 - Sync-based architecture
 - Organization-level model, tool, and compliance policy controls
 - File uploads + markdown conversion pipeline supporting PDF, HTML/XML, Office, OpenDocument, CSV, and related document formats
@@ -42,23 +42,32 @@ Rift is centered around this stack:
 - [Rocicorp Zero](https://zero.rocicorp.dev/) - Sync-based data model and realtime cache layer
 - [Effect](https://effect.website/) - For all the Backend Logic and Services
 - [Vercel AI SDK](https://ai-sdk.dev/) - multi-provider AI primitives and streaming
-- [Railway](https://railway.com/) - default deployment target
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/) - deployment target (Durable Objects, Hyperdrive, R2, Workers AI)
 
 Additional platform technologies:
 
 - [TypeScript](https://www.typescriptlang.org/), [Vite](https://vitejs.dev/), [React 19](https://react.dev/), [Tailwind CSS v4](https://tailwindcss.com/)
 - [Better Auth](https://www.better-auth.com/) for auth, organizations, invitations, and roles
-- PostgreSQL + Redis for persistence and stream continuity
+- PostgreSQL (through Cloudflare Hyperdrive) for persistence; Durable Objects for chat generation and stream continuity
 - Qdrant for vector search/RAG workflows
 - Stripe + Resend for billing and email flows
 
 ## Self-Hosting
 
-Rift is deployable via a Railway template.
+Rift runs as a single Cloudflare Worker (see
+[ADR 0012](docs/adr/0012-cloudflare-platform.md)). Until Zero is replaced,
+zero-cache still needs a host of its own.
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/rift-1?referralCode=0pCHYK&utm_medium=integration&utm_source=template&utm_campaign=github)
+1. Create the resources named in `apps/start/wrangler.jsonc`: a Hyperdrive
+   config for your Postgres (`wrangler hyperdrive create`), the `rift-uploads`
+   R2 bucket, and set the `placement` region and `DURABLE_OBJECT_LOCATION_HINT`
+   to match the database.
+2. Set secrets with `wrangler secret put` (see `apps/start/.env.example`).
+3. Run migrations against the database: `cd apps/start && bun run zero:migrate`.
+4. Deploy: `cd apps/start && bun run deploy`.
 
-More self-hosting deployment options will be documented soon.
+The previous Railway template targets the old Bun server and no longer
+matches this branch.
 
 ## Repository Overview
 

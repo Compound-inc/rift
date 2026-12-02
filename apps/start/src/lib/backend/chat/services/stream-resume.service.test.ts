@@ -3,32 +3,6 @@ import { Effect } from 'effect'
 import { StreamResumeService } from './stream-resume.service'
 
 describe('StreamResumeService', () => {
-  it('fails fast when REDIS_URL is missing for the live layer', async () => {
-    const previousRedisUrl = process.env.REDIS_URL
-    delete process.env.REDIS_URL
-
-    try {
-      const error = await Effect.runPromise(
-        Effect.gen(function* () {
-          const streamResume = yield* StreamResumeService
-          return yield* streamResume.getActiveStreamId({
-            userId: 'u1',
-            threadId: 't1',
-            requestId: 'req-live',
-          })
-        }).pipe(Effect.provide(StreamResumeService.layer), Effect.flip),
-      )
-
-      expect(String(error)).toContain('REDIS_URL is not configured')
-    } finally {
-      if (typeof previousRedisUrl === 'string') {
-        process.env.REDIS_URL = previousRedisUrl
-      } else {
-        delete process.env.REDIS_URL
-      }
-    }
-  })
-
   it('clears memory active streams idempotently', async () => {
     await Effect.runPromise(
       Effect.gen(function* () {
@@ -204,5 +178,118 @@ describe('StreamResumeService', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('StreamResumeService replay', () => {
+  const register = (streamId: string, threadId: string) =>
+    Effect.gen(function* () {
+      const streams = yield* StreamResumeService
+      const abortController = new AbortController()
+      yield* streams.registerActiveStream({
+        userId: 'user-replay',
+        threadId,
+        requestId: `req-${streamId}`,
+        streamId,
+        abortController,
+      })
+      return { streams, abortController }
+    })
+
+  async function readAll(stream: ReadableStream<string>) {
+    const chunks: string[] = []
+    const reader = stream.getReader()
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return chunks
+      chunks.push(value)
+    }
+  }
+
+  it('replays buffered chunks to a late reader, then follows the live stream to the end', async () => {
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const { streams } = yield* register('stream-replay', 'thread-replay')
+        let push!: ReadableStreamDefaultController<string>
+        const source = new ReadableStream<string>({
+          start: (controller) => {
+            push = controller
+          },
+        })
+        const persisted = Effect.runPromise(
+          streams.persistSseStream({
+            streamId: 'stream-replay',
+            requestId: 'req-persist',
+            stream: source,
+          }),
+        )
+        push.enqueue('a')
+        push.enqueue('b')
+        yield* Effect.promise(() => new Promise((r) => setTimeout(r, 0)))
+
+        const resumed = yield* streams.resumeStream({
+          userId: 'user-replay',
+          threadId: 'thread-replay',
+          requestId: 'req-resume',
+        })
+        expect(resumed).not.toBeNull()
+        const reading = readAll(resumed!)
+        push.enqueue('c')
+        push.close()
+        yield* Effect.promise(() => persisted)
+        expect(yield* Effect.promise(() => reading)).toEqual(['a', 'b', 'c'])
+      }).pipe(Effect.provide(StreamResumeService.layer)),
+    )
+  })
+
+  it('returns null once the generation released its stream (stored message wins)', async () => {
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const { streams } = yield* register('stream-released', 'thread-released')
+        yield* streams.releaseLocalStream({
+          streamId: 'stream-released',
+          requestId: 'req-release',
+        })
+        const resumed = yield* streams.resumeStream({
+          userId: 'user-replay',
+          threadId: 'thread-released',
+          requestId: 'req-resume',
+        })
+        expect(resumed).toBeNull()
+      }).pipe(Effect.provide(StreamResumeService.layer)),
+    )
+  })
+
+  it('aborts the generation from a separate stop call and exposes the owner for recovery', async () => {
+    const { findActiveGenerationForThread } = await import('./stream-resume.service')
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const { streams, abortController } = yield* register('stream-stop', 'thread-stop')
+        expect(findActiveGenerationForThread('thread-stop')).toEqual({
+          userId: 'user-replay',
+          streamId: 'stream-stop',
+        })
+        const captured = yield* streams.recordStopIntent({
+          userId: 'user-replay',
+          threadId: 'thread-stop',
+          requestId: 'req-stop',
+        })
+        expect(captured).toBe('stream-stop')
+        yield* streams.stopStream({
+          streamId: 'stream-stop',
+          requestId: 'req-stop',
+          reason: 'user-stop',
+        })
+        expect(abortController.signal.aborted).toBe(true)
+        expect(abortController.signal.reason).toBe('user-stop')
+        yield* streams.clearActiveStream({
+          userId: 'user-replay',
+          threadId: 'thread-stop',
+          requestId: 'req-stop',
+          expectedStreamId: 'stream-stop',
+        })
+        expect(findActiveGenerationForThread('thread-stop')).toBeNull()
+      }).pipe(Effect.provide(StreamResumeService.layer)),
+    )
   })
 })

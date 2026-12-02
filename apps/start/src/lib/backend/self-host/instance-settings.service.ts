@@ -1,4 +1,5 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import { getPlatformBindings } from '@/lib/backend/platform/request-scope'
 import { isSelfHosted } from '@/utils/app-feature-flags'
 import { authPool } from '@/lib/backend/auth/infra/auth-pool'
 
@@ -38,14 +39,23 @@ export type PublicInstanceEnvironmentSnapshot = {
 const INSTANCE_SETTINGS_ROW_ID = 'default'
 const SELF_HOSTED_SETUP_LOCK_KEY = 'self_hosted_setup_claim'
 
-const SERVER_INSTANCE_CAPABILITIES: ServerInstanceCapabilities = Object.freeze({
+const SERVER_INSTANCE_CAPABILITIES: ServerInstanceCapabilities = {
   instanceMode: isSelfHosted ? 'self_hosted' : 'cloud',
-  markdownWorkerAvailable:
-    hasEnvValue('CF_MARKDOWN_WORKER_URL') &&
-    hasEnvValue('CF_MARKDOWN_WORKER_TOKEN'),
+  /**
+   * Markdown conversion runs through the Worker's Workers AI binding, or the
+   * standalone converter Worker when its URL and token are configured.
+   * Bindings are per invocation, so this is evaluated on every read.
+   */
+  get markdownWorkerAvailable() {
+    return (
+      Boolean(getPlatformBindings()?.AI) ||
+      (hasEnvValue('CF_MARKDOWN_WORKER_URL') &&
+        hasEnvValue('CF_MARKDOWN_WORKER_TOKEN'))
+    )
+  },
   setupTokenConfigured:
     !isSelfHosted || hasEnvValue('SELF_HOSTED_SETUP_TOKEN'),
-})
+}
 
 let cachedInstanceSettings: SelfHostedInstanceSettings | null = null
 let cachedInstanceSettingsPromise: Promise<SelfHostedInstanceSettings> | null = null

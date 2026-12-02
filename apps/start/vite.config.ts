@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite'
-import { nitro } from 'nitro/vite'
+import { cloudflare } from '@cloudflare/vite-plugin'
 import { devtools } from '@tanstack/devtools-vite'
 import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import tsconfigPaths from 'vite-tsconfig-paths'
@@ -68,14 +68,15 @@ const config = defineConfig(({ command }) => {
       devtools(),
       tsconfigPaths({ projects: ['./tsconfig.json'] }),
       tailwindcss(),
-      tanstackStart(),
-      nitro({
-        preset: 'bun',
-        compressPublicAssets: {
-          gzip: true,
-          brotli: true,
-        },
+      // Builds and serves the server bundle in workerd (dev and prod), with
+      // bindings from wrangler.jsonc. Cloudflare compresses assets at the edge.
+      // WRANGLER_CONFIG swaps the config (e.g. one without the remote-only AI
+      // binding for offline development).
+      cloudflare({
+        viteEnvironment: { name: 'ssr' },
+        configPath: process.env.WRANGLER_CONFIG,
       }),
+      tanstackStart(),
       viteReact({
         babel: {
           plugins: ['babel-plugin-react-compiler'],

@@ -499,8 +499,8 @@ export class ChatOrchestratorService extends ServiceMap.Service<
             )
           }
 
-          // Redis owns stream liveness. A crashed instance can leave Zero's
-          // status generating after its lease expires; recover before branching.
+          // The thread's Durable Object owns stream liveness. A restarted
+          // object can leave Zero's status generating; recover before branching.
           if (
             requestTrigger !== 'submit-message' &&
             !existingStreamId &&
