@@ -1,0 +1,19 @@
+{
+	auto_https disable_redirects
+	admin off
+	local_certs
+	skip_install_trust
+}
+
+# App: static client, REST API, Zero query/mutate endpoints.
+https://127.0.0.1:18443 {
+	tls internal
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:18080
+}
+
+# zero-cache WebSocket.
+https://127.0.0.1:18444 {
+	tls internal
+	reverse_proxy 127.0.0.1:14848
+}

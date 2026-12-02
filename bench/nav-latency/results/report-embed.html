@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Navigation Latency Benchmark</title>
+<style>
+:root{--page:transparent;--surface:var(--card);--ink:var(--foreground);--ink2:var(--muted-foreground);--grid:var(--border);--axis:var(--border);--border:var(--border);--s1:var(--chart-1);--s2:var(--chart-2);--s3:var(--chart-3);--s4:var(--chart-4);--s5:var(--chart-5);--s6:var(--chart-6);--s7:var(--chart-1)}
+
+
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{padding:0}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:32px 0 8px}
+.sub{color:var(--ink2);margin:0 0 16px;max-width:820px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0 16px;color:var(--ink2);font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 12px 6px;position:relative}
+.card h3{font-size:13px;margin:0;font-weight:600}.card p{margin:0 0 4px;color:var(--ink2);font-size:12px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.legend svg,.tip svg{display:inline-block;width:auto;flex:none}
+.tick{fill:var(--ink2);font-size:10px;font-variant-numeric:tabular-nums}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:2;min-width:180px}
+.tip .row{display:flex;align-items:center;gap:6px;white-space:nowrap}.tip b{font-variant-numeric:tabular-nums;min-width:48px;text-align:right}.tip .n{color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:12px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+th,td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--ink2);font-weight:600}
+.tablewrap{overflow-x:auto}
+#bytes svg{max-width:760px}
+details summary{cursor:pointer;color:var(--ink2);margin:8px 0}
+</style></head>
+<body><div class="wrap">
+<h1>Navigation latency: Zero vs prefetching</h1>
+<p class="sub">Click-to-content time for the same chat UI and dataset, through injected network latency (Toxiproxy outside TLS + HTTP/2). Lower is better; y-axes are logarithmic. Hover a chart for exact values; every value is also in the table below.</p>
+<div class="legend" id="legend"></div>
+<div class="grid" id="charts"></div>
+<h2>Data moved per session (cold load + 24 first visits + 8 revisits)</h2>
+<p class="sub">Application payload (decompressed HTTP bodies + WebSocket frames), median across sessions on the cross-region profile.</p>
+<div class="card" id="bytes"></div>
+<h2>Table view</h2>
+<div id="tables"></div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const DATA = {"profiles":[{"name":"local","label":"Local (0 ms)","rtt":0},{"name":"metro","label":"Same region (20 ms RTT)","rtt":20},{"name":"continental","label":"Cross-region (80 ms RTT)","rtt":80},{"name":"mobile-4g","label":"4G phone (150 ms, 9 Mbps, 4× CPU)","rtt":150},{"name":"poor-3g","label":"Poor 3G (400 ms, 1.6 Mbps, 4× CPU)","rtt":400}],"modes":["zero","zero-eager","fetch","hover","eager"],"labels":{"zero":"Zero (as Rift ships it: hover preload)","zero-eager":"Zero + preload every sidebar thread","fetch":"Plain fetch, no prefetch","hover":"Router hover preload (TanStack intent)","eager":"Hover + prefetch all + persisted cache","zero+deflate":"Zero, WebSocket compression on","zero-eager+deflate":"Zero eager, WebSocket compression on"},"summary":{"local":{"zero":{"sessions":3,"firstNavs":72,"dwell0":{"p50":45,"p95":60},"dwell150":{"p50":15,"p95":22},"dwell400":{"p50":14,"p95":23},"firstUnder100Pct":100,"revisit":{"p50":15,"p95":22},"coldSidebar":255,"coldDeepLink":229,"warmReload":98,"renameLocal":11,"renameRemote":42,"renameRemoteNever":0,"eagerDone":null,"kbWire":1320,"kbPayload":1751,"kbWs":1110,"requests":36,"wsCompression":"none"},"zero-eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":15,"p95":27},"dwell150":{"p50":15,"p95":24},"dwell400":{"p50":14,"p95":24},"firstUnder100Pct":100,"revisit":{"p50":15,"p95":20},"coldSidebar":285,"coldDeepLink":212,"warmReload":175,"renameLocal":13,"renameRemote":41,"renameRemoteNever":0,"eagerDone":683,"kbWire":3957,"kbPayload":4388,"kbWs":3747,"requests":36,"wsCompression":"none"},"fetch":{"sessions":3,"firstNavs":72,"dwell0":{"p50":28,"p95":37},"dwell150":{"p50":29,"p95":31},"dwell400":{"p50":30,"p95":32},"firstUnder100Pct":100,"revisit":{"p50":15,"p95":26},"coldSidebar":169,"coldDeepLink":97,"warmReload":44,"renameLocal":24,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":523,"kbPayload":2179,"kbWs":0,"requests":93,"wsCompression":"n/a"},"hover":{"sessions":3,"firstNavs":72,"dwell0":{"p50":30,"p95":35},"dwell150":{"p50":14,"p95":25},"dwell400":{"p50":14,"p95":19},"firstUnder100Pct":100,"revisit":{"p50":15,"p95":23},"coldSidebar":183,"coldDeepLink":105,"warmReload":50,"renameLocal":6,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":283,"kbPayload":1109,"kbWs":0,"requests":61,"wsCompression":"n/a"},"eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":15,"p95":23},"dwell150":{"p50":14,"p95":21},"dwell400":{"p50":14,"p95":21},"firstUnder100Pct":100,"revisit":{"p50":15,"p95":19},"coldSidebar":196,"coldDeepLink":79,"warmReload":55,"renameLocal":23,"renameRemote":8495,"renameRemoteNever":0,"eagerDone":355,"kbWire":918,"kbPayload":3967,"kbWs":0,"requests":139,"wsCompression":"n/a"}},"metro":{"zero":{"sessions":3,"firstNavs":72,"dwell0":{"p50":61,"p95":79},"dwell150":{"p50":14,"p95":22},"dwell400":{"p50":13,"p95":22},"firstUnder100Pct":100,"revisit":{"p50":15,"p95":19},"coldSidebar":327,"coldDeepLink":288,"warmReload":117,"renameLocal":8,"renameRemote":55,"renameRemoteNever":0,"eagerDone":null,"kbWire":1320,"kbPayload":1751,"kbWs":1110,"requests":36,"wsCompression":"none"},"zero-eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":14,"p95":25},"dwell150":{"p50":15,"p95":20},"dwell400":{"p50":13,"p95":23},"firstUnder100Pct":100,"revisit":{"p50":14,"p95":22},"coldSidebar":356,"coldDeepLink":293,"warmReload":181,"renameLocal":14,"renameRemote":57,"renameRemoteNever":0,"eagerDone":661,"kbWire":3957,"kbPayload":4388,"kbWs":3747,"requests":36,"wsCompression":"none"},"fetch":{"sessions":3,"firstNavs":72,"dwell0":{"p50":45,"p95":57},"dwell150":{"p50":46,"p95":47},"dwell400":{"p50":45,"p95":47},"firstUnder100Pct":100,"revisit":{"p50":14,"p95":24},"coldSidebar":221,"coldDeepLink":155,"warmReload":100,"renameLocal":62,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":523,"kbPayload":2179,"kbWs":0,"requests":93,"wsCompression":"n/a"},"hover":{"sessions":3,"firstNavs":72,"dwell0":{"p50":44,"p95":49},"dwell150":{"p50":14,"p95":21},"dwell400":{"p50":13,"p95":23},"firstUnder100Pct":100,"revisit":{"p50":14,"p95":22},"coldSidebar":200,"coldDeepLink":155,"warmReload":88,"renameLocal":8,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":283,"kbPayload":1109,"kbWs":0,"requests":61,"wsCompression":"n/a"},"eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":14,"p95":24},"dwell150":{"p50":15,"p95":20},"dwell400":{"p50":13,"p95":22},"firstUnder100Pct":100,"revisit":{"p50":14,"p95":23},"coldSidebar":236,"coldDeepLink":154,"warmReload":98,"renameLocal":19,"renameRemote":8513,"renameRemoteNever":0,"eagerDone":776,"kbWire":918,"kbPayload":3967,"kbWs":0,"requests":139,"wsCompression":"n/a"}},"continental":{"zero":{"sessions":3,"firstNavs":72,"dwell0":{"p50":127,"p95":142},"dwell150":{"p50":16,"p95":23},"dwell400":{"p50":13,"p95":21},"firstUnder100Pct":72,"revisit":{"p50":14,"p95":23},"coldSidebar":699,"coldDeepLink":623,"warmReload":173,"renameLocal":10,"renameRemote":119,"renameRemoteNever":0,"eagerDone":null,"kbWire":1320,"kbPayload":1751,"kbWs":1110,"requests":36,"wsCompression":"none"},"zero-eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":15,"p95":25},"dwell150":{"p50":15,"p95":20},"dwell400":{"p50":13,"p95":23},"firstUnder100Pct":100,"revisit":{"p50":14,"p95":21},"coldSidebar":754,"coldDeepLink":599,"warmReload":221,"renameLocal":13,"renameRemote":129,"renameRemoteNever":0,"eagerDone":1140,"kbWire":3957,"kbPayload":4388,"kbWs":3747,"requests":36,"wsCompression":"none"},"fetch":{"sessions":3,"firstNavs":72,"dwell0":{"p50":100,"p95":117},"dwell150":{"p50":100,"p95":113},"dwell400":{"p50":100,"p95":113},"firstUnder100Pct":49,"revisit":{"p50":15,"p95":21},"coldSidebar":547,"coldDeepLink":413,"warmReload":221,"renameLocal":192,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":523,"kbPayload":2179,"kbWs":0,"requests":93,"wsCompression":"n/a"},"hover":{"sessions":3,"firstNavs":72,"dwell0":{"p50":99,"p95":112},"dwell150":{"p50":15,"p95":26},"dwell400":{"p50":13,"p95":22},"firstUnder100Pct":86,"revisit":{"p50":15,"p95":20},"coldSidebar":496,"coldDeepLink":419,"warmReload":222,"renameLocal":9,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":283,"kbPayload":1109,"kbWs":0,"requests":61,"wsCompression":"n/a"},"eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":13,"p95":22},"dwell150":{"p50":15,"p95":19},"dwell400":{"p50":13,"p95":26},"firstUnder100Pct":100,"revisit":{"p50":15,"p95":20},"coldSidebar":549,"coldDeepLink":425,"warmReload":234,"renameLocal":17,"renameRemote":8579,"renameRemoteNever":0,"eagerDone":2139,"kbWire":918,"kbPayload":3967,"kbWs":0,"requests":139,"wsCompression":"n/a"},"zero+deflate":{"sessions":3,"firstNavs":72,"dwell0":{"p50":127,"p95":149},"dwell150":{"p50":14,"p95":21},"dwell400":{"p50":13,"p95":23},"firstUnder100Pct":69,"revisit":{"p50":15,"p95":20},"coldSidebar":761,"coldDeepLink":648,"warmReload":184,"renameLocal":13,"renameRemote":131,"renameRemoteNever":0,"eagerDone":null,"kbWire":1320,"kbPayload":1751,"kbWs":1110,"requests":36,"wsCompression":"permessage-deflate"},"zero-eager+deflate":{"sessions":3,"firstNavs":72,"dwell0":{"p50":16,"p95":26},"dwell150":{"p50":15,"p95":22},"dwell400":{"p50":13,"p95":22},"firstUnder100Pct":100,"revisit":{"p50":15,"p95":25},"coldSidebar":760,"coldDeepLink":633,"warmReload":243,"renameLocal":14,"renameRemote":127,"renameRemoteNever":0,"eagerDone":1286,"kbWire":3957,"kbPayload":4388,"kbWs":3747,"requests":36,"wsCompression":"permessage-deflate"}},"mobile-4g":{"zero":{"sessions":3,"firstNavs":72,"dwell0":{"p50":229,"p95":299},"dwell150":{"p50":38,"p95":113},"dwell400":{"p50":22,"p95":65},"firstUnder100Pct":63,"revisit":{"p50":31,"p95":55},"coldSidebar":1552,"coldDeepLink":1437,"warmReload":412,"renameLocal":25,"renameRemote":200,"renameRemoteNever":0,"eagerDone":null,"kbWire":1320,"kbPayload":1751,"kbWs":1110,"requests":36,"wsCompression":"none"},"zero-eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":32,"p95":1810},"dwell150":{"p50":37,"p95":55},"dwell400":{"p50":23,"p95":66},"firstUnder100Pct":96,"revisit":{"p50":35,"p95":51},"coldSidebar":1517,"coldDeepLink":1449,"warmReload":579,"renameLocal":27,"renameRemote":2455,"renameRemoteNever":0,"eagerDone":null,"kbWire":3957,"kbPayload":4388,"kbWs":3747,"requests":36,"wsCompression":"none"},"fetch":{"sessions":3,"firstNavs":72,"dwell0":{"p50":188,"p95":231},"dwell150":{"p50":190,"p95":203},"dwell400":{"p50":187,"p95":206},"firstUnder100Pct":0,"revisit":{"p50":34,"p95":53},"coldSidebar":1060,"coldDeepLink":898,"warmReload":426,"renameLocal":342,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":523,"kbPayload":2179,"kbWs":0,"requests":93,"wsCompression":"n/a"},"hover":{"sessions":3,"firstNavs":72,"dwell0":{"p50":185,"p95":225},"dwell150":{"p50":51,"p95":70},"dwell400":{"p50":23,"p95":62},"firstUnder100Pct":67,"revisit":{"p50":35,"p95":54},"coldSidebar":1059,"coldDeepLink":881,"warmReload":428,"renameLocal":18,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":283,"kbPayload":1109,"kbWs":0,"requests":61,"wsCompression":"n/a"},"eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":31,"p95":225},"dwell150":{"p50":36,"p95":55},"dwell400":{"p50":22,"p95":61},"firstUnder100Pct":96,"revisit":{"p50":30,"p95":49},"coldSidebar":1129,"coldDeepLink":882,"warmReload":471,"renameLocal":54,"renameRemote":8639,"renameRemoteNever":0,"eagerDone":null,"kbWire":918,"kbPayload":3967,"kbWs":0,"requests":139,"wsCompression":"n/a"},"zero+deflate":{"sessions":3,"firstNavs":72,"dwell0":{"p50":210,"p95":256},"dwell150":{"p50":39,"p95":50},"dwell400":{"p50":22,"p95":65},"firstUnder100Pct":67,"revisit":{"p50":36,"p95":56},"coldSidebar":1467,"coldDeepLink":1430,"warmReload":427,"renameLocal":27,"renameRemote":202,"renameRemoteNever":0,"eagerDone":null,"kbWire":1320,"kbPayload":1751,"kbWs":1110,"requests":36,"wsCompression":"permessage-deflate"},"zero-eager+deflate":{"sessions":3,"firstNavs":72,"dwell0":{"p50":31,"p95":81},"dwell150":{"p50":37,"p95":52},"dwell400":{"p50":23,"p95":64},"firstUnder100Pct":100,"revisit":{"p50":31,"p95":52},"coldSidebar":1547,"coldDeepLink":1424,"warmReload":588,"renameLocal":25,"renameRemote":204,"renameRemoteNever":0,"eagerDone":2637,"kbWire":3957,"kbPayload":4388,"kbWs":3747,"requests":36,"wsCompression":"permessage-deflate"}},"poor-3g":{"zero":{"sessions":3,"firstNavs":72,"dwell0":{"p50":671,"p95":884},"dwell150":{"p50":451,"p95":976},"dwell400":{"p50":48,"p95":519},"firstUnder100Pct":21,"revisit":{"p50":31,"p95":49},"coldSidebar":3831,"coldDeepLink":3764,"warmReload":684,"renameLocal":25,"renameRemote":472,"renameRemoteNever":0,"eagerDone":null,"kbWire":1228,"kbPayload":1659,"kbWs":1018,"requests":36,"wsCompression":"none"},"zero-eager":{"sessions":3,"firstNavs":72,"dwell0":{"p50":35,"p95":17729},"dwell150":{"p50":40,"p95":56},"dwell400":{"p50":23,"p95":67},"firstUnder100Pct":94,"revisit":{"p50":31,"p95":53},"coldSidebar":3841,"coldDeepLink":3784,"warmReload":859,"renameLocal":27,"renameRemote":18387,"renameRemoteNever":0,"eagerDone":null,"kbWire":3957,"kbPayload":4388,"kbWs":3747,"requests":35,"wsCompression":"none"},"fetch":{"sessions":2,"firstNavs":48,"dwell0":{"p50":464,"p95":535},"dwell150":{"p50":478,"p95":522},"dwell400":{"p50":447,"p95":542},"firstUnder100Pct":0,"revisit":{"p50":37,"p95":56},"coldSidebar":2523,"coldDeepLink":2379,"warmReload":998,"renameLocal":833,"renameRemote":null,"renameRemoteNever":2,"eagerDone":null,"kbWire":510,"kbPayload":2119,"kbWs":0,"requests":91,"wsCompression":"n/a"},"hover":{"sessions":3,"firstNavs":72,"dwell0":{"p50":468,"p95":531},"dwell150":{"p50":335,"p95":396},"dwell400":{"p50":68,"p95":133},"firstUnder100Pct":29,"revisit":{"p50":33,"p95":53},"coldSidebar":2642,"coldDeepLink":2393,"warmReload":991,"renameLocal":18,"renameRemote":null,"renameRemoteNever":3,"eagerDone":null,"kbWire":283,"kbPayload":1109,"kbWs":0,"requests":60,"wsCompression":"n/a"},"eager":{"sessions":2,"firstNavs":48,"dwell0":{"p50":40,"p95":554},"dwell150":{"p50":44,"p95":380},"dwell400":{"p50":22,"p95":64},"firstUnder100Pct":83,"revisit":{"p50":31,"p95":48},"coldSidebar":2580,"coldDeepLink":2386,"warmReload":1036,"renameLocal":55,"renameRemote":8899,"renameRemoteNever":0,"eagerDone":null,"kbWire":918,"kbPayload":3967,"kbWs":0,"requests":138,"wsCompression":"n/a"},"zero+deflate":{"sessions":2,"firstNavs":48,"dwell0":{"p50":494,"p95":569},"dwell150":{"p50":296,"p95":367},"dwell400":{"p50":32,"p95":89},"firstUnder100Pct":33,"revisit":{"p50":31,"p95":49},"coldSidebar":3772,"coldDeepLink":3686,"warmReload":671,"renameLocal":28,"renameRemote":442,"renameRemoteNever":0,"eagerDone":null,"kbWire":1320,"kbPayload":1751,"kbWs":1110,"requests":36,"wsCompression":"permessage-deflate"},"zero-eager+deflate":{"sessions":3,"firstNavs":72,"dwell0":{"p50":32,"p95":1985},"dwell150":{"p50":37,"p95":52},"dwell400":{"p50":24,"p95":65},"firstUnder100Pct":96,"revisit":{"p50":31,"p95":50},"coldSidebar":3829,"coldDeepLink":3685,"warmReload":862,"renameLocal":31,"renameRemote":2604,"renameRemoteNever":0,"eagerDone":null,"kbWire":3957,"kbPayload":4388,"kbWs":3747,"requests":35,"wsCompression":"permessage-deflate"}}}};
+const COLORS = ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)','var(--s6)','var(--s7)'];
+const color = (m) => COLORS[DATA.modes.indexOf(m) % COLORS.length];
+// Secondary encoding: Zero family solid, request/response family dashed.
+const dash = (m) => m.startsWith('zero') ? '' : '5 3';
+const el = (tag, attrs = {}, parent) => { const ns = ['svg','path','line','text','circle','rect','g'].includes(tag) ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml';
+  const n = document.createElementNS(ns, tag); for (const [k,v] of Object.entries(attrs)) n.setAttribute(k, v); if (parent) parent.appendChild(n); return n; };
+const fmtMs = (v) => v == null ? 'never' : v >= 10000 ? (v/1000).toFixed(0)+' s' : v >= 1000 ? (v/1000).toFixed(1)+' s' : Math.round(v)+' ms';
+
+// Legend: line keys mirror the marks.
+const legend = document.getElementById('legend');
+for (const m of DATA.modes) { const s = document.createElement('span'); const k = el('svg',{width:22,height:10},s); el('line',{x1:1,x2:21,y1:5,y2:5,stroke:color(m),'stroke-width':2,'stroke-dasharray':dash(m),'stroke-linecap':'round'},k);
+  s.appendChild(document.createTextNode(DATA.labels[m])); legend.appendChild(s); }
+
+const PANELS = [
+  { title: 'Click without hovering first', sub: 'First visit, pointer lands and clicks at once', get: c => c.dwell0.p50 },
+  { title: 'Hover 150 ms, then click', sub: 'First visit, a quick human click', get: c => c.dwell150.p50 },
+  { title: 'Hover 400 ms, then click', sub: 'First visit, a deliberate click', get: c => c.dwell400.p50 },
+  { title: 'First visits under 100 ms', sub: 'Share of all first visits that felt instant', get: c => c.firstUnder100Pct, pct: true },
+  { title: 'Revisit an opened thread', sub: 'Already loaded earlier in the session', get: c => c.revisit.p50 },
+  { title: 'Cold load: sidebar visible', sub: 'Fresh browser, from navigation start', get: c => c.coldSidebar },
+  { title: 'Deep link in a fresh browser', sub: 'Open /t/:id with no cache', get: c => c.coldDeepLink },
+  { title: 'Reload an opened thread', sub: 'Same browser, warm caches', get: c => c.warmReload },
+  { title: 'Rename seen on another device', sub: 'Gaps mean the change never showed (20 s cap)', get: c => c.renameRemote },
+];
+
+const tip = document.getElementById('tip');
+function showTip(card, x, y, title, rows) {
+  tip.replaceChildren(); const h = document.createElement('div'); h.className='n'; h.textContent = title; tip.appendChild(h);
+  for (const [m, v] of rows) { const row = document.createElement('div'); row.className='row'; const k = el('svg',{width:14,height:8},row);
+    el('line',{x1:1,x2:13,y1:4,y2:4,stroke:color(m),'stroke-width':2,'stroke-dasharray':dash(m)},k);
+    const b = document.createElement('b'); b.textContent = v; row.appendChild(b); const n = document.createElement('span'); n.className='n'; n.textContent = DATA.labels[m]; row.appendChild(n); tip.appendChild(row); }
+  tip.style.display='block'; const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(window.scrollX + x + 14, window.scrollX + document.documentElement.clientWidth - r.width - 8) + 'px'; tip.style.top = (window.scrollY + y + 14) + 'px';
+}
+
+function lineChart(panel) {
+  const card = document.createElement('div'); card.className='card'; document.getElementById('charts').appendChild(card);
+  const h = document.createElement('h3'); h.textContent = panel.title; card.appendChild(h);
+  const p = document.createElement('p'); p.textContent = panel.sub; card.appendChild(p);
+  const W = 340, H = 210, L = 40, R = 10, T = 10, B = 34;
+  const svg = el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':panel.title},card);
+  const xs = DATA.profiles.map((_, i) => DATA.profiles.length === 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (DATA.profiles.length - 1));
+  const vals = DATA.modes.map(m => DATA.profiles.map(pr => { const c = DATA.summary[pr.name][m]; return c ? panel.get(c) : null; }));
+  let y;
+  if (panel.pct) {
+    y = (v) => T + (1 - v / 100) * (H - T - B);
+    for (const t of [0,25,50,75,100]) { el('line',{x1:L,x2:W-R,y1:y(t),y2:y(t),stroke:'var(--grid)','stroke-width':1},svg); el('text',{x:L-6,y:y(t)+3,'text-anchor':'end',class:'tick'},svg).textContent = t+'%'; }
+  } else {
+    const all = vals.flat().filter(v => v != null && v > 0); const lo = Math.max(5, Math.min(...all) * 0.8), hi = Math.max(...all) * 1.25;
+    const ll = Math.log10(lo), lh = Math.log10(hi); y = (v) => T + (1 - (Math.log10(Math.max(v, lo)) - ll) / (lh - ll)) * (H - T - B);
+    const decades = lh - ll; const TICKS = decades < 0.8 ? [10,15,20,30,40,60,80] : decades < 1.6 ? [5,10,20,50,100,200,500,1000,2000,5000,10000,20000] : [10,30,100,300,1000,3000,10000,30000];
+    for (const t of TICKS) if (t >= lo && t <= hi) { el('line',{x1:L,x2:W-R,y1:y(t),y2:y(t),stroke:'var(--grid)','stroke-width':1},svg); el('text',{x:L-6,y:y(t)+3,'text-anchor':'end',class:'tick'},svg).textContent = t >= 1000 ? (t/1000)+'s' : t; }
+    if (100 >= lo && 100 <= hi) el('text',{x:W-R,y:y(100)-4,'text-anchor':'end',class:'tick'},svg).textContent = 'instant threshold';
+  }
+  el('line',{x1:L,x2:W-R,y1:H-B,y2:H-B,stroke:'var(--axis)','stroke-width':1},svg);
+  DATA.profiles.forEach((pr, i) => { el('text',{x:xs[i],y:H-B+14,'text-anchor':'middle',class:'tick'},svg).textContent = pr.rtt + ' ms'; });
+  el('text',{x:(L+W-R)/2,y:H-4,'text-anchor':'middle',class:'tick'},svg).textContent = 'round-trip time (4G and 3G also cap bandwidth + CPU)';
+  DATA.modes.forEach((m, mi) => {
+    let d = '', pen = false;
+    vals[mi].forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + xs[i] + ' ' + y(v); pen = true; });
+    el('path',{d,fill:'none',stroke:color(m),'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':dash(m)},svg);
+    vals[mi].forEach((v, i) => { if (v != null) el('circle',{cx:xs[i],cy:y(v),r:4,fill:color(m),stroke:'var(--surface)','stroke-width':2},svg); });
+  });
+  const cross = el('line',{y1:T,y2:H-B,stroke:'var(--axis)','stroke-width':1,visibility:'hidden'},svg);
+  const hit = el('rect',{x:L-12,y:0,width:W-L-R+24,height:H,fill:'transparent',tabindex:0},svg);
+  const show = (i, cx, cy) => { cross.setAttribute('x1',xs[i]); cross.setAttribute('x2',xs[i]); cross.setAttribute('visibility','visible');
+    const rows = DATA.modes.map((m, mi) => [m, vals[mi][i] == null ? (panel.pct ? '—' : 'never') : panel.pct ? vals[mi][i] + '%' : fmtMs(vals[mi][i])]);
+    showTip(card, cx, cy, panel.title + ' · ' + DATA.profiles[i].label, rows); };
+  const nearest = (ev) => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let best = 0; xs.forEach((x, i) => { if (Math.abs(x - loc.x) < Math.abs(xs[best] - loc.x)) best = i; }); return best; };
+  hit.addEventListener('pointermove', (ev) => show(nearest(ev), ev.clientX, ev.clientY));
+  hit.addEventListener('pointerleave', () => { tip.style.display='none'; cross.setAttribute('visibility','hidden'); });
+  let focusIdx = 0;
+  hit.addEventListener('focus', () => { const r = svg.getBoundingClientRect(); show(focusIdx, r.left + r.width/2, r.top + 20); });
+  hit.addEventListener('keydown', (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { focusIdx = (focusIdx + (ev.key === 'ArrowRight' ? 1 : DATA.profiles.length - 1)) % DATA.profiles.length; const r = svg.getBoundingClientRect(); show(focusIdx, r.left + r.width/2, r.top + 20); } });
+  hit.addEventListener('blur', () => { tip.style.display='none'; cross.setAttribute('visibility','hidden'); });
+}
+PANELS.forEach(lineChart);
+
+// Bytes: horizontal bars, one per mode, value at the tip.
+(function bytes() {
+  const card = document.getElementById('bytes');
+  const prof = DATA.profiles.find(p => p.name === 'continental') ?? DATA.profiles[0];
+  const rows = DATA.modes.map(m => [m, DATA.summary[prof.name][m]]).filter(([, c]) => c);
+  const W = 720, rowH = 30, L = 270, R = 90, H = rows.length * rowH + 8;
+  const svg = el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Data moved per session'},card);
+  const max = Math.max(...rows.map(([, c]) => c.kbPayload));
+  rows.forEach(([m, c], i) => {
+    const yy = 4 + i * rowH, w = Math.max(2, (c.kbPayload / max) * (W - L - R));
+    el('text',{x:L-8,y:yy+rowH/2+4,'text-anchor':'end',style:'fill:var(--ink);font-size:12px'},svg).textContent = DATA.labels[m];
+    const bar = el('path',{d:`M${L} ${yy+5}h${w-4}a4 4 0 0 1 4 4v${rowH-18}a4 4 0 0 1 -4 4h-${w-4}z`,fill:color(m)},svg);
+    el('text',{x:L+w+6,y:yy+rowH/2+4,style:'fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums'},svg).textContent = (c.kbPayload/1024).toFixed(1) + ' MB · ' + c.requests + ' req';
+    const hitR = el('rect',{x:0,y:yy,width:W,height:rowH,fill:'transparent',tabindex:0},svg);
+    const s = (ev) => showTip(card, ev.clientX ?? 0, ev.clientY ?? 0, 'Per session · ' + prof.label, [[m, (c.kbPayload/1024).toFixed(2) + ' MB payload, ' + (c.kbWire/1024).toFixed(2) + ' MB on the wire (WS counted uncompressed)']]);
+    hitR.addEventListener('pointermove', s); hitR.addEventListener('pointerleave', () => tip.style.display='none');
+    hitR.addEventListener('focus', () => { const r = hitR.getBoundingClientRect(); s({clientX:r.left+L, clientY:r.top}); }); hitR.addEventListener('blur', () => tip.style.display='none');
+  });
+})();
+
+// Table view: everything, per profile.
+(function tables() {
+  const root = document.getElementById('tables');
+  const cols = [['No hover', c => fmtMs(c.dwell0.p50) + ' / ' + fmtMs(c.dwell0.p95)], ['Hover 150', c => fmtMs(c.dwell150.p50) + ' / ' + fmtMs(c.dwell150.p95)], ['Hover 400', c => fmtMs(c.dwell400.p50) + ' / ' + fmtMs(c.dwell400.p95)],
+    ['<100 ms', c => c.firstUnder100Pct + '%'], ['Revisit', c => fmtMs(c.revisit.p50)], ['Cold sidebar', c => fmtMs(c.coldSidebar)], ['Deep link', c => fmtMs(c.coldDeepLink)], ['Reload', c => fmtMs(c.warmReload)],
+    ['Rename local', c => fmtMs(c.renameLocal)], ['Rename remote', c => c.renameRemote == null ? 'never' : fmtMs(c.renameRemote) + (c.renameRemoteNever ? ' (' + c.renameRemoteNever + '× never)' : '')], ['Payload', c => (c.kbPayload/1024).toFixed(1) + ' MB']];
+  DATA.profiles.forEach((pr, i) => {
+    const det = document.createElement('details'); if (i === 2) det.open = true; const sum = document.createElement('summary'); sum.textContent = pr.label + ' (median / p95)'; det.appendChild(sum);
+    const wrap = document.createElement('div'); wrap.className='tablewrap'; const t = document.createElement('table'); const hr = t.insertRow(); const th0 = document.createElement('th'); th0.textContent='Mode'; hr.appendChild(th0);
+    cols.forEach(([n]) => { const th = document.createElement('th'); th.textContent = n; hr.appendChild(th); });
+    DATA.modes.forEach(m => { const c = DATA.summary[pr.name][m]; if (!c) return; const tr = t.insertRow(); tr.insertCell().textContent = DATA.labels[m]; cols.forEach(([, f]) => { tr.insertCell().textContent = f(c); }); });
+    wrap.appendChild(t); det.appendChild(wrap); root.appendChild(det);
+  });
+})();
+</script></body></html>

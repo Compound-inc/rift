@@ -1,0 +1,31 @@
+# Benchmark infrastructure. Everything uses host networking so the browser,
+# app server and zero-cache (which run on the host) can reach each other on
+# 127.0.0.1 without port mapping. Ports are deliberately unusual to avoid
+# colliding with a normal Rift dev stack.
+#
+#   browser ──► toxiproxy :28443 ──► caddy :18443 (TLS, h2) ──► app server :18080
+#   browser ──► toxiproxy :28444 ──► caddy :18444 (TLS)     ──► zero-cache :14848
+#
+# Toxiproxy sits *outside* TLS so handshakes pay the injected round trips,
+# exactly like a real client far from the region.
+name: rift-nav-bench
+services:
+  postgres:
+    image: postgres:18.6
+    network_mode: host
+    environment:
+      POSTGRES_USER: bench
+      POSTGRES_PASSWORD: bench
+      POSTGRES_DB: bench
+      PGPORT: "55432"
+    command: ["postgres", "-c", "wal_level=logical", "-c", "listen_addresses=127.0.0.1"]
+    tmpfs: ["/var/lib/postgresql"]
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    network_mode: host
+    command: ["-host", "127.0.0.1", "-port", "18474"]
+  caddy:
+    image: caddy:2.10.2
+    network_mode: host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
