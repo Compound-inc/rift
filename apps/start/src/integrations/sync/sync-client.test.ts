@@ -1,0 +1,209 @@
+import { describe, expect, it, vi } from 'vitest'
+import { mutators, queries } from '@/integrations/zero'
+import type { SyncMutationResult } from '@/lib/shared/sync/protocol'
+import { SyncClient } from './sync-client'
+
+const ctx = { userID: 'u1', organizationId: 'o1', isAnonymous: false }
+
+function thread(overrides: Record<string, unknown>) {
+  return {
+    id: overrides.threadId,
+    userId: 'u1',
+    title: 'Untitled',
+    pinned: false,
+    visibility: 'visible',
+    projectId: null,
+    ownerOrgId: 'o1',
+    updatedAt: 1,
+    ...overrides,
+  }
+}
+
+/** In-memory fake of /api/sync/query and /api/sync/mutate. */
+function fakeServer(initialThreads: Array<Record<string, unknown>>) {
+  let threads = initialThreads.map((t) => ({ ...t }))
+  let version = 1
+  const batches: string[][] = []
+  let mutationResult: (name: string, args: any) => SyncMutationResult = (name, args) => {
+    if (name === 'threads.rename') {
+      threads = threads.map((t) => (t.threadId === args.threadId ? { ...t, title: args.title, userSetTitle: true } : t))
+    }
+    if (name === 'threads.setPinned') {
+      threads = threads.map((t) => (t.threadId === args.threadId ? { ...t, pinned: args.pinned } : t))
+    }
+    version += 1
+    return { type: 'success', scopes: { 'user:u1': version } }
+  }
+  let releaseQuery: (() => void) | null = null
+  let holdQueries = false
+
+  const fetchImpl = vi.fn(async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body))
+    if (url.endsWith('/api/sync/mutate')) {
+      return Response.json(mutationResult(body.name, body.args))
+    }
+    if (holdQueries) await new Promise<void>((resolve) => (releaseQuery = resolve))
+    batches.push(body.queries.map((q: any) => q.name))
+    const results: Record<string, unknown> = {}
+    for (const q of body.queries) {
+      const sorted = [...threads].sort((a: any, b: any) =>
+        a.pinned === b.pinned ? b.updatedAt - a.updatedAt : a.pinned ? -1 : 1,
+      )
+      const data =
+        q.name === 'threads.byId'
+          ? (threads.find((t) => t.threadId === q.args.threadId) ?? null)
+          : q.name === 'orgBilling.currentSummary'
+            ? { id: 'o1', name: 'Org', subscriptions: [], entitlementSnapshots: [], members: [] }
+            : sorted
+      results[q.key] = {
+        ok: true,
+        result: { data, scopes: [{ scope: 'user:u1', version, sig: 's' }] },
+      }
+    }
+    return Response.json({ results })
+  })
+
+  return {
+    fetchImpl,
+    batches,
+    get threads() {
+      return threads
+    },
+    setMutationResult(fn: typeof mutationResult) {
+      mutationResult = fn
+    },
+    hold() {
+      holdQueries = true
+    },
+    release() {
+      holdQueries = false
+      releaseQuery?.()
+    },
+    bump(change: (t: typeof threads) => typeof threads) {
+      threads = change(threads)
+      version += 1
+      return version
+    },
+  }
+}
+
+function client(server: ReturnType<typeof fakeServer>) {
+  return new SyncClient(ctx, { fetch: server.fetchImpl as never, connectSocket: false })
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+describe('SyncClient', () => {
+  it('batches queries mounted together and reports complete results', async () => {
+    const server = fakeServer([thread({ threadId: 't1', updatedAt: 2 }), thread({ threadId: 't2' })])
+    const sync = client(server)
+    const list = queries.threads.historyPage({ limit: 10, dir: 'forward' })
+    const one = queries.threads.byId({ threadId: 't1' })
+    expect(sync.emptyView(list)).toEqual([[], { type: 'unknown' }])
+    expect(sync.emptyView(one)).toEqual([undefined, { type: 'unknown' }])
+
+    sync.retain(list)
+    sync.retain(one)
+    await flush()
+    await flush()
+
+    expect(server.batches).toEqual([['threads.historyPage', 'threads.byId']])
+    const [rows, details] = sync.getView(sync.keyFor(list))!
+    expect(details.type).toBe('complete')
+    expect((rows as any[]).map((r) => r.threadId)).toEqual(['t1', 't2'])
+    expect((sync.getView(sync.keyFor(one))![0] as any).threadId).toBe('t1')
+  })
+
+  it('applies a mutation optimistically, keeps it through confirmation, then shows server data', async () => {
+    const server = fakeServer([thread({ threadId: 't1', updatedAt: 2 }), thread({ threadId: 't2' })])
+    const sync = client(server)
+    const list = queries.threads.historyPage({ limit: 10, dir: 'forward' })
+    sync.retain(list)
+    // setPinned reads the active organization; the sidebar keeps it cached.
+    sync.retain(queries.orgBilling.currentSummary({ organizationId: 'o1' }))
+    await flush()
+    await flush()
+
+    const views: string[] = []
+    sync.subscribe(sync.keyFor(list), () => {
+      const rows = sync.getView(sync.keyFor(list))![0] as any[]
+      views.push(rows.map((r) => `${r.threadId}:${r.pinned ? 'P' : '-'}`).join(','))
+    })
+
+    server.hold()
+    const result = sync.mutate(mutators.threads.setPinned({ threadId: 't2', pinned: true }))
+    expect(await result.client).toEqual({ type: 'success' })
+    // Pinned thread jumps to the top before the server answers.
+    expect(views.at(-1)).toBe('t2:P,t1:-')
+
+    await flush()
+    server.release()
+    expect(await result.server).toEqual({ type: 'success' })
+    expect(views.at(-1)).toBe('t2:P,t1:-')
+    // Never flickered back to the unpinned order.
+    expect(views).not.toContain('t1:-,t2:-')
+  })
+
+  it('rolls back an optimistic write when the server rejects it', async () => {
+    const server = fakeServer([thread({ threadId: 't1', title: 'Old' })])
+    server.setMutationResult(() => ({ type: 'error', error: { type: 'app', message: 'nope' } }))
+    const sync = client(server)
+    const one = queries.threads.byId({ threadId: 't1' })
+    sync.retain(one)
+    await flush()
+    await flush()
+
+    const result = sync.mutate(mutators.threads.rename({ threadId: 't1', title: 'New' }))
+    await result.client
+    expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('New')
+    expect(await result.server).toEqual({ type: 'error', error: { type: 'app', message: 'nope' } })
+    expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('Old')
+  })
+
+  it('refetches live queries on a poke for a newer scope version', async () => {
+    const server = fakeServer([thread({ threadId: 't1', title: 'A' })])
+    const sync = client(server)
+    const one = queries.threads.byId({ threadId: 't1' })
+    sync.retain(one)
+    await flush()
+    await flush()
+
+    const version = server.bump((t) => t.map((row) => ({ ...row, title: 'From another device' })))
+    await sync.applyPoke({ 'user:u1': version })
+    expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('From another device')
+
+    // An older or equal version does not refetch.
+    const before = server.batches.length
+    await sync.applyPoke({ 'user:u1': version })
+    expect(server.batches.length).toBe(before)
+  })
+
+  it('still sends a mutation whose local run fails and reports the server result', async () => {
+    const server = fakeServer([thread({ threadId: 't1' })])
+    const sync = client(server)
+    // No organization cached: setPinned cannot run locally.
+    const result = sync.mutate(mutators.threads.setPinned({ threadId: 't1', pinned: true }))
+    expect(await result.client).toEqual({ type: 'success' })
+    expect(server.threads[0].pinned).toBe(true)
+  })
+
+  it('shows a created thread through byId before the server has it', async () => {
+    const server = fakeServer([])
+    const sync = client(server)
+    const one = queries.threads.byId({ threadId: 'new' })
+    sync.retain(one)
+    server.hold()
+    const result = sync.mutate(
+      mutators.threads.create({
+        threadId: 'new',
+        createdAt: 5,
+        modelId: 'alibaba/qwen3.8-omni-flash',
+        disabledToolKeys: [],
+      }),
+    )
+    await result.client
+    const row = sync.getView(sync.keyFor(one))![0] as any
+    expect(row?.threadId).toBe('new')
+    server.release()
+  })
+})

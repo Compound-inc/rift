@@ -5,10 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, RefObject } from 'react'
 import type { QueryResultType } from '@rocicorp/zero'
 import {
-  useHistoryScrollState,
-  useZeroVirtualizer,
-} from '@rocicorp/zero-virtual/react'
-import { useZero } from '@rocicorp/zero/react'
+  useSyncScrollState,
+  useSyncVirtualizer,
+} from '@/integrations/sync/virtualizer'
+import { useZero } from '@/integrations/sync/react'
 import { Link } from '@tanstack/react-router'
 import { Button, buttonVariants } from '@rift/ui/button'
 import Link2 from 'lucide-react/dist/esm/icons/link-2'
@@ -355,7 +355,7 @@ function ChatSidebarHistory({
   const listRef = useRef<HTMLDivElement>(null)
   const editingInputRef = useRef<HTMLInputElement>(null)
   const [scrollState, setScrollState] =
-    useHistoryScrollState<ThreadHistoryCursor>(HISTORY_SCROLL_STATE_KEY)
+    useSyncScrollState(HISTORY_SCROLL_STATE_KEY)
   const [editingThreadId, setEditingThreadId] = useState<string | null>(null)
   const [editingTitle, setEditingTitle] = useState('')
   const [contextMenuResetToken, setContextMenuResetToken] = useState(0)
@@ -406,7 +406,7 @@ function ChatSidebarHistory({
     [activeOrganizationId],
   )
 
-  const { virtualizer, rowAt, complete, rowsEmpty } = useZeroVirtualizer<
+  const { virtualizer, rowAt, complete, rowsEmpty } = useSyncVirtualizer<
     HTMLDivElement,
     HTMLDivElement,
     ThreadHistoryListContext,
@@ -427,7 +427,7 @@ function ChatSidebarHistory({
     getScrollElement: useCallback(() => listRef.current, []),
     getRowKey: useCallback((thread: ThreadHistoryRow) => thread.threadId, []),
     toStartRow: useCallback(
-      (thread) => ({
+      (thread: ThreadHistoryRow) => ({
         pinned: thread.pinned,
         updatedAt: thread.updatedAt,
         threadId: thread.threadId,

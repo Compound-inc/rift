@@ -13,7 +13,7 @@
 import { useCallback, useEffect } from 'react'
 import { Link } from '@tanstack/react-router'
 import type { QueryResultType } from '@rocicorp/zero'
-import { useQuery, useZero } from '@rocicorp/zero/react'
+import { useQuery, useZero } from '@/integrations/sync/react'
 import { Button } from '@rift/ui/button'
 import {
   ContextMenu,

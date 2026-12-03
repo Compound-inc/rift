@@ -8,7 +8,7 @@ const { auth, manageMemory } = vi.hoisted(() => ({
   auth: { activeOrganizationId: 'org-1' as string | null },
   manageMemory: vi.fn(),
 }))
-vi.mock('@rocicorp/zero/react', () => ({
+vi.mock('@/integrations/sync/react', () => ({
   useZero: () => ({ mutate: vi.fn() }),
   useQuery: () => [undefined, { type: 'complete' }],
 }))

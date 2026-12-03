@@ -15,7 +15,7 @@ const { mutate, saveInstructions, manageMemory } = vi.hoisted(() => ({
   saveInstructions: vi.fn((input: unknown) => input),
   manageMemory: vi.fn(),
 }))
-vi.mock('@rocicorp/zero/react', () => ({
+vi.mock('@/integrations/sync/react', () => ({
   useZero: () => ({ mutate }),
   useQuery: () => [undefined, { type: 'complete' }],
 }))

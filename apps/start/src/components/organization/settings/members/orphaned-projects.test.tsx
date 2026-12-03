@@ -43,7 +43,7 @@ vi.mock('@/lib/frontend/projects/project-owner.functions', () => ({
 vi.mock('@/integrations/zero', () => ({
   mutators: { projects: { resolveOrphan } },
 }))
-vi.mock('@rocicorp/zero/react', () => ({ useZero: () => ({ mutate }) }))
+vi.mock('@/integrations/sync/react', () => ({ useZero: () => ({ mutate }) }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
 vi.mock('@rift/ui/dialog', () => ({
   FormDialog: (props: {

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useZero } from '@rocicorp/zero/react'
+import { useZero } from '@/integrations/sync/react'
 import { CHAT_SIDEBAR_PAGE_SIZE } from '@/components/chat/chat-sidebar'
 import { queries } from '@/integrations/zero'
 import { CACHE_CHAT_NAV } from '@/integrations/zero/query-cache-policy'

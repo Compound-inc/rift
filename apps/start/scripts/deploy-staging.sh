@@ -17,7 +17,6 @@ set +a
 export WRANGLER_CONFIG=./wrangler.staging.jsonc
 export VITE_APP_INSTANCE_MODE=cloud
 export VITE_BETTER_AUTH_URL=https://rift-staging.tucompound.com
-export VITE_ZERO_CACHE_URL=https://rift-staging-zero.tucompound.com
 # No vector store on staging yet (Vectorize is phase 2).
 export VITE_ENABLE_EMBEDDING=false
 

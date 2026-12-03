@@ -1,4 +1,4 @@
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import type { UIMessage } from 'ai'
 import { queries } from '@/integrations/zero'
 import {

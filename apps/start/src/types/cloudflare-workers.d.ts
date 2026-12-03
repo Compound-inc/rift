@@ -21,6 +21,9 @@ declare module 'cloudflare:workers' {
     readonly storage: DurableObjectStorage
     waitUntil: (promise: Promise<unknown>) => void
     blockConcurrencyWhile: <T>(callback: () => Promise<T>) => Promise<T>
+    /** Hibernation API: the runtime owns the socket while the object sleeps. */
+    acceptWebSocket: (ws: WebSocket, tags?: string[]) => void
+    getWebSockets: (tag?: string) => WebSocket[]
   }
 
   export abstract class DurableObject<TEnv = unknown> {
@@ -29,5 +32,13 @@ declare module 'cloudflare:workers' {
     constructor(ctx: DurableObjectState, env: TEnv)
     fetch?(request: Request): Promise<Response>
     alarm?(): Promise<void>
+    webSocketMessage?(ws: WebSocket, message: string | ArrayBuffer): Promise<void>
+    webSocketClose?(
+      ws: WebSocket,
+      code: number,
+      reason: string,
+      wasClean: boolean,
+    ): Promise<void>
+    webSocketError?(ws: WebSocket, error: unknown): Promise<void>
   }
 }

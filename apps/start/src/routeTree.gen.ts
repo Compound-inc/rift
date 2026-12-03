@@ -29,6 +29,8 @@ import { Route as AuthAcceptInvitationIdRouteRouteImport } from './routes/auth/a
 import { Route as ApiZeroTokenRouteRouteImport } from './routes/api/zero/token/route'
 import { Route as ApiZeroQueryRouteRouteImport } from './routes/api/zero/query/route'
 import { Route as ApiZeroMutateRouteRouteImport } from './routes/api/zero/mutate/route'
+import { Route as ApiSyncQueryRouteRouteImport } from './routes/api/sync/query/route'
+import { Route as ApiSyncMutateRouteRouteImport } from './routes/api/sync/mutate/route'
 import { Route as ApiOrgModelPolicyRouteRouteImport } from './routes/api/org/model-policy/route'
 import { Route as ApiFilesUploadRouteRouteImport } from './routes/api/files/upload/route'
 import { Route as ApiFilesObjectRouteRouteImport } from './routes/api/files/object/route'
@@ -165,6 +167,16 @@ const ApiZeroQueryRouteRoute = ApiZeroQueryRouteRouteImport.update({
 const ApiZeroMutateRouteRoute = ApiZeroMutateRouteRouteImport.update({
   id: '/api/zero/mutate',
   path: '/api/zero/mutate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSyncQueryRouteRoute = ApiSyncQueryRouteRouteImport.update({
+  id: '/api/sync/query',
+  path: '/api/sync/query',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSyncMutateRouteRoute = ApiSyncMutateRouteRouteImport.update({
+  id: '/api/sync/mutate',
+  path: '/api/sync/mutate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiOrgModelPolicyRouteRoute = ApiOrgModelPolicyRouteRouteImport.update({
@@ -402,6 +414,8 @@ export interface FileRoutesByFullPath {
   '/api/files/object': typeof ApiFilesObjectRouteRoute
   '/api/files/upload': typeof ApiFilesUploadRouteRoute
   '/api/org/model-policy': typeof ApiOrgModelPolicyRouteRoute
+  '/api/sync/mutate': typeof ApiSyncMutateRouteRoute
+  '/api/sync/query': typeof ApiSyncQueryRouteRoute
   '/api/zero/mutate': typeof ApiZeroMutateRouteRoute
   '/api/zero/query': typeof ApiZeroQueryRouteRoute
   '/api/zero/token': typeof ApiZeroTokenRouteRoute
@@ -457,6 +471,8 @@ export interface FileRoutesByTo {
   '/api/files/object': typeof ApiFilesObjectRouteRoute
   '/api/files/upload': typeof ApiFilesUploadRouteRoute
   '/api/org/model-policy': typeof ApiOrgModelPolicyRouteRoute
+  '/api/sync/mutate': typeof ApiSyncMutateRouteRoute
+  '/api/sync/query': typeof ApiSyncQueryRouteRoute
   '/api/zero/mutate': typeof ApiZeroMutateRouteRoute
   '/api/zero/query': typeof ApiZeroQueryRouteRoute
   '/api/zero/token': typeof ApiZeroTokenRouteRoute
@@ -514,6 +530,8 @@ export interface FileRoutesById {
   '/api/files/object': typeof ApiFilesObjectRouteRoute
   '/api/files/upload': typeof ApiFilesUploadRouteRoute
   '/api/org/model-policy': typeof ApiOrgModelPolicyRouteRoute
+  '/api/sync/mutate': typeof ApiSyncMutateRouteRoute
+  '/api/sync/query': typeof ApiSyncQueryRouteRoute
   '/api/zero/mutate': typeof ApiZeroMutateRouteRoute
   '/api/zero/query': typeof ApiZeroQueryRouteRoute
   '/api/zero/token': typeof ApiZeroTokenRouteRoute
@@ -574,6 +592,8 @@ export interface FileRouteTypes {
     | '/api/files/object'
     | '/api/files/upload'
     | '/api/org/model-policy'
+    | '/api/sync/mutate'
+    | '/api/sync/query'
     | '/api/zero/mutate'
     | '/api/zero/query'
     | '/api/zero/token'
@@ -629,6 +649,8 @@ export interface FileRouteTypes {
     | '/api/files/object'
     | '/api/files/upload'
     | '/api/org/model-policy'
+    | '/api/sync/mutate'
+    | '/api/sync/query'
     | '/api/zero/mutate'
     | '/api/zero/query'
     | '/api/zero/token'
@@ -685,6 +707,8 @@ export interface FileRouteTypes {
     | '/api/files/object'
     | '/api/files/upload'
     | '/api/org/model-policy'
+    | '/api/sync/mutate'
+    | '/api/sync/query'
     | '/api/zero/mutate'
     | '/api/zero/query'
     | '/api/zero/token'
@@ -740,6 +764,8 @@ export interface RootRouteChildren {
   ApiFilesObjectRouteRoute: typeof ApiFilesObjectRouteRoute
   ApiFilesUploadRouteRoute: typeof ApiFilesUploadRouteRoute
   ApiOrgModelPolicyRouteRoute: typeof ApiOrgModelPolicyRouteRoute
+  ApiSyncMutateRouteRoute: typeof ApiSyncMutateRouteRoute
+  ApiSyncQueryRouteRoute: typeof ApiSyncQueryRouteRoute
   ApiZeroMutateRouteRoute: typeof ApiZeroMutateRouteRoute
   ApiZeroQueryRouteRoute: typeof ApiZeroQueryRouteRoute
   ApiZeroTokenRouteRoute: typeof ApiZeroTokenRouteRoute
@@ -886,6 +912,20 @@ declare module '@tanstack/react-router' {
       path: '/api/zero/mutate'
       fullPath: '/api/zero/mutate'
       preLoaderRoute: typeof ApiZeroMutateRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sync/query': {
+      id: '/api/sync/query'
+      path: '/api/sync/query'
+      fullPath: '/api/sync/query'
+      preLoaderRoute: typeof ApiSyncQueryRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sync/mutate': {
+      id: '/api/sync/mutate'
+      path: '/api/sync/mutate'
+      fullPath: '/api/sync/mutate'
+      preLoaderRoute: typeof ApiSyncMutateRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/org/model-policy': {
@@ -1363,6 +1403,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFilesObjectRouteRoute: ApiFilesObjectRouteRoute,
   ApiFilesUploadRouteRoute: ApiFilesUploadRouteRoute,
   ApiOrgModelPolicyRouteRoute: ApiOrgModelPolicyRouteRoute,
+  ApiSyncMutateRouteRoute: ApiSyncMutateRouteRoute,
+  ApiSyncQueryRouteRoute: ApiSyncQueryRouteRoute,
   ApiZeroMutateRouteRoute: ApiZeroMutateRouteRoute,
   ApiZeroQueryRouteRoute: ApiZeroQueryRouteRoute,
   ApiZeroTokenRouteRoute: ApiZeroTokenRouteRoute,

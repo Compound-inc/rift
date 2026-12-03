@@ -1,24 +1,18 @@
-import { ZeroProvider as ZeroProviderBase } from '@rocicorp/zero/react'
 import { useEffect, useMemo, useRef } from 'react'
 import { useLocation } from '@tanstack/react-router'
-import { toast } from 'sonner'
-import { m } from '@/paraglide/messages'
-import { schema } from './schema'
-import { mutators } from './mutators'
 import type { ZeroContext } from './schema'
 import { useAppAuth } from '@/lib/frontend/auth/use-auth'
 import { resolveZeroAuthSnapshot } from './zero-auth'
 import type { ZeroAuthSnapshot } from './zero-auth'
 import { isSelfHosted } from '@/utils/app-feature-flags'
-import { useZeroSelfHostedAccessToken } from './self-hosted-token'
-
-const cacheURL = import.meta.env.VITE_ZERO_CACHE_URL
+import { SyncClient } from '@/integrations/sync/sync-client'
+import { SyncClientProvider } from '@/integrations/sync/react'
 
 /**
- * Zero identity derives from Better Auth sessions.
+ * Sync identity derives from Better Auth sessions.
  * Anonymous users are provisioned with Better Auth anonymous sessions.
  */
-function useZeroAuth(): {
+function useSyncAuth(): {
   ready: boolean
   userID?: string
   context?: ZeroContext
@@ -63,12 +57,13 @@ function useZeroAuth(): {
   }, [activeOrganizationId, isAnonymous, loading, user?.id])
 }
 
-function AuthenticatedZeroProvider({
-  children,
-}: {
-  children: React.ReactNode
-}) {
-  const { ready, userID, context } = useZeroAuth()
+/**
+ * Provides the Rift sync client (see integrations/sync). One client per
+ * user + active organization: switching either starts from a clean cache,
+ * exactly like the Zero provider it replaced.
+ */
+function AuthenticatedSyncProvider({ children }: { children: React.ReactNode }) {
+  const { ready, userID, context } = useSyncAuth()
   const location = useLocation()
 
   const isPublicSelfHostedRoute =
@@ -78,68 +73,27 @@ function AuthenticatedZeroProvider({
       location.pathname === '/pricing' ||
       location.pathname.startsWith('/auth'))
 
-  const zeroToken = useZeroSelfHostedAccessToken({
-    enabled:
-      Boolean(cacheURL) &&
-      isSelfHosted &&
-      !isPublicSelfHostedRoute &&
-      ready &&
-      Boolean(userID) &&
-      Boolean(context),
-    userID,
-    organizationId: context?.organizationId,
-  })
-
-  if (!cacheURL) {
-    return <>{children}</>
-  }
-
-  if (isPublicSelfHostedRoute && (!ready || !userID || !context)) {
-    return <>{children}</>
-  }
-
-  if (!ready || !userID || !context) {
-    return null
-  }
-
-  if (isSelfHosted && (!zeroToken.ready || !zeroToken.token)) {
-    return null
-  }
-
-  const zeroProviderKey = isSelfHosted
-    ? `${userID}:${context.organizationId ?? 'personal'}:${zeroToken.token ?? 'missing'}`
-    : `${userID}:${context.organizationId ?? 'personal'}:cookie`
-
-  // Keep drafts on screen when a deployment requires a new client bundle.
-  // A stable toast ID avoids repeated prompts during reconnects.
-  return (
-    <ZeroProviderBase
-      key={zeroProviderKey}
-      userID={userID}
-      context={context}
-      cacheURL={cacheURL}
-      {...(isSelfHosted ? { auth: zeroToken.token } : {})}
-      schema={schema}
-      mutators={mutators}
-      onUpdateNeeded={() => {
-        toast(m.app_update_available(), {
-          id: 'zero-update-needed',
-          duration: Infinity,
-          action: {
-            label: m.app_refresh_to_update(),
-            onClick: () => window.location.reload(),
-          },
-        })
-      }}
-    >
-      {children}
-    </ZeroProviderBase>
+  const clientKey =
+    ready && userID && context ? `${userID}:${context.organizationId ?? 'personal'}` : null
+  const client = useMemo(
+    () => (clientKey && context ? new SyncClient(context) : null),
+    // The key captures every identity field the client depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clientKey],
   )
+  useEffect(() => () => client?.dispose(), [client])
+
+  if (isPublicSelfHostedRoute && !client) {
+    return <>{children}</>
+  }
+  if (!client) return null
+
+  return <SyncClientProvider client={client}>{children}</SyncClientProvider>
 }
 
-/** Shared routes must render for visitors without provisioning a Zero identity. */
+/** Shared routes must render for visitors without provisioning a sync identity. */
 export default function ZeroProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation()
   if (location.pathname.startsWith('/share/')) return <>{children}</>
-  return <AuthenticatedZeroProvider>{children}</AuthenticatedZeroProvider>
+  return <AuthenticatedSyncProvider>{children}</AuthenticatedSyncProvider>
 }

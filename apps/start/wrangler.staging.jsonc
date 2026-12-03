@@ -32,14 +32,16 @@
   "durable_objects": {
     "bindings": [
       { "name": "CHAT_THREADS", "class_name": "ChatThreadSession" },
-      { "name": "MEMORY_PURGE", "class_name": "MemoryPurgeCoordinator" }
+      { "name": "MEMORY_PURGE", "class_name": "MemoryPurgeCoordinator" },
+      { "name": "SYNC_HUB", "class_name": "SyncHub" }
     ]
   },
   "migrations": [
     {
       "tag": "v1",
       "new_sqlite_classes": ["ChatThreadSession", "MemoryPurgeCoordinator"]
-    }
+    },
+    { "tag": "v2", "new_sqlite_classes": ["SyncHub"] }
   ],
 
   "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "rift-cf-staging-uploads" }],

@@ -30,7 +30,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useChat as useAIChat } from '@ai-sdk/react'
 import type { LanguageModelUsage, UIMessage } from 'ai'
-import { useQuery, useZero } from '@rocicorp/zero/react'
+import { useQuery, useZero } from '@/integrations/sync/react'
 import {
   ResumeAwareChatTransport,
   resumeActiveStream,

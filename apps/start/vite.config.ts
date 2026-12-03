@@ -22,7 +22,6 @@ const config = defineConfig(({ command }) => {
       dedupe: [
         '@rocicorp/zero',
         '@rocicorp/zero/react',
-        '@rocicorp/zero-virtual',
       ],
     },
     server: {
@@ -36,7 +35,6 @@ const config = defineConfig(({ command }) => {
         '@streamdown/mermaid',
         '@rocicorp/zero',
         '@rocicorp/zero/react',
-        '@rocicorp/zero-virtual',
         '@tanstack/start-server-core',
         '@tanstack/start-client-core',
         '@tanstack/react-start',
@@ -50,7 +48,6 @@ const config = defineConfig(({ command }) => {
         '@streamdown/code',
         '@streamdown/math',
         '@streamdown/mermaid',
-        '@rocicorp/zero-virtual',
       ],
     },
     plugins: [

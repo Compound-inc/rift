@@ -11,6 +11,8 @@ export type PlatformBindings = {
   readonly HYPERDRIVE?: { readonly connectionString: string }
   /** One Durable Object per thread; runs chat generation and stream resume. */
   readonly CHAT_THREADS?: DurableObjectNamespaceLike
+  /** Rift sync hub: client WebSockets and scope-change pokes. */
+  readonly SYNC_HUB?: DurableObjectNamespaceLike
   /** Singleton Durable Object that schedules memory purges. */
   readonly MEMORY_PURGE?: DurableObjectNamespaceLike
   /** Uploaded files and attachments. */

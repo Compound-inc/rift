@@ -7,6 +7,8 @@ import {
 } from './lib/backend/platform/request-scope'
 import type { PlatformBindings } from './lib/backend/platform/bindings'
 import { installAiDefaultProviderOverride } from './lib/backend/platform/ai-default-provider'
+import { handleSyncSocket } from './lib/backend/sync/sync-http'
+import { SYNC_SOCKET_PATH } from './lib/shared/sync/protocol'
 import {
   isMemoryPurgeConfigured,
   MEMORY_PURGE_COORDINATOR_NAME,
@@ -21,6 +23,7 @@ import {
  */
 export { ChatThreadSession } from './lib/backend/chat/durable/chat-thread-session'
 export { MemoryPurgeCoordinator } from './lib/backend/chat/durable/memory-purge-coordinator'
+export { SyncHub } from './lib/backend/sync/sync-hub'
 
 type WorkerContext = {
   waitUntil: (promise: Promise<unknown>) => void
@@ -53,6 +56,11 @@ export default {
         label: 'worker.fetch',
       },
       async () => {
+        // WebSocket upgrades bypass the router and middleware so nothing can
+        // rewrite the 101 response.
+        if (new URL(request.url).pathname === SYNC_SOCKET_PATH) {
+          return handleSyncSocket(request)
+        }
         try {
           const response = await wwwRedirectMiddleware(request, () =>
             paraglideMiddleware(request, () => handler.fetch(request)),
