@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { Effect } from 'effect'
 import type { PlatformBindings } from '@/lib/backend/platform/bindings'
+import { installAiDefaultProviderOverride } from '@/lib/backend/platform/ai-default-provider'
 import {
   releaseScopeWhenDone,
   runInRequestScope,
@@ -54,6 +55,7 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
   private readonly instanceId = crypto.randomUUID()
 
   override async fetch(request: Request): Promise<Response> {
+    installAiDefaultProviderOverride(this.env)
     return runInRequestScope(
       {
         bindings: this.env,

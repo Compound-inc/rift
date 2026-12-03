@@ -26,7 +26,8 @@
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix",
     "deploy": "bun run build && wrangler deploy",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "deploy:staging": "bash scripts/deploy-staging.sh"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.82",
@@ -83,6 +84,7 @@
     "supermemory": "^5.0.2",
     "tailwindcss": "^4.1.18",
     "unified": "^11.0.5",
+    "workers-ai-provider": "4.0.1",
     "zod": "4.3.6"
   },
   "devDependencies": {

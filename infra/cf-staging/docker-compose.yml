@@ -1,0 +1,93 @@
+# Interim data plane for the Cloudflare staging deployment (rift-cf-staging).
+#
+# The Worker, Durable Objects, Hyperdrive, R2 and Workers AI run on Cloudflare.
+# Postgres and zero-cache run here until staging moves to PlanetScale (phase 3
+# in docs/adr/0012-cloudflare-platform.md), reached through the
+# `rift-cf-staging` Cloudflare Tunnel:
+#   rift-staging-db.tucompound.com   -> postgres:5432  (TCP, Access service token, used by Hyperdrive)
+#   rift-staging-zero.tucompound.com -> zero-cache:4848 (browser WebSocket)
+#
+# Secrets come from ~/.config/rift-cf-staging/env (never committed):
+#   docker compose --env-file ~/.config/rift-cf-staging/env -f infra/cf-staging/docker-compose.yml up -d
+name: rift-cf-staging
+
+services:
+  postgres:
+    image: postgres:18.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rift
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in ~/.config/rift-cf-staging/env}
+      POSTGRES_DB: rift
+    # Hyperdrive requires TLS to the origin. A self-signed certificate is
+    # generated on first boot; the tunnel already encrypts the network hop.
+    entrypoint:
+      - bash
+      - -c
+      - |
+        set -e
+        if [ ! -f /certs/server.key ]; then
+          openssl req -new -x509 -days 3650 -nodes -subj /CN=rift-staging-db \
+            -keyout /certs/server.key -out /certs/server.crt
+        fi
+        chown postgres:postgres /certs/server.key /certs/server.crt
+        chmod 600 /certs/server.key
+        exec docker-entrypoint.sh postgres \
+          -c wal_level=logical \
+          -c max_connections=200 \
+          -c ssl=on \
+          -c ssl_cert_file=/certs/server.crt \
+          -c ssl_key_file=/certs/server.key
+    ports:
+      # Local access for migrations and debugging only.
+      - 127.0.0.1:55440:5432
+    volumes:
+      - pg-data:/var/lib/postgresql
+      - pg-certs:/certs
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U rift -d rift]
+      interval: 5s
+      retries: 20
+
+  zero-cache:
+    image: rocicorp/zero:1.3.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ZERO_UPSTREAM_DB: postgres://rift:${POSTGRES_PASSWORD}@postgres:5432/rift
+      ZERO_REPLICA_FILE: /data/zero.db
+      ZERO_APP_PUBLICATIONS: zero_data
+      ZERO_QUERY_URL: https://rift-staging.tucompound.com/api/zero/query
+      ZERO_MUTATE_URL: https://rift-staging.tucompound.com/api/zero/mutate
+      ZERO_QUERY_FORWARD_COOKIES: 'true'
+      ZERO_MUTATE_FORWARD_COOKIES: 'true'
+      ZERO_ADMIN_PASSWORD: ${ZERO_ADMIN_PASSWORD:?set in ~/.config/rift-cf-staging/env}
+      # Off by default; matters on slow links (see bench/nav-latency).
+      ZERO_WEBSOCKET_COMPRESSION: 'true'
+      ZERO_LOG_LEVEL: info
+    volumes:
+      - zero-data:/data
+
+  # Production zero-cache drains itself without /keepalive probes from a load
+  # balancer; this plays that role.
+  zero-keepalive:
+    image: curlimages/curl:8.11.1
+    restart: unless-stopped
+    depends_on: [zero-cache]
+    entrypoint:
+      - sh
+      - -c
+      - 'while true; do curl -fsS -o /dev/null http://zero-cache:4848/keepalive || true; sleep 5; done'
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    restart: unless-stopped
+    depends_on: [postgres, zero-cache]
+    command: tunnel --no-autoupdate run --token ${TUNNEL_TOKEN:?set in ~/.config/rift-cf-staging/env}
+
+volumes:
+  pg-data: {}
+  pg-certs: {}
+  zero-data: {}

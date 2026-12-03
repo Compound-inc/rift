@@ -95,3 +95,23 @@ CLI scripts) keeps a process-wide pool.
 - A thread's stream replay lives in the memory of its Durable Object. A restart
   mid-turn loses the partial answer; the thread is marked failed and can be
   retried.
+
+## Staging results (2026-12-03)
+
+`rift-cf-staging` (see `infra/cf-staging/README.md`) runs this branch on
+Cloudflare with Postgres behind Hyperdrive and a real Workers AI model.
+Verified there: streaming turns with reasoning, client disconnect + resume
+replaying the whole answer, stop from a second request, cross-user 403,
+concurrent threads, AI titles, R2 uploads with signed reads, PDF conversion
+through the AI binding, attachments reaching the model, and thread switching
+in the UI in 7-40 ms. Deploying a new version mid-generation did not interrupt
+it: the in-flight request finished on the old version.
+
+Findings fixed along the way:
+- Bodies read from R2 have no MIME type, which `AI.toMarkdown` rejects; the
+  type now comes from R2 metadata or the file extension.
+- Better Auth did not see client IPs on Workers; it now reads
+  `cf-connecting-ip`.
+- Workers AI Llama models stream each token in two formats and
+  `workers-ai-provider` emits both, doubling text. Staging uses
+  `@cf/openai/gpt-oss-120b`, with extra output headroom for reasoning.

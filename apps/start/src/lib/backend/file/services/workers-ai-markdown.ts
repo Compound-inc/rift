@@ -37,19 +37,71 @@ export async function convertWithWorkersAi(input: {
   return { ok: true, markdown: result.data, tokens: result.tokens ?? 0 }
 }
 
+/**
+ * `AI.toMarkdown` picks its converter from the blob's MIME type and rejects an
+ * empty one. Bodies read from R2 (and some HTTP responses) carry no type, so
+ * fall back to the stored content type, then the file extension.
+ */
+const MIME_BY_EXTENSION: Record<string, string> = {
+  pdf: 'application/pdf',
+  md: 'text/markdown',
+  markdown: 'text/markdown',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  html: 'text/html',
+  htm: 'text/html',
+  xml: 'application/xml',
+  json: 'application/json',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  odt: 'application/vnd.oasis.opendocument.text',
+  ods: 'application/vnd.oasis.opendocument.spreadsheet',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+}
+
+export function inferMimeType(fileName: string): string | undefined {
+  const extension = fileName.trim().toLowerCase().split('.').pop()
+  return extension ? MIME_BY_EXTENSION[extension] : undefined
+}
+
 async function loadSourceBlob(input: {
   readonly uploads: R2BucketLike | undefined
   readonly fileUrl: string
+  readonly fileName: string
   readonly signal: AbortSignal
 }): Promise<Blob | null> {
   const key = input.uploads ? resolveOwnStorageKey(input.fileUrl) : null
   if (key && input.uploads) {
     const object = await input.uploads.get(key)
-    if (object) return new Response(object.body).blob()
+    if (object) {
+      const bytes = await new Response(object.body).arrayBuffer()
+      return withType(bytes, object.httpMetadata?.contentType, input.fileName)
+    }
   }
 
   const response = await fetch(input.fileUrl, { signal: input.signal })
-  return response.ok ? response.blob() : null
+  if (!response.ok) return null
+  return withType(
+    await response.arrayBuffer(),
+    response.headers.get('content-type'),
+    input.fileName,
+  )
+}
+
+function withType(
+  bytes: ArrayBuffer,
+  declared: string | null | undefined,
+  fileName: string,
+): Blob {
+  const type =
+    declared && declared !== 'application/octet-stream'
+      ? declared.split(';')[0].trim()
+      : (inferMimeType(fileName) ?? declared ?? 'application/octet-stream')
+  return new Blob([bytes], { type })
 }
 
 /**

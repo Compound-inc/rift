@@ -1,0 +1,60 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Cloudflare staging for the platform migration. Fully separate from
+  // production: own Worker, Durable Objects, Hyperdrive config, R2 bucket and
+  // database. Deploy with `bun run deploy:staging` (see scripts/deploy-staging.sh).
+  //
+  // Data plane: Postgres and zero-cache currently run behind the
+  // `rift-cf-staging` Cloudflare Tunnel (infra/cf-staging/docker-compose.yml)
+  // until staging moves to PlanetScale; then only the Hyperdrive config changes.
+  "name": "rift-cf-staging",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-11-13",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  // Custom domain rift-staging.tucompound.com is attached to this Worker in
+  // the dashboard/API (the deploy token has no zone permissions).
+
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // rift-cf-staging-db: tunnel origin, caching disabled.
+      "id": "ba66574b970e4633911c01a9ccde5fde",
+      "localConnectionString": "postgresql://rift:rift@127.0.0.1:5432/rift"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "CHAT_THREADS", "class_name": "ChatThreadSession" },
+      { "name": "MEMORY_PURGE", "class_name": "MemoryPurgeCoordinator" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChatThreadSession", "MemoryPurgeCoordinator"]
+    }
+  ],
+
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "rift-cf-staging-uploads" }],
+  "ai": { "binding": "AI" },
+  "assets": { "binding": "ASSETS" },
+  "triggers": { "crons": ["* * * * *"] },
+
+  "vars": {
+    "BETTER_AUTH_URL": "https://rift-staging.tucompound.com",
+    "VITE_BETTER_AUTH_URL": "https://rift-staging.tucompound.com",
+    // Shared with zero-cache at rift-staging-zero.tucompound.com, which
+    // forwards the browser's auth cookies to /api/zero/*.
+    "BETTER_AUTH_COOKIE_DOMAIN": "tucompound.com",
+    "UPLOAD_STORAGE_PROVIDER": "cloudflare_r2",
+    "ZERO_QUERY_FORWARD_COOKIES": "true",
+    "ZERO_MUTATE_FORWARD_COOKIES": "true",
+    // No third-party AI keys on staging: route model calls to Workers AI.
+    "AI_DEFAULT_PROVIDER_OVERRIDE": "workers-ai:@cf/openai/gpt-oss-120b"
+  }
+  // Secrets: BETTER_AUTH_SECRET, BYOK_ENCRYPTION_KEY_B64 (wrangler secret put -c wrangler.staging.jsonc).
+}

@@ -6,6 +6,7 @@ import {
   runInRequestScope,
 } from './lib/backend/platform/request-scope'
 import type { PlatformBindings } from './lib/backend/platform/bindings'
+import { installAiDefaultProviderOverride } from './lib/backend/platform/ai-default-provider'
 import {
   isMemoryPurgeConfigured,
   MEMORY_PURGE_COORDINATOR_NAME,
@@ -44,6 +45,7 @@ export default {
     env: PlatformBindings,
     ctx: WorkerContext,
   ): Promise<Response> {
+    installAiDefaultProviderOverride(env)
     return runInRequestScope(
       {
         bindings: env,
