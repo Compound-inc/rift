@@ -82,6 +82,18 @@ function stopIntentKey(
   return `${userId}:${threadId}:${targetRequestId}`
 }
 
+/**
+ * Intents are only evicted when read; one for a generation that already
+ * ended is never read again. Sweeping on each write keeps retention to the
+ * cancellation window.
+ */
+function sweepExpiredStopIntents() {
+  const now = Date.now()
+  for (const [key, intent] of stopIntents) {
+    if (now >= intent.expiresAt) stopIntents.delete(key)
+  }
+}
+
 function readStopIntent(key: string): string | undefined {
   const intent = stopIntents.get(key)
   if (!intent) return undefined
@@ -315,6 +327,7 @@ const implementation: StreamResumeServiceShape = {
         // A targeted stop is kept even without an active stream so it can
         // cancel a POST that has not registered yet.
         if (input.targetRequestId || captured) {
+          sweepExpiredStopIntents()
           stopIntents.set(
             stopIntentKey(input.userId, input.threadId, input.targetRequestId),
             {

@@ -7,7 +7,7 @@ import { ChatRuntime } from '../runtime/chat-runtime'
 import { ThreadService } from '../services/thread.service'
 import { findActiveGenerationForThread } from '../services/stream-resume.service'
 import { handleChatRequest } from '../http/chat-route-handlers'
-import { THREAD_ID_HEADER } from '../http/forward-to-thread-session'
+import { readForwardedThreadId } from '../http/forward-to-thread-session'
 
 /**
  * One Durable Object per chat thread (`idFromName(threadId)`).
@@ -76,7 +76,8 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
   }
 
   private async armRecovery(request: Request) {
-    const threadId = readThreadIdFromTurn(request)
+    // The handler consumes the POST body; the forwarding Worker stamped the id.
+    const threadId = readForwardedThreadId(request)
     if (!threadId) return
     await this.ctx.storage.put<GenerationMarker>(MARKER_KEY, { threadId, startedAt: Date.now() })
     await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
@@ -116,10 +117,4 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     // Keep the marker and try again; the thread would otherwise stay stuck.
     else await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
   }
-}
-
-/** The handler consumed the POST body; the forwarding Worker stamped the id. */
-function readThreadIdFromTurn(request: Request): string | null {
-  const header = request.headers.get(THREAD_ID_HEADER)?.trim()
-  return header ? header : null
 }

@@ -122,48 +122,74 @@ export function overlay(shape: QueryShape, data: unknown, ops: readonly Op[]): u
   return shape.singular ? rows[0] : rows
 }
 
-/**
- * Orders snapshots so that, for any row two of them both contain, the newer
- * copy comes later (and wins in `runLocalQuery`). Versions of the scopes both
- * hold decide; responses can arrive out of order across queries, so arrival
- * time only breaks ties.
- */
-export function olderSnapshotFirst(
-  a: { readonly grants: ReadonlyMap<string, SyncScopeGrant>; readonly fetchedAt: number },
-  b: { readonly grants: ReadonlyMap<string, SyncScopeGrant>; readonly fetchedAt: number },
-): number {
-  for (const [scope, grant] of a.grants) {
-    const other = b.grants.get(scope)
-    if (other && other.version !== grant.version) return grant.version - other.version
+type Grants = ReadonlyMap<string, SyncScopeGrant>
+
+/** Thrown when cached copies of a row disagree and none is provably newest. */
+export class AmbiguousLocalRead extends Error {}
+
+/** `a` is provably at least as new as `b`: they share a scope and `a` is not behind on any. */
+function atLeastAsNew(a: Grants, b: Grants): boolean {
+  let shared = false
+  for (const [scope, grant] of a) {
+    const other = b.get(scope)
+    if (!other) continue
+    shared = true
+    if (grant.version < other.version) return false
   }
-  return a.fetchedAt - b.fetchedAt
+  return shared
+}
+
+function sameColumns(table: string, a: Row, b: Row): boolean {
+  const def = (schema.tables as Record<string, { columns: Record<string, unknown> }>)[table]
+  return Object.keys(def.columns).every((column) => Object.is(a[column], b[column]))
 }
 
 /**
  * Answers a mutator read (`tx.run`) from every cached snapshot plus pending
- * ops, the closest client-side equivalent of Zero's local replica. Snapshots
- * come oldest first; a later copy of a row replaces an earlier one.
+ * ops, the closest client-side equivalent of Zero's local replica.
+ *
+ * A row can be cached by several queries, fetched at different times. Each
+ * row uses the copy that is at least as new as every other copy on the
+ * scopes they share (scope versions are the only sound clock: responses for
+ * different queries arrive in any order). When copies disagree and none is
+ * provably newest, the read throws `AmbiguousLocalRead`; the mutation then
+ * skips its optimistic run and the server decides.
  */
 export function runLocalQuery(
   query: { readonly ast: AST; readonly format: { readonly singular: boolean } },
-  snapshots: Iterable<{ readonly shape: QueryShape; readonly data: unknown }>,
+  snapshots: Iterable<{ readonly shape: QueryShape; readonly data: unknown; readonly grants: Grants }>,
   ops: readonly Op[],
 ): unknown {
   const table = query.ast.table
-  const rows = new Map<string, Row>()
-  const collect = (row: Row, rowTable: string, tree: RelatedTree) => {
-    if (rowTable === table) rows.set(pkOf(table, row), row)
+  const copies = new Map<string, Array<{ row: Row; grants: Grants }>>()
+  const collect = (row: Row, rowTable: string, tree: RelatedTree, grants: Grants) => {
+    if (rowTable === table) {
+      const key = pkOf(table, row)
+      copies.set(key, [...(copies.get(key) ?? []), { row, grants }])
+    }
     for (const [alias, node] of Object.entries(tree)) {
       const nested = row[alias]
       const list = Array.isArray(nested) ? nested : nested ? [nested] : []
-      for (const child of list as Row[]) collect(child, node.table, node.children)
+      for (const child of list as Row[]) collect(child, node.table, node.children, grants)
     }
   }
-  for (const { shape, data } of snapshots) {
+  for (const { shape, data, grants } of snapshots) {
     const list = shape.singular ? (data ? [data] : []) : ((data as Row[] | undefined) ?? [])
-    for (const row of list as Row[]) collect(row, shape.ast.table, shape.related)
+    for (const row of list as Row[]) collect(row, shape.ast.table, shape.related, grants)
   }
-  const result = applyQuery(query.ast, mergeOps(table, [...rows.values()], ops))
+  const rows = [...copies.values()].map((candidates) => {
+    const winner = candidates.find((candidate) =>
+      candidates.every(
+        (other) =>
+          other === candidate ||
+          sameColumns(table, candidate.row, other.row) ||
+          atLeastAsNew(candidate.grants, other.grants),
+      ),
+    )
+    if (!winner) throw new AmbiguousLocalRead(`Cached copies of a ${table} row disagree`)
+    return winner.row
+  })
+  const result = applyQuery(query.ast, mergeOps(table, rows, ops))
   return query.format.singular ? result[0] : result
 }
 

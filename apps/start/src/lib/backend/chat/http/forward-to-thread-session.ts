@@ -32,13 +32,26 @@ export async function forwardToChatThreadSession(
     locationHint ? { locationHint } : undefined,
   )
   // The Worker sets this header (overwriting any client value) so the session
-  // knows its thread after the POST body has been consumed.
+  // knows its thread after the POST body has been consumed. URI-encoded: the
+  // Headers API strips surrounding whitespace, and the session must see the
+  // exact id this object was chosen by.
   const forwarded = new Request(request)
-  forwarded.headers.set(THREAD_ID_HEADER, threadId)
+  forwarded.headers.set(THREAD_ID_HEADER, encodeURIComponent(threadId))
   return stub.fetch(forwarded)
 }
 
 export const THREAD_ID_HEADER = 'x-rift-thread-id'
+
+/** The exact thread id the forwarding Worker routed this request by. */
+export function readForwardedThreadId(request: Request): string | null {
+  const encoded = request.headers.get(THREAD_ID_HEADER)
+  if (!encoded) return null
+  try {
+    return decodeURIComponent(encoded)
+  } catch {
+    return null
+  }
+}
 
 /**
  * Routes by exactly the id the handler will act on: the query param for

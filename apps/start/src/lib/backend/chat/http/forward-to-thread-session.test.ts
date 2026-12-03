@@ -3,6 +3,7 @@ import { runInRequestScope } from '@/lib/backend/platform/request-scope'
 import type { PlatformBindings } from '@/lib/backend/platform/bindings'
 import {
   forwardToChatThreadSession,
+  readForwardedThreadId,
   THREAD_ID_HEADER,
 } from './forward-to-thread-session'
 
@@ -70,6 +71,23 @@ describe('forwardToChatThreadSession', () => {
     const forwarded = d.fetch.mock.calls[0][0]
     expect(forwarded.headers.get(THREAD_ID_HEADER)).toBe('thread-b')
     expect(await forwarded.text()).toBe(body)
+  })
+
+  it('hands the session the exact id it was routed by, whitespace included', async () => {
+    // Headers strip surrounding whitespace; a lossy id would let one object's
+    // recovery act on a different thread than the one it hosts.
+    const d = namespaceDouble()
+    await inScope({ CHAT_THREADS: d.namespace }, () =>
+      forwardToChatThreadSession(
+        new Request('https://rift.test/api/chat', {
+          method: 'POST',
+          body: JSON.stringify({ threadId: ' thread-c ' }),
+        }),
+        async () => new Response('local'),
+      ),
+    )
+    expect(d.idFromName).toHaveBeenCalledWith(' thread-c ')
+    expect(readForwardedThreadId(d.fetch.mock.calls[0][0])).toBe(' thread-c ')
   })
 
   it('lets the local handler reject requests without a thread id', async () => {

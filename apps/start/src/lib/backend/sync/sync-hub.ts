@@ -93,14 +93,23 @@ export class SyncHub extends DurableObject<PlatformBindings> implements SyncHubR
         )
         return
       case 'subscribe': {
-        const count = Number(
-          this.ctx.storage.sql
-            .exec('SELECT COUNT(*) AS n FROM subs_v2 WHERE socket_id = ?', tag.socketId)
-            .one().n,
+        const held = new Set(
+          (
+            this.ctx.storage.sql
+              .exec('SELECT scope FROM subs_v2 WHERE socket_id = ?', tag.socketId)
+              .toArray() as Array<{ scope: string }>
+          ).map((row) => row.scope),
         )
+        // Renewals of held scopes always apply; only new scopes count
+        // against the cap (a full socket must still be able to renew).
+        let room = MAX_SCOPES_PER_SOCKET - held.size
         const accepted: string[] = []
-        for (const grant of message.grants.slice(0, Math.max(0, MAX_SCOPES_PER_SOCKET - count))) {
-          if (!verifyScopeGrant(tag.userId, grant)) continue
+        for (const grant of message.grants) {
+          if (accepted.includes(grant.scope) || !verifyScopeGrant(tag.userId, grant)) continue
+          if (!held.has(grant.scope)) {
+            if (room <= 0) continue
+            room -= 1
+          }
           this.ctx.storage.sql.exec(
             `INSERT INTO subs_v2 (socket_id, scope, version, exp) VALUES (?, ?, ?, ?)
              ON CONFLICT (socket_id, scope) DO UPDATE

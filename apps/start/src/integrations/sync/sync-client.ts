@@ -11,7 +11,6 @@ import type {
   SyncScopeGrant,
 } from '@/lib/shared/sync/protocol'
 import {
-  olderSnapshotFirst,
   overlay,
   recordingTransaction,
   relatedTree,
@@ -82,8 +81,6 @@ type Entry = {
   grants: Map<string, SyncScopeGrant>
   /** Connection epoch the snapshot was fetched in. */
   epoch: number
-  /** When the snapshot arrived; breaks ties in `olderSnapshotFirst`. */
-  fetchedAt: number
   refCount: number
   lastUsed: number
   /**
@@ -224,7 +221,6 @@ export class SyncClient {
       data: undefined,
       grants: new Map(),
       epoch: 0,
-      fetchedAt: 0,
       refCount: 0,
       lastUsed: Date.now(),
       inFlight: false,
@@ -402,7 +398,6 @@ export class SyncClient {
       }
       entry.source = 'server'
       entry.epoch = epoch
-      entry.fetchedAt = Date.now()
       entry.data = result.result.data ?? (entry.shape.singular ? undefined : [])
       entry.grants = new Map(result.result.scopes.map((grant) => [grant.scope, grant]))
       applied.push(entry)
@@ -473,7 +468,6 @@ export class SyncClient {
       }
       if (entry.source !== 'none') continue
       entry.source = 'disk'
-      entry.fetchedAt = snapshot.savedAt
       entry.data = snapshot.data
       entry.grants = new Map(snapshot.grants.map((grant) => [grant.scope, grant]))
       this.render(entry)
@@ -611,14 +605,13 @@ export class SyncClient {
 
   /**
    * A mutator read: what the views show (each snapshot with exactly the ops it
-   * does not contain yet, freshest snapshot winning per row), plus writes not
-   * confirmed yet and this run's own draft.
+   * does not contain yet; see `runLocalQuery` for which copy of a row wins),
+   * plus writes not confirmed yet and this run's own draft.
    */
   private readLocally(query: CompiledQuery, draft: readonly Op[]): unknown {
     const snapshots = [...this.entries.values()]
       .filter((entry) => entry.source !== 'none')
-      .sort(olderSnapshotFirst)
-      .map((entry) => ({ shape: entry.shape, data: entry.view[0] }))
+      .map((entry) => ({ shape: entry.shape, data: entry.view[0], grants: entry.grants }))
     const unconfirmed = this.pending
       .filter((pending) => !pending.committed)
       .flatMap((pending) => pending.ops)
