@@ -465,7 +465,7 @@ export const chatMutatorDefinitions = {
     /**
      * Permanently delete thread, messages, documents and document versions.
      * Attachments are marked deleted in the same transaction; their vectors
-     * are removed after commit by the `/api/zero/mutate` route (server only,
+     * are removed after commit by the `/api/sync/mutate` route (server only,
      * see `purgeDeletedThreadDocuments`).
      */
     delete: defineMutator(deleteThreadArgs, async ({ tx, args, ctx }) => {

@@ -78,7 +78,6 @@ function AuthenticatedSyncProvider({ children }: { children: React.ReactNode }) 
   const client = useMemo(
     () => (clientKey && context ? new SyncClient(context) : null),
     // The key captures every identity field the client depends on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [clientKey],
   )
   useEffect(() => () => client?.dispose(), [client])

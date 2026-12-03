@@ -70,7 +70,7 @@ CLI scripts) keeps a process-wide pool.
    re-embedding. Delete by id, since Vectorize has no delete-by-filter.
 3. **PlanetScale Postgres behind Hyperdrive.** It supports logical replication,
    so zero-cache keeps working during the move.
-4. **Replace Zero.** Scope-partitioned sync (per-scope version bumped in the
+4. **Replace Zero.** Done on the branch; see `0013-rift-sync.md`. Originally planned as: scope-partitioned sync (per-scope version bumped in the
    write transaction), Durable Objects fan out pokes over hibernatable
    WebSockets, TanStack DB collections with router intent preloading on the
    client. Migrate one collection at a time in shadow mode, then retire

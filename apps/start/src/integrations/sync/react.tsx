@@ -86,7 +86,6 @@ export function useQuery(query: unknown, options?: UseQueryOptions | boolean): u
     if (!request) return undefined
     return client.retain(request)
     // `key` captures the request's identity (name + args).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, key])
 
   return useSyncExternalStore(

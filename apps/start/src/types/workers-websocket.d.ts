@@ -5,7 +5,6 @@
  * `declare module` remains ambient.
  */
 declare global {
-  // eslint-disable-next-line no-var
   var WebSocketPair: { new (): { 0: WebSocket; 1: WebSocket } }
   interface WebSocket {
     serializeAttachment: (value: unknown) => void

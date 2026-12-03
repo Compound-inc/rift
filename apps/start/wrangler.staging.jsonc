@@ -5,8 +5,7 @@
   // database. Deploy with `bun run deploy:staging` (see scripts/deploy-staging.sh).
   //
   // Data plane: PlanetScale Postgres (us-east-1, created through Cloudflare)
-  // behind Hyperdrive, and zero-cache in a Cloudflare Container
-  // (infra/cf-staging/zero-cache-worker).
+  // behind Hyperdrive. Sync runs in this Worker (SyncHub Durable Object).
   "name": "rift-cf-staging",
   "main": "src/server.ts",
   "compatibility_date": "2026-11-13",
@@ -52,14 +51,9 @@
   "vars": {
     "BETTER_AUTH_URL": "https://rift-staging.tucompound.com",
     "VITE_BETTER_AUTH_URL": "https://rift-staging.tucompound.com",
-    // Shared with zero-cache at rift-staging-zero.tucompound.com, which
-    // forwards the browser's auth cookies to /api/zero/*.
-    "BETTER_AUTH_COOKIE_DOMAIN": "tucompound.com",
     "UPLOAD_STORAGE_PROVIDER": "cloudflare_r2",
     // Pin chat Durable Objects near the database.
     "DURABLE_OBJECT_LOCATION_HINT": "enam",
-    "ZERO_QUERY_FORWARD_COOKIES": "true",
-    "ZERO_MUTATE_FORWARD_COOKIES": "true",
     // No third-party AI keys on staging: route model calls to Workers AI.
     "AI_DEFAULT_PROVIDER_OVERRIDE": "workers-ai:@cf/openai/gpt-oss-120b"
   }
