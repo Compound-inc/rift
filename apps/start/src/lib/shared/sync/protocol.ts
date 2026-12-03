@@ -12,6 +12,12 @@ import type { ReadonlyJSONValue } from '@rocicorp/zero'
 
 export const SYNC_SOCKET_PATH = '/api/sync/ws'
 
+/**
+ * Set by the Worker on the WebSocket upgrade it forwards to the SyncHub, after
+ * authenticating the session. The hub trusts only this header for identity.
+ */
+export const SYNC_USER_HEADER = 'x-rift-sync-user'
+
 /** Permission to watch a scope, issued with a query result. */
 export type SyncScopeGrant = {
   readonly scope: string

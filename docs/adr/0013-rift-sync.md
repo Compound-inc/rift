@@ -23,7 +23,9 @@ query language and permission layer. Replace the transport and the client.
   it depends on, their current versions and an HMAC grant per scope.
 - `POST /api/sync/mutate` runs one named mutator in a transaction and returns
   the scopes the transaction bumped. App errors come back as values with the
-  same shape as Zero's `MutatorResultDetails`.
+  same shape as Zero's `MutatorResultDetails`. Receipts in
+  `sync_mutation_results`, keyed by (user, mutation id), make retries safe: a
+  replay returns the first outcome and never re-runs after-commit work.
 - Scope versions live in `sync_scope_versions`, bumped by row triggers on the
   21 synced tables (`zero/migrations/20261203_sync_scope_versions.sql`). Every
   write path is covered, including raw SQL, billing and Better Auth. Scopes
@@ -31,9 +33,11 @@ query language and permission layer. Replace the transport and the client.
   maps each query to its scopes and a test enforces full coverage.
 - `SyncHub`, a single Durable Object, holds client WebSockets (hibernation
   API) and polls the watched scopes' versions every 1.5 s while anyone is
-  connected. Mutations and chat writes nudge it to poll immediately. Pokes
-  carry scope names and versions only; clients refetch through the HTTP
-  endpoints and their permission checks.
+  connected. Subscriptions are leases that end when their grant expires;
+  clients renew them by refetching. Mutations and chat writes call its
+  `nudge()` RPC to poke immediately (mutations pass the committed versions, so
+  no database read is needed). Pokes carry scope names and versions only;
+  clients refetch through the HTTP endpoints and their permission checks.
 
 ### Client (`integrations/sync/`)
 
@@ -42,6 +46,9 @@ query language and permission layer. Replace the transport and the client.
   with pending ops replayed and re-filtered, re-sorted and re-windowed by the
   query's own AST (`ast-eval.ts`). `EXISTS` subqueries evaluate to unknown,
   which passes.
+- The client tracks the highest version it has heard of per scope (pokes,
+  mutation results). A live query is refetched while its snapshot is behind
+  that, or predates the last reconnect, until a fetch succeeds.
 - After the server confirms a mutation, the queries depending on the bumped
   scopes refetch, and only then is the pending op dropped, so nothing
   flickers. A rejected mutation drops its ops, which rolls the change back.

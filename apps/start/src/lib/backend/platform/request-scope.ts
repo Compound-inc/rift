@@ -13,10 +13,10 @@ import type { PlatformBindings } from './bindings'
  * the invocation's resources here and let the module-level facades
  * (`getZeroUpstreamPool`, `runDetached*`, `getPlatformBindings`) resolve them.
  *
- * A scope is opened by every entry point that runs on Cloudflare:
- * the Worker `fetch`/`scheduled` handlers in `src/server.ts` and each Durable
- * Object method. Code running outside a scope (Vitest, CLI scripts) falls back
- * to process-wide behaviour, which is correct there.
+ * Every entry point that runs on Cloudflare opens one with `withRequestScope`:
+ * the Worker `fetch` handler in `src/server.ts` and each Durable Object method
+ * that may touch Postgres. Code running outside a scope (Vitest, CLI scripts)
+ * falls back to process-wide behaviour, which is correct there.
  */
 export type RequestScope = {
   readonly bindings: PlatformBindings | undefined
@@ -48,6 +48,31 @@ export function runInRequestScope<T>(
     pending: new Set(),
   }
   return storage.run(scope, fn)
+}
+
+/**
+ * Runs a Cloudflare entry point (Worker handler, Durable Object method) in a
+ * fresh scope and always releases it: after the response body has been sent
+ * when `fn` returns a `Response`, right away when it returns anything else or
+ * throws. Every entry point should use this rather than pairing
+ * `runInRequestScope` and `releaseScopeWhenDone` by hand.
+ */
+export function withRequestScope<T>(
+  input: Parameters<typeof runInRequestScope>[0],
+  fn: () => Promise<T>,
+): Promise<T> {
+  return runInRequestScope(input, async () => {
+    let result: T
+    try {
+      result = await fn()
+    } catch (error) {
+      releaseScopeWhenDone(null)
+      throw error
+    }
+    if (result instanceof Response) return releaseScopeWhenDone(result) as T
+    releaseScopeWhenDone(null)
+    return result
+  })
 }
 
 export function getRequestScope(): RequestScope | undefined {

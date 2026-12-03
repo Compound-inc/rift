@@ -77,12 +77,18 @@ function AuthenticatedSyncProvider({ children }: { children: React.ReactNode }) 
 
   const clientKey =
     ready && userID && context ? `${userID}:${context.organizationId ?? 'personal'}` : null
+  // Construction is pure (no I/O), so building it during render is safe; the
+  // effect below starts and disposes it.
   const client = useMemo(
     () => (clientKey && context ? new SyncClient(context) : null),
     // The key captures every identity field the client depends on.
     [clientKey],
   )
-  useEffect(() => () => client?.dispose(), [client])
+  useEffect(() => {
+    if (!client) return undefined
+    client.start()
+    return () => client.dispose()
+  }, [client])
 
   if (isPublicSelfHostedRoute && !client) {
     return <>{children}</>

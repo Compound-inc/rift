@@ -3,37 +3,9 @@ import { Effect } from 'effect'
 import { RagIndexerService } from './rag-indexer.service'
 
 /**
- * Thread ids deleted by a Zero push request (`threads.delete` mutations).
- * Zero names nested mutators with either `.` or `|` depending on the client
- * path, so both are accepted. Malformed bodies yield no ids.
- */
-export function extractDeletedThreadIds(pushBody: unknown): readonly string[] {
-  const mutations =
-    pushBody && typeof pushBody === 'object' && 'mutations' in pushBody
-      ? (pushBody as { mutations?: unknown }).mutations
-      : undefined
-  if (!Array.isArray(mutations)) return []
-  const ids = new Set<string>()
-  for (const mutation of mutations) {
-    if (!mutation || typeof mutation !== 'object') continue
-    const { name, args } = mutation as { name?: unknown; args?: unknown }
-    if (typeof name !== 'string' || name.replace('|', '.') !== 'threads.delete') {
-      continue
-    }
-    const first = Array.isArray(args) ? args[0] : args
-    const threadId =
-      first && typeof first === 'object'
-        ? (first as { threadId?: unknown }).threadId
-        : undefined
-    if (typeof threadId === 'string' && threadId.length > 0) ids.add(threadId)
-  }
-  return [...ids]
-}
-
-/**
  * Remove the vectors of attachments that belonged to deleted threads.
  *
- * Runs after the Zero mutation committed. It only touches threads that no
+ * Runs after the sync mutation committed. It only touches threads that no
  * longer exist, so a rejected or no-op delete mutation can never purge a
  * live thread's files. Failing here leaves orphan vectors, which are
  * harmless (search is always restricted to the conversation's own

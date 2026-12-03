@@ -1,10 +1,7 @@
 import handler from '@tanstack/react-start/server-entry'
 import { paraglideMiddleware } from './paraglide/server.js'
 import { captureUnhandledServerErrorInPostHog } from './lib/backend/chat/observability/posthog.server'
-import {
-  releaseScopeWhenDone,
-  runInRequestScope,
-} from './lib/backend/platform/request-scope'
+import { withRequestScope } from './lib/backend/platform/request-scope'
 import type { PlatformBindings } from './lib/backend/platform/bindings'
 import { installAiDefaultProviderOverride } from './lib/backend/platform/ai-default-provider'
 import { handleSyncSocket } from './lib/backend/sync/sync-http'
@@ -49,7 +46,7 @@ export default {
     ctx: WorkerContext,
   ): Promise<Response> {
     installAiDefaultProviderOverride(env)
-    return runInRequestScope(
+    return withRequestScope(
       {
         bindings: env,
         waitUntil: (promise) => ctx.waitUntil(promise),
@@ -59,17 +56,13 @@ export default {
         // WebSocket upgrades bypass the router and middleware so nothing can
         // rewrite the 101 response.
         if (new URL(request.url).pathname === SYNC_SOCKET_PATH) {
-          const response = await handleSyncSocket(request)
-          releaseScopeWhenDone(null)
-          return response
+          return handleSyncSocket(request)
         }
         try {
-          const response = await wwwRedirectMiddleware(request, () =>
+          return await wwwRedirectMiddleware(request, () =>
             paraglideMiddleware(request, () => handler.fetch(request)),
           )
-          return releaseScopeWhenDone(response)
         } catch (error) {
-          releaseScopeWhenDone(null)
           await captureUnhandledServerErrorInPostHog({ error, request })
           throw error
         }
@@ -85,11 +78,6 @@ export default {
   ): Promise<void> {
     if (!isMemoryPurgeConfigured() || !env.MEMORY_PURGE) return
     const namespace = env.MEMORY_PURGE
-    const stub = namespace.get(namespace.idFromName(MEMORY_PURGE_COORDINATOR_NAME))
-    ctx.waitUntil(
-      stub
-        .fetch(new Request('https://memory-purge.internal/tick', { method: 'POST' }))
-        .then((response) => response.body?.cancel()),
-    )
+    ctx.waitUntil(namespace.get(namespace.idFromName(MEMORY_PURGE_COORDINATOR_NAME)).tick())
   },
 }

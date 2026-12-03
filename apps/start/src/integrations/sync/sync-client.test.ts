@@ -110,8 +110,8 @@ describe('SyncClient', () => {
     const sync = client(server)
     const list = queries.threads.historyPage({ limit: 10, dir: 'forward' })
     const one = queries.threads.byId({ threadId: 't1' })
-    expect(sync.emptyView(list)).toEqual([[], { type: 'unknown' }])
-    expect(sync.emptyView(one)).toEqual([undefined, { type: 'unknown' }])
+    expect(sync.view(list)).toEqual([[], { type: 'unknown' }])
+    expect(sync.view(one)).toEqual([undefined, { type: 'unknown' }])
 
     sync.retain(list)
     sync.retain(one)
@@ -119,10 +119,10 @@ describe('SyncClient', () => {
     await flush()
 
     expect(server.batches).toEqual([['threads.historyPage', 'threads.byId']])
-    const [rows, details] = sync.getView(sync.keyFor(list))!
+    const [rows, details] = sync.view(list)
     expect(details.type).toBe('complete')
     expect((rows as any[]).map((r) => r.threadId)).toEqual(['t1', 't2'])
-    expect((sync.getView(sync.keyFor(one))![0] as any).threadId).toBe('t1')
+    expect((sync.view(one)[0] as any).threadId).toBe('t1')
   })
 
   it('applies a mutation optimistically, keeps it through confirmation, then shows server data', async () => {
@@ -137,7 +137,7 @@ describe('SyncClient', () => {
 
     const views: string[] = []
     sync.subscribe(sync.keyFor(list), () => {
-      const rows = sync.getView(sync.keyFor(list))![0] as any[]
+      const rows = sync.view(list)[0] as any[]
       views.push(rows.map((r) => `${r.threadId}:${r.pinned ? 'P' : '-'}`).join(','))
     })
 
@@ -166,9 +166,9 @@ describe('SyncClient', () => {
 
     const result = sync.mutate(mutators.threads.rename({ threadId: 't1', title: 'New' }))
     await result.client
-    expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('New')
+    expect((sync.view(one)[0] as any).title).toBe('New')
     expect(await result.server).toEqual({ type: 'error', error: { type: 'app', message: 'nope' } })
-    expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('Old')
+    expect((sync.view(one)[0] as any).title).toBe('Old')
   })
 
   it('refetches live queries on a poke for a newer scope version', async () => {
@@ -181,7 +181,7 @@ describe('SyncClient', () => {
 
     const version = server.bump((t) => t.map((row) => ({ ...row, title: 'From another device' })))
     await sync.applyPoke({ 'user:u1': version })
-    expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('From another device')
+    expect((sync.view(one)[0] as any).title).toBe('From another device')
 
     // An older or equal version does not refetch.
     const before = server.batches.length
@@ -210,7 +210,7 @@ describe('SyncClient', () => {
     // Same tick: rename reads the thread created above.
     const rename = sync.mutate(mutators.threads.rename({ threadId: 'n2', title: 'Second' }))
     expect(await rename.client).toEqual({ type: 'success' })
-    expect((sync.getView(sync.keyFor(one))![0] as any)?.title).toBe('Second')
+    expect((sync.view(one)[0] as any)?.title).toBe('Second')
     server.release()
   })
 
@@ -229,12 +229,12 @@ describe('SyncClient', () => {
       await result.client
       await vi.advanceTimersByTimeAsync(30_000)
       await result.server
-      expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('New')
+      expect((sync.view(one)[0] as any).title).toBe('New')
 
       // Later the server is reachable again and a poke arrives.
       server.failNextQueries(0)
       await sync.applyPoke({ 'user:u1': 999 })
-      expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('New')
+      expect((sync.view(one)[0] as any).title).toBe('New')
     } finally {
       vi.useRealTimers()
     }
@@ -255,8 +255,58 @@ describe('SyncClient', () => {
       }),
     )
     await result.client
-    const row = sync.getView(sync.keyFor(one))![0] as any
+    const row = sync.view(one)[0] as any
     expect(row?.threadId).toBe('new')
     server.release()
+  })
+
+  it('retries a live query whose fetch failed instead of leaving it stale', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const server = fakeServer([thread({ threadId: 't1', title: 'A' })])
+      const sync = client(server)
+      const one = queries.threads.byId({ threadId: 't1' })
+      sync.retain(one)
+      await vi.advanceTimersByTimeAsync(10)
+
+      const version = server.bump((t) => t.map((row) => ({ ...row, title: 'B' })))
+      // More failures than one batch retries: the batch gives up.
+      server.failNextQueries(6)
+      void sync.applyPoke({ 'user:u1': version })
+      // The batch's own retries take ~19s.
+      await vi.advanceTimersByTimeAsync(20_000)
+      expect((sync.view(one)[0] as any).title).toBe('A')
+
+      // The client is still behind the poked version, so it tries again.
+      await vi.advanceTimersByTimeAsync(10_000)
+      expect((sync.view(one)[0] as any).title).toBe('B')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('omits args for queries that take none', async () => {
+    const server = fakeServer([])
+    const sync = client(server)
+    sync.retain(queries.orgBilling.currentUsageSummary())
+    await flush()
+    await flush()
+    const body = JSON.parse(String(server.fetchImpl.mock.calls[0][1].body))
+    expect('args' in body.queries[0]).toBe(false)
+  })
+
+  it('does no I/O before start() and none after dispose()', async () => {
+    const server = fakeServer([thread({ threadId: 't1' })])
+    const sync = client(server)
+    expect(server.fetchImpl).not.toHaveBeenCalled()
+    const one = queries.threads.byId({ threadId: 't1' })
+    server.hold()
+    sync.retain(one)
+    await flush()
+    sync.dispose()
+    server.release()
+    await flush()
+    await flush()
+    expect(sync.view(one)[1].type).toBe('unknown')
   })
 })

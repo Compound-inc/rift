@@ -2,10 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { Effect } from 'effect'
 import type { PlatformBindings } from '@/lib/backend/platform/bindings'
 import { installAiDefaultProviderOverride } from '@/lib/backend/platform/ai-default-provider'
-import {
-  releaseScopeWhenDone,
-  runInRequestScope,
-} from '@/lib/backend/platform/request-scope'
+import { withRequestScope } from '@/lib/backend/platform/request-scope'
 import { ChatRuntime } from '../runtime/chat-runtime'
 import { ThreadService } from '../services/thread.service'
 import { findActiveGenerationForThread } from '../services/stream-resume.service'
@@ -35,7 +32,8 @@ import { THREAD_ID_HEADER } from '../http/forward-to-thread-session'
  * - marker written by this instance and the stream is gone: the turn ended
  *   normally, drop the marker;
  * - marker written by another (dead) instance: mark the thread failed so the
- *   client offers retry instead of a spinner.
+ *   client offers retry instead of a spinner, unless a newer turn is already
+ *   streaming here. A failed recovery keeps the marker and retries.
  * `markThreadGenerationFailed` only touches threads still pending/generating,
  * so a late or duplicate recovery is harmless.
  */
@@ -56,7 +54,7 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
 
   override async fetch(request: Request): Promise<Response> {
     installAiDefaultProviderOverride(this.env)
-    return runInRequestScope(
+    return withRequestScope(
       {
         bindings: this.env,
         waitUntil: (promise) => this.ctx.waitUntil(promise),
@@ -67,22 +65,19 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
         // The orchestrator registers the stream before returning headers, so
         // a turn that actually started is visible in the registry here.
         if (request.method === 'POST') await this.recordGenerationMarker(request)
-        return releaseScopeWhenDone(response)
+        return response
       },
     )
   }
 
   override async alarm(): Promise<void> {
-    await runInRequestScope(
+    await withRequestScope(
       {
         bindings: this.env,
         waitUntil: (promise) => this.ctx.waitUntil(promise),
         label: 'do.chat-thread.alarm',
       },
-      async () => {
-        await this.reconcileGeneration()
-        releaseScopeWhenDone(null)
-      },
+      () => this.reconcileGeneration(),
     )
   }
 
@@ -115,8 +110,16 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
       return
     }
 
+    // A turn for this thread is streaming in this instance: it started after
+    // the dead instance's turn and owns the thread status now. Failing the
+    // thread would cut it off; its own marker replaces this one.
+    if (findActiveGenerationForThread(marker.threadId)) {
+      await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
+      return
+    }
+
     // Written by an instance that no longer exists: its turn died with it.
-    await ChatRuntime.run(
+    const recovered = await ChatRuntime.run(
       Effect.gen(function* () {
         const threads = yield* ThreadService
         yield* threads.markThreadGenerationFailed({
@@ -125,10 +128,23 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
           requestId: `recovery:${crypto.randomUUID()}`,
         })
       }),
-    ).catch((error) => {
-      console.error('chat_thread_session.recovery_failed', error)
-    })
-    await this.ctx.storage.delete(MARKER_KEY)
+    ).then(
+      () => true,
+      (error) => {
+        console.error('chat_thread_session.recovery_failed', error)
+        return false
+      },
+    )
+    if (!recovered) {
+      // Keep the marker and try again; the thread would otherwise stay stuck.
+      await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
+      return
+    }
+    // A turn that started while recovery ran wrote its own marker: keep it.
+    const current = await this.ctx.storage.get<GenerationMarker>(MARKER_KEY)
+    if (current?.instanceId === marker.instanceId && current.startedAt === marker.startedAt) {
+      await this.ctx.storage.delete(MARKER_KEY)
+    }
   }
 }
 

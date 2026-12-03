@@ -70,7 +70,7 @@ function resolveBackingPool(): Pool {
   if (isWorkersRuntime) {
     // A query that escaped its scope would reuse another request's socket.
     throw new Error(
-      'Upstream Postgres used outside a request scope. Wrap the entry point in runInRequestScope().',
+      'Upstream Postgres used outside a request scope. Wrap the entry point in withRequestScope().',
     )
   }
 

@@ -29,7 +29,6 @@ import Settings from 'lucide-react/dist/esm/icons/settings'
 import Wand2 from 'lucide-react/dist/esm/icons/wand-2'
 
 import { queries } from '@/integrations/zero'
-import { CACHE_CHAT_NAV } from '@/integrations/zero/query-cache-policy'
 import { SidebarNavItem } from '@/components/layout/sidebar/sidebar-nav-item'
 import type { NavItemType } from '@/components/layout/sidebar/app-sidebar-nav.config'
 import { m } from '@/paraglide/messages.js'
@@ -302,7 +301,7 @@ function ChatProjectThreadRow({
 
   const preloadThreadMessages = useCallback(
     (threadId: string) => {
-      z.preload(queries.messages.byThread({ threadId }), CACHE_CHAT_NAV)
+      z.preload(queries.messages.byThread({ threadId }))
     },
     [z],
   )

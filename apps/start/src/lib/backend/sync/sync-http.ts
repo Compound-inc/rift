@@ -2,17 +2,15 @@ import { Effect } from 'effect'
 import type { ZeroContext } from '@/integrations/zero/schema'
 import { requireAppUserAuth } from '@/lib/backend/server-effect/http/server-auth'
 import { getPlatformBindings, keepAlive } from '@/lib/backend/platform/request-scope'
-import { SYNC_HUB_NAME, nudgeSyncHub } from './nudge'
-import { kickMemoryPurge } from '@/lib/backend/chat/runtime/memory-purge-runtime'
-import { RagIndexerService, purgeDeletedThreadDocuments } from '@/lib/backend/rag'
-import { runUpstreamPostgresEffect } from '@/lib/backend/server-effect/runtime/upstream-postgres-runtime'
 import { emitWideErrorEvent } from '@/lib/backend/chat/observability/wide-event'
 import { ChatErrorCode } from '@/lib/shared/chat-contracts/error-codes'
+import { SYNC_USER_HEADER } from '@/lib/shared/sync/protocol'
 import type {
   SyncMutationRequest,
   SyncQueryBatchRequest,
   SyncQueryBatchResponse,
 } from '@/lib/shared/sync/protocol'
+import { SYNC_HUB_NAME } from './nudge'
 import { TransientSyncError, runSyncMutation, runSyncQueries } from './sync-server'
 
 /**
@@ -25,44 +23,54 @@ const MAX_QUERIES_PER_BATCH = 64
 class SyncUnauthorizedError extends Error {}
 
 /**
- * Sync endpoints are same-origin, so the Better Auth session cookie is all
- * that is needed (zero-cache needed cookie forwarding or bearer tokens because
- * it lived on another host).
+ * Resolves the caller from the Better Auth session cookie (sync endpoints are
+ * same-origin, so nothing else is needed). No session is a 401; a failed
+ * session lookup (database down) is a retryable 503, so clients keep their
+ * state instead of treating it as a sign-out.
  */
-async function resolveContext(request: Request): Promise<ZeroContext> {
-  const auth = await Effect.runPromise(
-    requireAppUserAuth({
-      headers: request.headers,
-      onUnauthorized: () => new SyncUnauthorizedError('Unauthorized'),
-    }),
-  ).catch((error) => {
-    throw error instanceof SyncUnauthorizedError
-      ? error
-      : new SyncUnauthorizedError(String(error))
-  })
-  return auth.organizationId
-    ? {
-        userID: auth.userId,
-        organizationId: auth.organizationId,
-        isAnonymous: auth.isAnonymous,
-      }
-    : { userID: auth.userId, isAnonymous: auth.isAnonymous }
+async function authenticate(request: Request): Promise<ZeroContext | Response> {
+  try {
+    const auth = await Effect.runPromise(
+      requireAppUserAuth({
+        headers: request.headers,
+        onUnauthorized: () => new SyncUnauthorizedError('Unauthorized'),
+      }),
+    )
+    return auth.organizationId
+      ? { userID: auth.userId, organizationId: auth.organizationId, isAnonymous: auth.isAnonymous }
+      : { userID: auth.userId, isAnonymous: auth.isAnonymous }
+  } catch (error) {
+    if (error instanceof SyncUnauthorizedError) return json({ error: 'Unauthorized' }, 401)
+    console.warn('[sync] session lookup failed', error)
+    return json({ error: 'Temporarily unavailable', retryable: true }, 503)
+  }
+}
+
+/** Requests may only come from this app's own pages (cookie auth, CSRF). */
+function isCrossSite(request: Request): boolean {
+  const origin = request.headers.get('origin')
+  return Boolean(origin && origin !== new URL(request.url).origin)
 }
 
 /**
- * CSRF guard for cookie-authenticated endpoints: JSON only (no simple-request
- * form posts) and, when the browser sends an Origin, it must be this app.
+ * Shared preamble of the JSON endpoints: CSRF guard (JSON only, so no
+ * simple-request form posts, and same Origin), authentication, body parsing
+ * and validation. Returns the caller and body, or the error response.
  */
-function rejectCrossSite(request: Request): Response | null {
+async function readSyncRequest<T>(
+  request: Request,
+  isValid: (body: unknown) => body is T,
+): Promise<{ readonly ctx: ZeroContext; readonly body: T } | Response> {
   const type = request.headers.get('content-type') ?? ''
   if (!type.toLowerCase().startsWith('application/json')) {
     return json({ error: 'Expected application/json' }, 415)
   }
-  const origin = request.headers.get('origin')
-  if (origin && origin !== new URL(request.url).origin) {
-    return json({ error: 'Cross-site request' }, 403)
-  }
-  return null
+  if (isCrossSite(request)) return json({ error: 'Cross-site request' }, 403)
+  const ctx = await authenticate(request)
+  if (ctx instanceof Response) return ctx
+  const body: unknown = await request.json().catch(() => null)
+  if (!isValid(body)) return json({ error: 'Invalid request body' }, 400)
+  return { ctx, body }
 }
 
 function json(body: unknown, status = 200): Response {
@@ -72,37 +80,26 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
-export async function handleSyncQuery(request: Request): Promise<Response> {
-  const rejected = rejectCrossSite(request)
-  if (rejected) return rejected
-  let ctx: ZeroContext
-  try {
-    ctx = await resolveContext(request)
-  } catch {
-    return json({ error: 'Unauthorized' }, 401)
-  }
-  const body = (await request.json().catch(() => null)) as SyncQueryBatchRequest | null
-  if (!body || !Array.isArray(body.queries) || body.queries.length > MAX_QUERIES_PER_BATCH) {
-    return json({ error: 'Invalid query batch' }, 400)
-  }
+const isQueryBatch = (body: unknown): body is SyncQueryBatchRequest =>
+  Array.isArray((body as SyncQueryBatchRequest | null)?.queries) &&
+  (body as SyncQueryBatchRequest).queries.length <= MAX_QUERIES_PER_BATCH
 
-  const results = await runSyncQueries(body.queries, ctx)
+const isMutation = (body: unknown): body is SyncMutationRequest => {
+  const candidate = body as SyncMutationRequest | null
+  return typeof candidate?.name === 'string' && typeof candidate.id === 'string' && !!candidate.id
+}
+
+export async function handleSyncQuery(request: Request): Promise<Response> {
+  const parsed = await readSyncRequest(request, isQueryBatch)
+  if (parsed instanceof Response) return parsed
+  const results = await runSyncQueries(parsed.body.queries, parsed.ctx)
   return json({ results } satisfies SyncQueryBatchResponse)
 }
 
 export async function handleSyncMutate(request: Request): Promise<Response> {
-  const rejected = rejectCrossSite(request)
-  if (rejected) return rejected
-  let ctx: ZeroContext
-  try {
-    ctx = await resolveContext(request)
-  } catch {
-    return json({ error: 'Unauthorized' }, 401)
-  }
-  const body = (await request.json().catch(() => null)) as SyncMutationRequest | null
-  if (!body || typeof body.name !== 'string' || typeof body.id !== 'string' || !body.id) {
-    return json({ error: 'Invalid mutation' }, 400)
-  }
+  const parsed = await readSyncRequest(request, isMutation)
+  if (parsed instanceof Response) return parsed
+  const { ctx, body } = parsed
 
   let result: Awaited<ReturnType<typeof runSyncMutation>>
   try {
@@ -132,43 +129,7 @@ export async function handleSyncMutate(request: Request): Promise<Response> {
       ),
     )
   }
-
-  if (result.type === 'success') {
-    nudgeSyncHub()
-    runMutationFollowUps({ name: body.name, args: body.args, ctx, requestId: body.id })
-  }
   return json(result)
-}
-
-/** Server-only work that must happen after specific mutations commit. */
-function runMutationFollowUps(input: {
-  readonly name: string
-  readonly args: unknown
-  readonly ctx: ZeroContext
-  readonly requestId: string
-}) {
-  if (input.name !== 'threads.delete') return
-  const threadId = (input.args as { threadId?: unknown } | undefined)?.threadId
-  if (typeof threadId !== 'string') return
-  kickMemoryPurge()
-  // The delete already succeeded; a failed cleanup only leaves orphan vectors.
-  keepAlive(
-    runUpstreamPostgresEffect(
-      purgeDeletedThreadDocuments({
-        userId: input.ctx.userID,
-        threadIds: [threadId],
-      }).pipe(
-        Effect.provide(RagIndexerService.layer),
-        Effect.catch((error) =>
-          Effect.logWarning('rag_thread_vector_cleanup_failed', {
-            requestId: input.requestId,
-            threadIds: [threadId],
-            cause: String(error),
-          }),
-        ),
-      ),
-    ),
-  )
 }
 
 /** Authenticates the WebSocket upgrade, then hands it to the SyncHub. */
@@ -176,23 +137,13 @@ export async function handleSyncSocket(request: Request): Promise<Response> {
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
     return new Response('Expected WebSocket', { status: 426 })
   }
-  const origin = request.headers.get('origin')
-  if (origin && origin !== new URL(request.url).origin) {
-    return new Response('Cross-site WebSocket', { status: 403 })
-  }
-  let ctx: ZeroContext
-  try {
-    ctx = await resolveContext(request)
-  } catch {
-    return new Response('Unauthorized', { status: 401 })
-  }
+  if (isCrossSite(request)) return new Response('Cross-site WebSocket', { status: 403 })
+  const ctx = await authenticate(request)
+  if (ctx instanceof Response) return ctx
   const namespace = getPlatformBindings()?.SYNC_HUB
   if (!namespace) return new Response('Sync hub unavailable', { status: 503 })
-  const stub = namespace.get(namespace.idFromName(SYNC_HUB_NAME))
   const forwarded = new Request(request)
   // Identity is set here, after authentication; the hub trusts only this.
   forwarded.headers.set(SYNC_USER_HEADER, ctx.userID)
-  return stub.fetch(forwarded)
+  return namespace.get(namespace.idFromName(SYNC_HUB_NAME)).fetch(forwarded)
 }
-
-export const SYNC_USER_HEADER = 'x-rift-sync-user'

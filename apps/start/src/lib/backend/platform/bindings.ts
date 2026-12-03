@@ -12,9 +12,9 @@ export type PlatformBindings = {
   /** One Durable Object per thread; runs chat generation and stream resume. */
   readonly CHAT_THREADS?: DurableObjectNamespaceLike
   /** Rift sync hub: client WebSockets and scope-change pokes. */
-  readonly SYNC_HUB?: DurableObjectNamespaceLike
+  readonly SYNC_HUB?: DurableObjectNamespaceLike<SyncHubRpc>
   /** Singleton Durable Object that schedules memory purges. */
-  readonly MEMORY_PURGE?: DurableObjectNamespaceLike
+  readonly MEMORY_PURGE?: DurableObjectNamespaceLike<MemoryPurgeRpc>
   /** Uploaded files and attachments. */
   readonly UPLOADS?: R2BucketLike
   /** Workers AI, used for document-to-markdown conversion. */
@@ -27,11 +27,30 @@ export type PlatformBindings = {
 
 export type DurableObjectStubLike = {
   fetch: (request: Request) => Promise<Response>
-} & Record<string, unknown>
+}
 
-export type DurableObjectNamespaceLike = {
+/** `TRpc` lists the object's RPC methods callable on its stub. */
+export type DurableObjectNamespaceLike<TRpc = unknown> = {
   idFromName: (name: string) => unknown
-  get: (id: unknown, options?: { locationHint?: string }) => DurableObjectStubLike
+  get: (id: unknown, options?: { locationHint?: string }) => DurableObjectStubLike & TRpc
+}
+
+/** RPC surface of `SyncHub` (sync-hub.ts). */
+export type SyncHubRpc = {
+  /**
+   * Pokes subscribers now instead of at the next poll. With `versions` (scope
+   * -> version just committed) only those scopes are diffed, with no database
+   * read; without, every watched scope is polled.
+   */
+  nudge: (versions?: Readonly<Record<string, number>>) => Promise<void>
+}
+
+/** RPC surface of `MemoryPurgeCoordinator` (memory-purge-coordinator.ts). */
+export type MemoryPurgeRpc = {
+  /** A deletion queued purge targets: drain once they become due. */
+  kick: () => Promise<void>
+  /** Cron: drain whatever is due now. */
+  tick: () => Promise<void>
 }
 
 export type R2ObjectBodyLike = {

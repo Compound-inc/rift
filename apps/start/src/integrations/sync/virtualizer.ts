@@ -20,29 +20,15 @@ export type SyncScrollState = Readonly<{
   listContextKey: string
 }>
 
-type PageQuery = {
-  readonly query: unknown
-  readonly options?: unknown
-}
-
 export function useSyncVirtualizer<
   TScrollElement extends Element,
   TItemElement extends Element,
-  TListContextParams,
   TRow,
-  TStartRow,
 >(options: {
-  readonly listContextParams: TListContextParams
-  readonly getPageQuery: (input: {
-    limit: number
-    start: TStartRow | null
-    dir: 'forward' | 'backward'
-    settled: boolean
-  }) => PageQuery
-  /** Kept for call-site compatibility; single-row lookups are not needed. */
-  readonly getSingleQuery?: unknown
-  /** Kept for call-site compatibility; paging no longer needs cursors. */
-  readonly toStartRow?: (row: TRow) => TStartRow
+  /** Identifies the list; a different value starts again from the top. */
+  readonly listContextParams: unknown
+  /** The live query for the first `limit` rows. */
+  readonly getPageQuery: (limit: number) => unknown
   readonly getRowKey?: (row: TRow) => Key
   readonly estimateSize: (index: number) => number
   readonly overscan?: number
@@ -55,37 +41,34 @@ export function useSyncVirtualizer<
   const listContextKey = JSON.stringify(options.listContextParams ?? null)
   const restored =
     options.scrollState?.listContextKey === listContextKey ? options.scrollState : null
-  const [limit, setLimit] = useState(() => Math.max(pageSize, restored?.limit ?? pageSize))
+  // The limit belongs to the list it was raised for (org switch, owner change).
+  const [paging, setPaging] = useState(() => ({
+    listContextKey,
+    limit: Math.max(pageSize, restored?.limit ?? pageSize),
+  }))
+  const limit = paging.listContextKey === listContextKey ? paging.limit : pageSize
 
-  // A different list (org switch, owner change) starts from the top.
-  const previousContext = useRef(listContextKey)
-  useEffect(() => {
-    if (previousContext.current === listContextKey) return
-    previousContext.current = listContextKey
-    setLimit(pageSize)
-  }, [listContextKey, pageSize])
-
-  const page = options.getPageQuery({ limit, start: null, dir: 'forward', settled: true })
-  const [data, details] = useQuery(page.query as never) as unknown as readonly [
+  const [data, details] = useQuery(options.getPageQuery(limit) as never) as unknown as readonly [
     readonly TRow[] | undefined,
     { readonly type: 'complete' | 'unknown' },
   ]
   // Raising the limit changes the query key, and the new key starts empty.
   // Keep the previous page on screen until the larger one arrives so the
   // list (and scroll position) never collapses during "load more".
-  const previousRows = useRef<readonly TRow[]>([])
-  const previousContextKey = useRef(listContextKey)
-  if (previousContextKey.current !== listContextKey) {
-    previousContextKey.current = listContextKey
-    previousRows.current = []
+  const previous = useRef<{ listContextKey: string; rows: readonly TRow[] }>({
+    listContextKey,
+    rows: [],
+  })
+  if (previous.current.listContextKey !== listContextKey) {
+    previous.current = { listContextKey, rows: [] }
   }
   const fetched = data ?? []
   const rows =
-    details.type !== 'complete' && fetched.length < previousRows.current.length
-      ? previousRows.current
+    details.type !== 'complete' && fetched.length < previous.current.rows.length
+      ? previous.current.rows
       : fetched
-  if (details.type === 'complete' || fetched.length >= previousRows.current.length) {
-    previousRows.current = fetched
+  if (details.type === 'complete' || fetched.length >= previous.current.rows.length) {
+    previous.current.rows = fetched
   }
   const complete = details.type === 'complete'
   const mayHaveMore = rows.length >= limit
@@ -112,9 +95,15 @@ export function useSyncVirtualizer<
   const lastIndex = virtualItems.at(-1)?.index ?? 0
   useEffect(() => {
     if (complete && mayHaveMore && lastIndex >= rows.length - 10) {
-      setLimit((current) => (current <= rows.length ? current + pageSize : current))
+      setPaging((current) => {
+        const currentLimit = current.listContextKey === listContextKey ? current.limit : pageSize
+        return {
+          listContextKey,
+          limit: currentLimit <= rows.length ? currentLimit + pageSize : currentLimit,
+        }
+      })
     }
-  }, [complete, lastIndex, mayHaveMore, pageSize, rows.length])
+  }, [complete, lastIndex, listContextKey, mayHaveMore, pageSize, rows.length])
 
   // Persist scroll position (throttled) so navigation restores the sidebar.
   const onScrollStateChange = options.onScrollStateChange

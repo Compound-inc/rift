@@ -33,10 +33,5 @@ export function kickMemoryPurge(): void {
   if (!isMemoryPurgeConfigured()) return
   const namespace = getPlatformBindings()?.MEMORY_PURGE
   if (!namespace) return
-  const stub = namespace.get(namespace.idFromName(MEMORY_PURGE_COORDINATOR_NAME))
-  keepAlive(
-    stub
-      .fetch(new Request('https://memory-purge.internal/kick', { method: 'POST' }))
-      .then((response) => response.body?.cancel()),
-  )
+  keepAlive(namespace.get(namespace.idFromName(MEMORY_PURGE_COORDINATOR_NAME)).kick())
 }

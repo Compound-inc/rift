@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { Effect } from 'effect'
 import { mustGetMutator, mustGetQuery } from '@rocicorp/zero'
 import type { ReadonlyJSONValue } from '@rocicorp/zero'
 import { addContextToQuery } from '@rocicorp/zero/bindings'
@@ -7,6 +8,12 @@ import { schema } from '@/integrations/zero/schema'
 import type { ZeroContext } from '@/integrations/zero/schema'
 import { queries } from '@/integrations/zero/queries'
 import { mutators } from '@/integrations/zero/mutators'
+import { projectVisibleToCaller } from '@/integrations/zero/project-access'
+import { zql } from '@/integrations/zero/zql'
+import { kickMemoryPurge } from '@/lib/backend/chat/runtime/memory-purge-runtime'
+import { RagIndexerService, purgeDeletedThreadDocuments } from '@/lib/backend/rag'
+import { runUpstreamPostgresEffect } from '@/lib/backend/server-effect/runtime/upstream-postgres-runtime'
+import { nudgeSyncHub } from './nudge'
 import { requireZeroUpstreamPool } from '@/lib/backend/server-effect/infra/zero-upstream-pool'
 import { keepAlive } from '@/lib/backend/platform/request-scope'
 import { scopesForQuery } from '@/lib/shared/sync/scopes'
@@ -101,18 +108,13 @@ async function authorizeScopes(
           [threads],
         )
       : { rows: [] as Array<{ id: string; user_id: string }> },
+    // The same predicate the project queries filter with, so a grant can
+    // never be broader than what the caller's queries return.
     projects.length
-      ? pool.query<{ id: string }>(
-          `select p.id from projects p
-            where p.id = any($1::text[]) and p.deleted_at is null
-              and (p.user_id = $2
-                or (p.visibility = 'org' and p.organization_id = $3
-                    and exists (select 1 from member m
-                                 where m."organizationId" = p.organization_id
-                                   and m."userId" = $2)))`,
-          [projects, ctx.userID, ctx.organizationId ?? null],
+      ? getDb().run(
+          zql.project.where('id', 'IN', projects).where(projectVisibleToCaller(ctx)),
         )
-      : none,
+      : [],
     orgs.length
       ? pool.query<{ id: string }>(
           'select "organizationId" as id from member where "organizationId" = any($1::text[]) and "userId" = $2',
@@ -126,7 +128,7 @@ async function authorizeScopes(
   const foreignThreads = new Set(
     threadRows.rows.filter((row) => row.user_id !== ctx.userID).map((row) => row.id),
   )
-  const visibleProjects = new Set(projectRows.rows.map((row) => row.id))
+  const visibleProjects = new Set(projectRows.map((row) => row.id))
   const memberOrgs = new Set(orgRows.rows.map((row) => row.id))
   for (const scope of scopes) {
     const [kind, id] = splitScope(scope)
@@ -206,12 +208,14 @@ type RawTransaction = {
  *
  * - Mirrors Zero's push semantics: app errors thrown by the mutator come back
  *   as values, so the client can roll back its optimistic write and show them.
- * - De-duplicates by mutation id (`sync_mutation_results`, written in the
- *   same transaction): a retry after a lost response returns the original
+ * - De-duplicates by (user, mutation id) (`sync_mutation_results`, written in
+ *   the same transaction): a retry after a lost response returns the original
  *   outcome instead of applying the mutation twice.
  * - Returns the scopes the transaction bumped with their new versions (read
  *   after commit, since bumps happen at commit), so the client can refetch
  *   exactly what changed before dropping its optimistic state.
+ * - The first application (never a replay) nudges the SyncHub with those
+ *   versions and runs the mutator's `AFTER_COMMIT` work.
  */
 export async function runSyncMutation(input: {
   readonly id: string
@@ -226,25 +230,26 @@ export async function runSyncMutation(input: {
     return { type: 'error', error: { type: 'app', message: 'unknown_mutator' } }
   }
 
-  let changed: string[]
+  let outcome: { readonly scopes: string[]; readonly applied: boolean }
   try {
-    changed = await getDb().transaction(async (tx) => {
+    outcome = await getDb().transaction(async (tx) => {
       const raw = (tx as unknown as RawTransaction).dbTransaction
       const claimed = [
         ...(await raw.query(
           `insert into sync_mutation_results (id, user_id, result)
-           values ($1, $2, '{}'::jsonb) on conflict (id) do nothing returning id`,
+           values ($1, $2, '{}'::jsonb) on conflict (user_id, id) do nothing returning id`,
           [input.id, input.ctx.userID],
         )),
       ]
       if (claimed.length === 0) {
         const [previous] = [
           ...(await raw.query(
-            'select result from sync_mutation_results where id = $1 and user_id = $2',
-            [input.id, input.ctx.userID],
+            'select result from sync_mutation_results where user_id = $1 and id = $2',
+            [input.ctx.userID, input.id],
           )),
         ]
-        return ((previous?.result as { scopes?: string[] } | undefined)?.scopes ?? []).slice()
+        const scopes = (previous?.result as { scopes?: string[] } | undefined)?.scopes ?? []
+        return { scopes: scopes.slice(), applied: false }
       }
 
       await mutator.fn({ args: input.args as never, ctx: input.ctx, tx: tx as never })
@@ -256,19 +261,53 @@ export async function runSyncMutation(input: {
         )),
       ]
       const scopes = String(setting?.scopes ?? '').split(',').filter(Boolean)
-      await raw.query('update sync_mutation_results set result = $2::jsonb where id = $1', [
-        input.id,
-        JSON.stringify({ scopes }),
-      ])
-      return scopes
+      await raw.query(
+        'update sync_mutation_results set result = $3::jsonb where user_id = $1 and id = $2',
+        [input.ctx.userID, input.id, JSON.stringify({ scopes })],
+      )
+      return { scopes, applied: true }
     })
   } catch (error) {
     if (isTransientDatabaseError(error)) throw new TransientSyncError(describeError(error))
     return { type: 'error', error: { type: 'app', message: describeError(error) } }
   }
 
-  if (Math.random() < 0.01) keepAlive(pruneMutationResults())
-  return { type: 'success', scopes: await readScopeVersions(changed) }
+  const versions = await readScopeVersions(outcome.scopes)
+  if (outcome.applied) {
+    nudgeSyncHub(versions)
+    AFTER_COMMIT[input.name]?.(input)
+    if (Math.random() < 0.01) keepAlive(pruneMutationResults())
+  }
+  return { type: 'success', scopes: versions }
+}
+
+/**
+ * Server-only work that must follow specific mutations once they commit.
+ * Runs after the response is decided (`keepAlive`); failures only log.
+ */
+const AFTER_COMMIT: Partial<
+  Record<string, (input: { readonly id: string; readonly args: unknown; readonly ctx: ZeroContext }) => void>
+> = {
+  'threads.delete': ({ id, args, ctx }) => {
+    const threadId = (args as { threadId?: unknown } | undefined)?.threadId
+    if (typeof threadId !== 'string') return
+    kickMemoryPurge()
+    // A failed cleanup only leaves orphan vectors (see rag-cleanup.ts).
+    keepAlive(
+      runUpstreamPostgresEffect(
+        purgeDeletedThreadDocuments({ userId: ctx.userID, threadIds: [threadId] }).pipe(
+          Effect.provide(RagIndexerService.layer),
+          Effect.catch((error) =>
+            Effect.logWarning('rag_thread_vector_cleanup_failed', {
+              requestId: id,
+              threadIds: [threadId],
+              cause: String(error),
+            }),
+          ),
+        ),
+      ),
+    )
+  },
 }
 
 async function pruneMutationResults() {

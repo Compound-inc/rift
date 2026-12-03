@@ -13,13 +13,7 @@ import type {
   QueryResult,
   UseQueryOptions,
 } from '@rocicorp/zero/react'
-import type {
-  MutationPhaseResult,
-  MutatorRequestLike,
-  QueryRequestLike,
-  QueryView,
-} from './sync-client'
-import { SyncClient } from './sync-client'
+import type { QueryRequestLike, QueryView, SyncClient } from './sync-client'
 
 /**
  * React bindings for Rift sync.
@@ -88,32 +82,18 @@ export function useQuery(query: unknown, options?: UseQueryOptions | boolean): u
     // `key` captures the request's identity (name + args).
   }, [client, key])
 
+  const getView = () => (request ? client.view(request) : NO_QUERY_VIEW)
   return useSyncExternalStore(
     key ? (listener) => client.subscribe(key, listener) : noopSubscribe,
-    () => (request ? (client.getView(client.keyFor(request)) ?? client.emptyView(request)) : NO_QUERY_VIEW),
-    () => (request ? client.emptyView(request) : NO_QUERY_VIEW),
+    getView,
+    getView,
   )
 }
 
 /** The part of Zero's client API that Rift components use. */
-export type SyncZero = {
-  readonly mutate: (request: unknown) => {
-    readonly client: Promise<MutationPhaseResult>
-    readonly server: Promise<MutationPhaseResult>
-  }
-  readonly preload: (
-    request: unknown,
-    options?: unknown,
-  ) => { readonly cleanup: () => void; readonly complete: Promise<void> }
-}
+export type SyncZero = Pick<SyncClient, 'mutate' | 'preload'>
 
+/** Stable for the client's lifetime, so it is safe in effect dependencies. */
 export function useZero(): SyncZero {
-  const client = useSyncClient()
-  return {
-    mutate: (request) => client.mutate(request as MutatorRequestLike),
-    preload: (request) => ({
-      cleanup: () => undefined,
-      complete: client.preload(request as QueryRequestLike),
-    }),
-  }
+  return useSyncClient()
 }

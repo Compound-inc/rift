@@ -26,7 +26,6 @@ import type {
 } from '@/components/layout/sidebar/app-sidebar-nav.config'
 import { SidebarNavItem } from '@/components/layout/sidebar/sidebar-nav-item'
 import { mutators, queries } from '@/integrations/zero'
-import { CACHE_CHAT_NAV } from '@/integrations/zero/query-cache-policy'
 import { useAppAuth } from '@/lib/frontend/auth/use-auth'
 import { useOrgBillingSummary } from '@/lib/frontend/billing/use-org-billing'
 import { m } from '@/paraglide/messages.js'
@@ -66,12 +65,6 @@ export const isChatPath = (pathname: string) =>
   isAreaPath(pathname, ['/', CHAT_HREF])
 
 const CHAT_SIDEBAR_TITLE = () => m.chat_sidebar_title()
-
-type ThreadHistoryCursor = {
-  readonly pinned: boolean
-  readonly updatedAt: number
-  readonly threadId: string
-}
 
 type ThreadHistoryRow = QueryResultType<
   ReturnType<(typeof queries.threads)['historyPage']>
@@ -372,46 +365,21 @@ function ChatSidebarHistory({
   )
 
   const getPageQuery = useCallback(
-    ({
-      limit,
-      start,
-      dir,
-      settled,
-    }: {
-      limit: number
-      start: ThreadHistoryCursor | null
-      dir: 'forward' | 'backward'
-      settled: boolean
-    }) => ({
-      query: queries.threads.historyPage({
+    (limit: number) =>
+      queries.threads.historyPage({
         organizationId: activeOrganizationId,
         limit,
-        start,
-        dir,
-        inclusive: start === null,
+        start: null,
+        dir: 'forward',
+        inclusive: true,
       }),
-      options: settled ? CACHE_CHAT_NAV : undefined,
-    }),
-    [activeOrganizationId],
-  )
-
-  const getSingleQuery = useCallback(
-    ({ id, settled }: { id: string; settled: boolean }) => ({
-      query: queries.threads.byId({
-        threadId: id,
-        organizationId: activeOrganizationId,
-      }),
-      options: settled ? CACHE_CHAT_NAV : undefined,
-    }),
     [activeOrganizationId],
   )
 
   const { virtualizer, rowAt, complete, rowsEmpty } = useSyncVirtualizer<
     HTMLDivElement,
     HTMLDivElement,
-    ThreadHistoryListContext,
-    ThreadHistoryRow,
-    ThreadHistoryCursor
+    ThreadHistoryRow
   >({
     listContextParams,
     scrollState,
@@ -426,16 +394,7 @@ function ChatSidebarHistory({
     overscan: THREAD_ROW_OVERSCAN,
     getScrollElement: useCallback(() => listRef.current, []),
     getRowKey: useCallback((thread: ThreadHistoryRow) => thread.threadId, []),
-    toStartRow: useCallback(
-      (thread: ThreadHistoryRow) => ({
-        pinned: thread.pinned,
-        updatedAt: thread.updatedAt,
-        threadId: thread.threadId,
-      }),
-      [],
-    ),
     getPageQuery,
-    getSingleQuery,
   })
 
   const virtualItems = virtualizer.getVirtualItems()
@@ -572,7 +531,7 @@ function ChatSidebarHistory({
 
   const preloadThreadMessages = useCallback(
     (threadId: string) => {
-      z.preload(queries.messages.byThread({ threadId }), CACHE_CHAT_NAV)
+      z.preload(queries.messages.byThread({ threadId }))
     },
     [z],
   )
@@ -633,7 +592,6 @@ function ChatSidebarHistory({
           dir: 'forward',
           inclusive: true,
         }),
-        CACHE_CHAT_NAV,
       )
     },
     /**
