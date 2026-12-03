@@ -394,4 +394,32 @@ describe('SyncClient', () => {
     await flush()
     expect(server.batches.map((batch) => batch.length).sort((a, b) => b - a)).toEqual([64, 6])
   })
+
+  it('keeps one request in flight per query and sends a single follow-up for changes meanwhile', async () => {
+    const server = fakeServer([thread({ threadId: 't1', title: 'A' })])
+    const sync = client(server)
+    const one = queries.threads.byId({ threadId: 't1' })
+    sync.retain(one)
+    await flush()
+    await flush()
+    const before = server.batches.length
+
+    server.hold()
+    const first = server.bump((t) => t.map((row) => ({ ...row, title: 'B' })))
+    void sync.applyPoke({ 'user:u1': first })
+    await flush()
+    // Three more changes land while that request is held.
+    for (const title of ['C', 'D', 'E']) {
+      const version = server.bump((t) => t.map((row) => ({ ...row, title })))
+      void sync.applyPoke({ 'user:u1': version })
+    }
+    await flush()
+    server.release()
+    await flush()
+    await flush()
+    await flush()
+
+    expect(server.batches.length - before).toBe(2)
+    expect((sync.view(one)[0] as any).title).toBe('E')
+  })
 })

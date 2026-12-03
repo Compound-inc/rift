@@ -20,7 +20,10 @@ query language and permission layer. Replace the transport and the client.
 - `POST /api/sync/query` runs a batch of named queries with the caller's
   context, through Zero's `zeroNodePg` adapter (ZQL compiled to SQL), exactly
   as zero-cache's query endpoint applied them. Each result carries the scopes
-  it depends on, their current versions and an HMAC grant per scope.
+  it depends on, their current versions and an HMAC grant per scope. A scope
+  the caller may not watch (an org they left) is replaced by their own
+  `user:` scope, which membership changes bump, so regaining access wakes the
+  query.
 - `POST /api/sync/mutate` runs one named mutator in a transaction and returns
   the scopes the transaction bumped. App errors come back as values with the
   same shape as Zero's `MutatorResultDetails`. Receipts in
@@ -51,8 +54,10 @@ query language and permission layer. Replace the transport and the client.
   query's own AST (`ast-eval.ts`). `EXISTS` subqueries evaluate to unknown,
   which passes.
 - The client tracks the highest version it has heard of per scope (pokes,
-  mutation results). A live query is refetched while its snapshot is behind
-  that, or predates the last reconnect, until a fetch succeeds.
+  mutation results, query responses). A live query is refetched while its
+  snapshot is behind that, or predates the last reconnect, until a fetch
+  succeeds. Each query has at most one request in flight; changes meanwhile
+  queue a single follow-up.
 - A confirmed mutation carries the scope versions it committed at. A snapshot
   whose grants are at least that new already contains the write, so the ops
   stop applying to it; the write is dropped once every live query reading its

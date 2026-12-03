@@ -87,14 +87,16 @@ describe('ChatThreadSession recovery', () => {
     expect(markFailed).not.toHaveBeenCalled()
   })
 
-  it('drops its own marker after a normal finish without marking the thread failed', async () => {
+  it('settles the marker once its turn is over, in this instance too', async () => {
+    // Covers a turn whose finalization could not write its status; after a
+    // normal finish the conditional update changes nothing.
     const { session, state } = await makeSession()
     active.set('t1', { userId: 'u1', streamId: 's1' })
     await session.fetch(turn('t1'))
     active.clear()
     await session.alarm()
+    expect(markFailed).toHaveBeenCalledOnce()
     expect(state.data.has('generation')).toBe(false)
-    expect(markFailed).not.toHaveBeenCalled()
   })
 
   it('does not write a marker for a rejected turn', async () => {

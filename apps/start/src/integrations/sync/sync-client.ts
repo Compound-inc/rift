@@ -2,7 +2,7 @@ import { mustGetMutator } from '@rocicorp/zero'
 import type { ZeroContext } from '@/integrations/zero/schema'
 import { mutators } from '@/integrations/zero/mutators'
 import { compileQuery, namedQuery } from '@/lib/shared/sync/named-query'
-import type { QueryRequestLike } from '@/lib/shared/sync/named-query'
+import type { CompiledQuery, QueryRequestLike } from '@/lib/shared/sync/named-query'
 import { MAX_QUERIES_PER_BATCH } from '@/lib/shared/sync/protocol'
 import type {
   SyncIdentity,
@@ -81,12 +81,16 @@ type Entry = {
   grants: Map<string, SyncScopeGrant>
   /** Connection epoch the snapshot was fetched in. */
   epoch: number
+  /** When the snapshot was fetched; the freshest copy of a row wins in mutator reads. */
+  fetchedAt: number
   refCount: number
   lastUsed: number
-  requestedSeq: number
-  appliedSeq: number
-  /** Requests for this query currently in flight. */
-  inFlight: number
+  /**
+   * A request for this query is in flight (at most one at a time). Asking
+   * again meanwhile queues a single follow-up, sent when it settles, so
+   * answers always arrive in order.
+   */
+  inFlight: boolean
   view: QueryView
 }
 
@@ -219,11 +223,10 @@ export class SyncClient {
       data: undefined,
       grants: new Map(),
       epoch: 0,
+      fetchedAt: 0,
       refCount: 0,
       lastUsed: Date.now(),
-      requestedSeq: 0,
-      appliedSeq: 0,
-      inFlight: 0,
+      inFlight: false,
       view: [shape.singular ? undefined : [], { type: 'unknown' }],
     }
     this.entries.set(key, entry)
@@ -311,9 +314,9 @@ export class SyncClient {
   }
 
   /**
-   * Queues a fetch for the next microtask batch. A caller asking while a
-   * fetch is in flight gets a new one, so it sees changes made after the
-   * earlier request started.
+   * Queues a fetch for the next microtask batch. If the query already has a
+   * request in flight, the fetch waits for it and goes out right after, so a
+   * change made after the earlier request started is still picked up.
    */
   private scheduleFetch(key: string): Promise<void> {
     const queued = this.queued.get(key)
@@ -323,45 +326,51 @@ export class SyncClient {
       resolve = r
     })
     this.queued.set(key, { promise, resolve })
-    if (!this.fetchScheduled) {
-      this.fetchScheduled = true
-      queueMicrotask(() => void this.flushFetches())
-    }
+    if (!this.entries.get(key)?.inFlight) this.scheduleFlush()
     return promise
   }
 
+  private scheduleFlush() {
+    if (this.fetchScheduled) return
+    this.fetchScheduled = true
+    queueMicrotask(() => void this.flushFetches())
+  }
+
+  /** Sends every queued query that has no request in flight, in batches. */
   private async flushFetches() {
     this.fetchScheduled = false
-    const items = [...this.queued]
-    this.queued.clear()
-    const batch: Array<{ entry: Entry; seq: number }> = []
-    for (const [key] of items) {
+    const batch: Array<{ entry: Entry; resolve: () => void }> = []
+    for (const [key, item] of this.queued) {
       const entry = this.entries.get(key)
-      if (entry) batch.push({ entry, seq: ++entry.requestedSeq })
+      if (entry?.inFlight) continue // follow-up, sent when that request settles
+      this.queued.delete(key)
+      // A follow-up the previous answer already satisfied is not sent.
+      if (entry && this.needsFetch(entry)) batch.push({ entry, resolve: item.resolve })
+      else item.resolve()
     }
     const chunks: Array<typeof batch> = []
     for (let i = 0; i < batch.length; i += MAX_QUERIES_PER_BATCH) {
       chunks.push(batch.slice(i, i + MAX_QUERIES_PER_BATCH))
     }
-    try {
-      await Promise.all(chunks.map((chunk) => this.fetchBatch(chunk)))
-    } finally {
-      for (const [, item] of items) item.resolve()
-    }
+    await Promise.all(chunks.map((chunk) => this.fetchBatch(chunk)))
   }
 
-  private async fetchBatch(batch: ReadonlyArray<{ entry: Entry; seq: number }>) {
-    // Counted until the answer is applied, not just received: other batches
+  private async fetchBatch(batch: ReadonlyArray<{ entry: Entry; resolve: () => void }>) {
+    // In flight until the answer is applied, not just received: other batches
     // answering in between must not refetch these as never fetched.
-    for (const { entry } of batch) entry.inFlight += 1
+    for (const { entry } of batch) entry.inFlight = true
     try {
-      await this.fetchAndApply(batch)
+      await this.fetchAndApply(batch.map(({ entry }) => entry))
     } finally {
-      for (const { entry } of batch) entry.inFlight -= 1
+      for (const { entry, resolve } of batch) {
+        entry.inFlight = false
+        resolve()
+        if (this.queued.has(entry.key)) this.scheduleFlush()
+      }
     }
   }
 
-  private async fetchAndApply(batch: ReadonlyArray<{ entry: Entry; seq: number }>) {
+  private async fetchAndApply(batch: readonly Entry[]) {
     const epoch = this.epoch
     const targetsAtSend = new Map(this.targets)
     const response = await postJson<SyncQueryBatchResponse>(
@@ -370,7 +379,7 @@ export class SyncClient {
       {
         identity: this.identity,
         // `args` stays undefined for no-argument queries (JSON omits it).
-        queries: batch.map(({ entry }) => ({ key: entry.key, name: entry.name, args: entry.args })),
+        queries: batch.map((entry) => ({ key: entry.key, name: entry.name, args: entry.args })),
       },
       () => this.disposed,
     )
@@ -383,16 +392,16 @@ export class SyncClient {
     }
 
     const applied: Entry[] = []
-    for (const { entry, seq } of batch) {
+    for (const entry of batch) {
       const result = response.body.results[entry.key]
-      if (!result || seq < entry.appliedSeq) continue
+      if (!result) continue
       if (!result.ok) {
         console.warn(`[sync] query ${entry.name} failed: ${result.error}`)
         continue
       }
-      entry.appliedSeq = seq
       entry.source = 'server'
       entry.epoch = epoch
+      entry.fetchedAt = Date.now()
       entry.data = result.result.data ?? (entry.shape.singular ? undefined : [])
       entry.grants = new Map(result.result.scopes.map((grant) => [grant.scope, grant]))
       applied.push(entry)
@@ -416,12 +425,12 @@ export class SyncClient {
     // while the request was in flight (its answer may predate that commit);
     // comparing with targets from before the send keeps a version the server
     // cannot serve from looping.
-    const inBatch = new Set(batch.map(({ entry }) => entry.key))
+    const inBatch = new Set(batch.map((entry) => entry.key))
     for (const entry of this.entries.values()) {
       if (entry.refCount === 0 || !this.isBehind(entry)) continue
       const refetch = inBatch.has(entry.key)
         ? this.targetRoseSince(entry, targetsAtSend)
-        : entry.inFlight === 0
+        : !entry.inFlight
       if (refetch) void this.scheduleFetch(entry.key)
     }
     for (const entry of applied) this.render(entry)
@@ -463,6 +472,7 @@ export class SyncClient {
       }
       if (entry.source !== 'none') continue
       entry.source = 'disk'
+      entry.fetchedAt = snapshot.savedAt
       entry.data = snapshot.data
       entry.grants = new Map(snapshot.grants.map((grant) => [grant.scope, grant]))
       this.render(entry)
@@ -537,13 +547,16 @@ export class SyncClient {
       committed: null,
       confirmedAt: 0,
     }
-    // Registered before the local run so the next mutation sees these writes.
+    // Registered before the local run so its order matches the server's.
     this.pending.push(pending)
 
-    const run = this.localChain.then(() => this.runLocally(name, args, pending.ops))
+    // The run's writes stay private (it reads its own draft) until it succeeds.
+    const draft: Op[] = []
+    const run = this.localChain.then(() => this.runLocally(name, args, draft))
     this.localChain = run.catch(() => undefined)
     const ranLocally = run.then(
       () => {
+        pending.ops.push(...draft)
         pending.tables = new Set(pending.ops.map((op) => op.table))
         this.renderTouching(pending.tables)
         return true
@@ -587,20 +600,28 @@ export class SyncClient {
       : { type: 'error', error: { type: 'transport', message: response.message } }
   }
 
-  private async runLocally(name: string, args: unknown, ops: Op[]) {
+  private async runLocally(name: string, args: unknown, draft: Op[]) {
     const mutator = mustGetMutator(mutators, name) as unknown as {
       fn: (input: { args: unknown; ctx: ZeroContext; tx: unknown }) => Promise<void>
     }
-    const tx = recordingTransaction(ops, (query) =>
-      runLocalQuery(
-        query,
-        [...this.entries.values()]
-          .filter((entry) => entry.source !== 'none')
-          .map((entry) => ({ shape: entry.shape, data: entry.data })),
-        this.pending.flatMap((pending) => pending.ops),
-      ),
-    )
+    const tx = recordingTransaction(draft, (query) => this.readLocally(query, draft))
     await mutator.fn({ args, ctx: this.ctx, tx })
+  }
+
+  /**
+   * A mutator read: what the views show (each snapshot with exactly the ops it
+   * does not contain yet, freshest snapshot winning per row), plus writes not
+   * confirmed yet and this run's own draft.
+   */
+  private readLocally(query: CompiledQuery, draft: readonly Op[]): unknown {
+    const snapshots = [...this.entries.values()]
+      .filter((entry) => entry.source !== 'none')
+      .sort((a, b) => a.fetchedAt - b.fetchedAt)
+      .map((entry) => ({ shape: entry.shape, data: entry.view[0] }))
+    const unconfirmed = this.pending
+      .filter((pending) => !pending.committed)
+      .flatMap((pending) => pending.ops)
+    return runLocalQuery(query, snapshots, [...unconfirmed, ...draft])
   }
 
   /** The server committed: snapshots at these versions now contain the write. */

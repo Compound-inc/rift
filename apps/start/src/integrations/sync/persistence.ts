@@ -78,6 +78,11 @@ export class SnapshotStore {
 
   constructor(private readonly identity: string) {}
 
+  /** False once `clearSyncCache()` ran after this store was created. */
+  private isCurrent(): boolean {
+    return this.generation === cacheGeneration
+  }
+
   /** Opened on first use, so constructing a store does no I/O. */
   private get db(): Promise<IDBDatabase | null> {
     this.opened ??= openDb()
@@ -140,7 +145,7 @@ export class SnapshotStore {
 
   /** Debounced write; the latest snapshot per query wins. */
   save(snapshot: PersistedSnapshot) {
-    if (this.generation !== cacheGeneration) return
+    if (!this.isCurrent()) return
     this.queue.set(snapshot.key, snapshot)
     this.timer ??= setTimeout(() => void this.flush(), 500)
   }
@@ -149,12 +154,15 @@ export class SnapshotStore {
     this.timer = null
     const items = [...this.queue.values()]
     this.queue.clear()
-    if (items.length === 0 || this.generation !== cacheGeneration) return
+    if (items.length === 0 || !this.isCurrent()) return
     const db = await this.db
     if (!db) return
     try {
       // Trim first, in its own transaction, so a full disk still shrinks.
       await this.trim(db, items.map((item) => item.key))
+      // Re-checked right before each write: a wipe may have run while this
+      // flush was waiting on the database.
+      if (!this.isCurrent()) return
       const tx = db.transaction([META, BODIES], 'readwrite')
       for (const item of items) {
         const id = this.idFor(item.key)
@@ -173,7 +181,7 @@ export class SnapshotStore {
     const existing = new Set(metas.map((meta) => meta.id))
     const added = incomingKeys.filter((key) => !existing.has(this.idFor(key))).length
     const excess = metas.length + added - MAX_SNAPSHOTS_PER_IDENTITY
-    if (excess <= 0) return
+    if (excess <= 0 || !this.isCurrent()) return
     metas.sort((a, b) => a.savedAt - b.savedAt)
     const tx = db.transaction([META, BODIES], 'readwrite')
     for (const meta of metas.slice(0, excess)) {

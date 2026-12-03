@@ -123,7 +123,8 @@ export function overlay(shape: QueryShape, data: unknown, ops: readonly Op[]): u
 
 /**
  * Answers a mutator read (`tx.run`) from every cached snapshot plus pending
- * ops, the closest client-side equivalent of Zero's local replica.
+ * ops, the closest client-side equivalent of Zero's local replica. Snapshots
+ * come oldest first; a later copy of a row replaces an earlier one.
  */
 export function runLocalQuery(
   query: { readonly ast: AST; readonly format: { readonly singular: boolean } },

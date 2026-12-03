@@ -1,9 +1,6 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
 import { Effect } from 'effect'
 import { mustGetMutator } from '@rocicorp/zero'
-import type { ReadonlyJSONValue, ServerTransaction } from '@rocicorp/zero'
-import { zeroNodePg } from '@rocicorp/zero/server/adapters/pg'
-import { schema } from '@/integrations/zero/schema'
+import type { ReadonlyJSONValue } from '@rocicorp/zero'
 import type { ZeroContext } from '@/integrations/zero/schema'
 import { mutators } from '@/integrations/zero/mutators'
 import { projectVisibleToCaller } from '@/integrations/zero/project-access'
@@ -12,6 +9,9 @@ import { kickMemoryPurge } from '@/lib/backend/chat/runtime/memory-purge-runtime
 import { RagIndexerService, purgeDeletedThreadDocuments } from '@/lib/backend/rag'
 import { runUpstreamPostgresEffect } from '@/lib/backend/server-effect/runtime/upstream-postgres-runtime'
 import { nudgeSyncHub } from './nudge'
+import { GRANT_TTL_MS, grantedScopes, readScopeVersions, signScope } from './sync-grants'
+import { getZeroDatabase } from '@/lib/backend/chat/infra/zero/db'
+import type { ZeroServerTransaction } from '@/lib/backend/chat/infra/zero/db'
 import { requireZeroUpstreamPool } from '@/lib/backend/server-effect/infra/zero-upstream-pool'
 import { keepAlive } from '@/lib/backend/platform/request-scope'
 import { scopesForQuery } from '@/lib/shared/sync/scopes'
@@ -40,37 +40,17 @@ import type {
  * issued after checking the caller may see that object.
  */
 
-const GRANT_TTL_MS = 24 * 60 * 60 * 1000
 const DEDUP_RETENTION = "interval '2 days'"
 
 type QueryOutcome =
   | { readonly ok: true; readonly result: SyncQueryResult }
   | { readonly ok: false; readonly error: string }
 
-const createDb = () => zeroNodePg(schema, requireZeroUpstreamPool())
-let db: ReturnType<typeof createDb> | undefined
-function getDb(): ReturnType<typeof createDb> {
-  // The pool is a request-scoped facade (see zero-upstream-pool.ts), so one
-  // adapter instance can be shared across requests.
-  if (!db) db = createDb()
+/** Zero's server adapter over the request-scoped pool (shared with the chat services). */
+function getDb() {
+  const db = getZeroDatabase()
+  if (!db) throw new Error('Missing Postgres connection for sync')
   return db
-}
-
-export async function readScopeVersions(
-  scopes: readonly string[],
-): Promise<Record<string, number>> {
-  if (scopes.length === 0) return {}
-  const result = await requireZeroUpstreamPool().query<{
-    scope: string
-    version: string
-  }>(
-    'select scope, version::text as version from sync_scope_versions where scope = any($1::text[])',
-    [scopes],
-  )
-  const versions: Record<string, number> = {}
-  for (const scope of scopes) versions[scope] = 0
-  for (const row of result.rows) versions[row.scope] = Number(row.version)
-  return versions
 }
 
 function splitScope(scope: string): [string, string] {
@@ -155,7 +135,9 @@ export async function runSyncQueries(
       return { query, scopes: undefined, error: error instanceof Error ? error.message : String(error) }
     }
   })
-  const allScopes = [...new Set(planned.flatMap((p) => p.scopes ?? []))]
+  const userScope = `user:${ctx.userID}`
+  // The caller's own scope is always read: it stands in for refused scopes.
+  const allScopes = [...new Set([userScope, ...planned.flatMap((p) => p.scopes ?? [])])]
   const [versions, allowed] = await Promise.all([
     readScopeVersions(allScopes),
     authorizeScopes(allScopes, ctx),
@@ -172,8 +154,7 @@ export async function runSyncQueries(
       try {
         const query = compileQuery(namedQuery(plan.query.name, plan.query.args), ctx)
         const data = (await getDb().run(query as never)) as unknown
-        const grants: SyncScopeGrant[] = plan.scopes
-          .filter((scope) => allowed.has(scope))
+        const grants: SyncScopeGrant[] = grantedScopes(plan.scopes, allowed, userScope)
           .map((scope) => ({
             scope,
             version: versions[scope] ?? 0,
@@ -197,7 +178,7 @@ export class TransientSyncError extends Error {}
 
 /** Rows of a raw SQL statement inside a mutation's transaction. */
 async function rows(
-  tx: ServerTransaction<typeof schema, unknown>,
+  tx: ZeroServerTransaction,
   sql: string,
   params: unknown[],
 ): Promise<Array<Record<string, unknown>>> {
@@ -375,26 +356,4 @@ function isTransientDatabaseError(error: unknown): boolean {
 function describeError(error: unknown): string {
   if (isDatabaseError(error)) return `database_error:${String(error.code)}`
   return error instanceof Error ? error.message : String(error)
-}
-
-function scopeSigningKey(): string {
-  const secret = process.env.BETTER_AUTH_SECRET?.trim()
-  if (!secret) throw new Error('BETTER_AUTH_SECRET is required for sync')
-  return `rift-sync-scope:${secret}`
-}
-
-export function signScope(userId: string, scope: string, exp: number): string {
-  return createHmac('sha256', scopeSigningKey())
-    .update(`${userId}\n${scope}\n${exp}`)
-    .digest('base64url')
-}
-
-export function verifyScopeGrant(
-  userId: string,
-  grant: Pick<SyncScopeGrant, 'scope' | 'exp' | 'sig'>,
-): boolean {
-  if (typeof grant.exp !== 'number' || grant.exp < Date.now()) return false
-  const expected = Buffer.from(signScope(userId, grant.scope, grant.exp))
-  const provided = Buffer.from(String(grant.sig))
-  return expected.length === provided.length && timingSafeEqual(expected, provided)
 }

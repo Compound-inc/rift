@@ -4,7 +4,7 @@ import type { PlatformBindings, SyncHubRpc } from '@/lib/backend/platform/bindin
 import { withRequestScope } from '@/lib/backend/platform/request-scope'
 import { SYNC_USER_HEADER, parseClientMessage } from '@/lib/shared/sync/protocol'
 import type { SyncServerMessage } from '@/lib/shared/sync/protocol'
-import { readScopeVersions, verifyScopeGrant } from './sync-server'
+import { readScopeVersions, verifyScopeGrant } from './sync-grants'
 
 /**
  * SyncHub: holds every client's sync WebSocket and pokes clients when a scope

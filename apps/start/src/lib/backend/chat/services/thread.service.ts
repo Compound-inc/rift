@@ -542,38 +542,21 @@ User message: ${trimmedMessage}`,
         }) =>
           Effect.gen(function* () {
             const db = yield* loadDb({ requestId, threadId })
-            const thread = yield* Effect.tryPromise({
-              try: () => db.run(zql.thread.where('threadId', threadId).one()),
-              catch: (error) =>
-                new MessagePersistenceError({
-                  message: 'Failed to mark thread as failed',
-                  requestId,
-                  threadId,
-                  cause: String(error),
-                }),
-            })
-            if (!thread) return
-            if (thread.userId !== userId) return
-
-            if (
-              thread.generationStatus !== 'pending' &&
-              thread.generationStatus !== 'generation'
-            ) {
-              return
-            }
-
             const now = Date.now()
+            // One conditional statement: a turn that completed (or a newer one
+            // that already moved the status on) is never overwritten, however
+            // this races with finalization or recovery.
             yield* Effect.tryPromise({
-              try: async () => {
-                await db.transaction(async (tx) => {
-                  await tx.mutate.thread.update({
-                    id: thread.id,
-                    generationStatus: 'failed',
-                    updatedAt: now,
-                    lastMessageAt: now,
-                  })
-                })
-              },
+              try: () =>
+                db.transaction(async (tx) => {
+                  await tx.dbTransaction.query(
+                    `update threads
+                        set generation_status = 'failed', updated_at = $3, last_message_at = $3
+                      where thread_id = $1 and user_id = $2
+                        and generation_status in ('pending', 'generation')`,
+                    [threadId, userId, now],
+                  )
+                }),
               catch: (error) =>
                 new MessagePersistenceError({
                   message: 'Failed to mark thread as failed',
