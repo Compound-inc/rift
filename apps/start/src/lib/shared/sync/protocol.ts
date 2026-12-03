@@ -17,7 +17,9 @@ export type SyncScopeGrant = {
   readonly scope: string
   /** Scope version the accompanying data is at least as new as. */
   readonly version: number
-  /** HMAC over (user id, scope); lets the hub skip a database check. */
+  /** Expiry (epoch ms); clients refetch to get fresh grants. */
+  readonly exp: number
+  /** HMAC over (user id, scope, exp); lets the hub skip a database check. */
   readonly sig: string
 }
 

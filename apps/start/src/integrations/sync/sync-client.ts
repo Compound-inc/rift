@@ -61,6 +61,12 @@ type Op = {
 type Pending = {
   readonly id: string
   readonly ops: Op[]
+  /**
+   * After the server confirmed the mutation: query keys that must refetch
+   * successfully before the optimistic ops can be dropped. `null` while the
+   * mutation is still in flight.
+   */
+  awaiting: Set<string> | null
 }
 
 type Entry = {
@@ -99,6 +105,20 @@ const UNKNOWN_ONE: QueryView = Object.freeze([
 const MAX_CACHED_ENTRIES = 300
 const RECONNECT_DELAYS_MS = [250, 1_000, 2_500, 5_000, 10_000]
 const PING_INTERVAL_MS = 25_000
+/** No pong within this window means a half-open socket: reconnect. */
+const PONG_TIMEOUT_MS = 10_000
+/** Scopes of queries unused for this long are unsubscribed. */
+const SUBSCRIPTION_IDLE_MS = 10 * 60_000
+const MAINTENANCE_INTERVAL_MS = 60_000
+/** Refresh grants this long before they expire. */
+const GRANT_REFRESH_MARGIN_MS = 60 * 60_000
+
+/** Zero's server drops undefined fields before writing; match it locally. */
+function withoutUndefined(row: Row): Row {
+  const clean: Row = {}
+  for (const [key, value] of Object.entries(row)) if (value !== undefined) clean[key] = value
+  return clean
+}
 
 function stableStringify(value: unknown): string {
   if (value === undefined) return 'null'
@@ -172,12 +192,17 @@ export class SyncClient {
   private readonly queued = new Map<string, { promise: Promise<void>; resolve: () => void }>()
   private fetchScheduled = false
   private mutationChain: Promise<unknown> = Promise.resolve()
+  /** Local (optimistic) runs are serialized too, like Zero's client. */
+  private localChain: Promise<unknown> = Promise.resolve()
   private socket: WebSocket | null = null
   private socketAttempt = 0
   private socketTimer: ReturnType<typeof setTimeout> | null = null
   private pingTimer: ReturnType<typeof setInterval> | null = null
   private readonly subscribed = new Set<string>()
   private disposed = false
+  private pongTimer: ReturnType<typeof setTimeout> | null = null
+  private maintenanceTimer: ReturnType<typeof setInterval> | null = null
+  private readonly onWake = () => this.wake()
   private readonly snapshots: SnapshotStore | null
 
   constructor(
@@ -197,6 +222,11 @@ export class SyncClient {
     void this.restoreSnapshots()
     if (options.connectSocket !== false && typeof WebSocket !== 'undefined') {
       this.connect()
+      this.maintenanceTimer = setInterval(() => this.maintain(), MAINTENANCE_INTERVAL_MS)
+      if (typeof window !== 'undefined') {
+        window.addEventListener('online', this.onWake)
+        document.addEventListener('visibilitychange', this.onWake)
+      }
     }
   }
 
@@ -392,6 +422,7 @@ export class SyncClient {
         entry.scopes.set(grant.scope, Math.max(entry.scopes.get(grant.scope) ?? 0, grant.version))
       }
       grants.push(...result.result.scopes)
+      this.settleAwaiting(entry.key)
       this.rematerialize(entry)
       this.snapshots?.save({
         key: entry.key,
@@ -472,16 +503,23 @@ export class SyncClient {
   } {
     const id = crypto.randomUUID()
     const name = request.mutator.mutatorName
-    const ops: Op[] = []
-    const local = this.runClientMutator(name, request.args, ops).then(
+    // Registered before the local run so a mutation issued right after this
+    // one already sees these writes.
+    const pending: Pending = { id, ops: [], awaiting: null }
+    this.pending.push(pending)
+    const run = this.localChain.then(() => this.runClientMutator(name, request.args, pending.ops))
+    this.localChain = run.catch(() => undefined)
+    const local = run.then(
       () => {
-        if (ops.length > 0) {
-          this.pending.push({ id, ops })
-          this.rematerializeAll(new Set(ops.map((op) => op.table)))
+        if (pending.ops.length > 0) {
+          this.rematerializeAll(new Set(pending.ops.map((op) => op.table)))
+        } else {
+          this.removePending(id)
         }
         return true
       },
       (error) => {
+        this.dropPending(id)
         console.debug(`[sync] ${name} could not run locally; waiting for the server`, error)
         return false
       },
@@ -495,8 +533,7 @@ export class SyncClient {
         this.dropPending(id)
         return result
       }
-      await this.refetchScopes(result.scopes)
-      this.dropPending(id)
+      await this.confirmPending(pending, result.scopes)
       return { type: 'success' } as MutationPhaseResult
     })) as Promise<MutationPhaseResult>
 
@@ -504,6 +541,51 @@ export class SyncClient {
       ranLocally ? ({ type: 'success' } as MutationPhaseResult) : server,
     )
     return { client, server }
+  }
+
+  /**
+   * The server applied the mutation. Its optimistic ops stay until every live
+   * query depending on the bumped scopes has refetched successfully, so the
+   * screen never shows the pre-mutation state in between, even if a refetch
+   * fails and has to wait for a later poke or reconnect.
+   */
+  private async confirmPending(pending: Pending, scopes: Readonly<Record<string, number>>) {
+    // Also refetch live queries over tables this mutation wrote: a query
+    // whose first fetch is still in flight tracks no scopes yet, and its
+    // response may predate the commit.
+    const tables = new Set(pending.ops.map((op) => op.table))
+    const touching = [...this.entries.values()]
+      .filter(
+        (entry) =>
+          entry.refCount > 0 &&
+          (tables.has(entry.ast.table) ||
+            Object.values(entry.related).some((node) => tables.has(node.table))),
+      )
+      .map((entry) => entry.key)
+    const keys = [...new Set([...this.outdatedEntries(scopes), ...touching])]
+    if (!this.pending.includes(pending)) {
+      // Local run produced no ops; still refresh what changed.
+      await Promise.all(keys.map((key) => this.scheduleFetch(key)))
+      return
+    }
+    pending.awaiting = new Set(keys)
+    if (keys.length === 0) {
+      this.dropPending(pending.id)
+      return
+    }
+    await Promise.all(keys.map((key) => this.scheduleFetch(key)))
+  }
+
+  private settleAwaiting(key: string) {
+    for (const pending of [...this.pending]) {
+      if (!pending.awaiting?.delete(key)) continue
+      if (pending.awaiting.size === 0) this.dropPending(pending.id)
+    }
+  }
+
+  private removePending(id: string) {
+    const index = this.pending.findIndex((p) => p.id === id)
+    if (index >= 0) this.pending.splice(index, 1)
   }
 
   private dropPending(id: string) {
@@ -548,7 +630,7 @@ export class SyncClient {
   /** The subset of Zero's client Transaction that Rift's mutators use. */
   private createClientTransaction(ops: Op[]) {
     const record = (table: string, kind: Op['kind']) => async (value: Row) => {
-      ops.push({ table, kind, value: { ...value } })
+      ops.push({ table, kind, value: withoutUndefined(value) })
     }
     const mutate = new Proxy(
       {},
@@ -606,18 +688,25 @@ export class SyncClient {
     return q.format.singular ? result[0] : result
   }
 
-  /** Refetches live queries that depend on scopes newer than they have seen. */
-  private async refetchScopes(scopes: Readonly<Record<string, number>>) {
-    const waits: Promise<void>[] = []
+  /**
+   * Keys of live queries that depend on a scope newer than they have seen.
+   * Unmounted ones are only marked stale and refetch when used again.
+   */
+  private outdatedEntries(scopes: Readonly<Record<string, number>>): string[] {
+    const keys: string[] = []
     for (const entry of this.entries.values()) {
       const outdated = Object.entries(scopes).some(
         ([scope, version]) => entry.scopes.has(scope) && (entry.scopes.get(scope) ?? 0) < version,
       )
       if (!outdated) continue
-      if (entry.refCount > 0) waits.push(this.scheduleFetch(entry.key))
+      if (entry.refCount > 0) keys.push(entry.key)
       else entry.stale = true
     }
-    await Promise.all(waits)
+    return keys
+  }
+
+  private async refetchScopes(scopes: Readonly<Record<string, number>>) {
+    await Promise.all(this.outdatedEntries(scopes).map((key) => this.scheduleFetch(key)))
   }
 
   /** Handles a poke from the SyncHub: refetch what depends on newer scopes. */
@@ -628,7 +717,10 @@ export class SyncClient {
   // ------------------------------------------------------------- socket
 
   private subscribeGrants(grants: readonly SyncScopeGrant[]) {
-    const fresh = grants.filter((grant) => !this.subscribed.has(grant.scope))
+    const now = Date.now()
+    const fresh = grants.filter(
+      (grant) => !this.subscribed.has(grant.scope) && grant.exp > now,
+    )
     if (fresh.length === 0) return
     for (const grant of fresh) this.subscribed.add(grant.scope)
     this.send({ type: 'subscribe', grants: fresh })
@@ -652,7 +744,10 @@ export class SyncClient {
         entry.grants.map((grant) => ({ ...grant, version: entry.scopes.get(grant.scope) ?? grant.version })),
       )
       this.subscribeGrants(grants)
-      this.pingTimer = setInterval(() => this.send({ type: 'ping' }), PING_INTERVAL_MS)
+      this.pingTimer = setInterval(() => {
+        this.send({ type: 'ping' })
+        this.pongTimer ??= setTimeout(() => socket.close(), PONG_TIMEOUT_MS)
+      }, PING_INTERVAL_MS)
     }
     socket.onmessage = (event) => {
       let message: SyncServerMessage
@@ -661,24 +756,66 @@ export class SyncClient {
       } catch {
         return
       }
+      if (this.pongTimer) {
+        clearTimeout(this.pongTimer)
+        this.pongTimer = null
+      }
       if (message.type === 'poke') void this.applyPoke(message.scopes)
     }
     socket.onclose = () => {
       if (this.pingTimer) clearInterval(this.pingTimer)
+      if (this.pongTimer) clearTimeout(this.pongTimer)
       this.pingTimer = null
+      this.pongTimer = null
+      if (this.socket !== socket) return
       this.socket = null
       if (this.disposed) return
       const delay = RECONNECT_DELAYS_MS[Math.min(this.socketAttempt, RECONNECT_DELAYS_MS.length - 1)]
       this.socketAttempt += 1
-      this.socketTimer = setTimeout(() => {
-        this.connect()
-        // Anything could have changed while disconnected.
-        for (const entry of this.entries.values()) {
-          if (entry.refCount > 0) void this.scheduleFetch(entry.key)
-          else entry.stale = true
-        }
-      }, delay)
+      this.socketTimer = setTimeout(() => this.reconnect(), delay)
     }
+  }
+
+  /** Reconnects and refetches: anything could have changed while offline. */
+  private reconnect() {
+    if (this.disposed) return
+    if (this.socketTimer) clearTimeout(this.socketTimer)
+    this.socketTimer = null
+    this.connect()
+    for (const entry of this.entries.values()) {
+      if (entry.refCount > 0) void this.scheduleFetch(entry.key)
+      else entry.stale = true
+    }
+  }
+
+  /** Back online or tab visible again: recover a dead socket right away. */
+  private wake() {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    if (!this.socket || this.socket.readyState === WebSocket.CLOSED) {
+      this.socketAttempt = 0
+      this.reconnect()
+    }
+  }
+
+  /**
+   * Periodic upkeep: unsubscribe scopes no live or recently used query needs,
+   * and refetch live queries whose grants are close to expiring.
+   */
+  private maintain() {
+    const now = Date.now()
+    const needed = new Set<string>()
+    for (const entry of this.entries.values()) {
+      const active = entry.refCount > 0 || now - entry.lastUsed < SUBSCRIPTION_IDLE_MS
+      if (!active) continue
+      for (const scope of entry.scopes.keys()) needed.add(scope)
+      if (entry.refCount > 0 && entry.grants.some((g) => g.exp - now < GRANT_REFRESH_MARGIN_MS)) {
+        void this.scheduleFetch(entry.key)
+      }
+    }
+    const idle = [...this.subscribed].filter((scope) => !needed.has(scope))
+    if (idle.length === 0) return
+    for (const scope of idle) this.subscribed.delete(scope)
+    this.send({ type: 'unsubscribe', scopes: idle })
   }
 
   private evict() {
@@ -695,6 +832,12 @@ export class SyncClient {
     this.disposed = true
     if (this.socketTimer) clearTimeout(this.socketTimer)
     if (this.pingTimer) clearInterval(this.pingTimer)
+    if (this.pongTimer) clearTimeout(this.pongTimer)
+    if (this.maintenanceTimer) clearInterval(this.maintenanceTimer)
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('online', this.onWake)
+      document.removeEventListener('visibilitychange', this.onWake)
+    }
     this.socket?.close()
   }
 }

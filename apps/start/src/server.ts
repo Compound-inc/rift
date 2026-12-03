@@ -59,7 +59,9 @@ export default {
         // WebSocket upgrades bypass the router and middleware so nothing can
         // rewrite the 101 response.
         if (new URL(request.url).pathname === SYNC_SOCKET_PATH) {
-          return handleSyncSocket(request)
+          const response = await handleSyncSocket(request)
+          releaseScopeWhenDone(null)
+          return response
         }
         try {
           const response = await wwwRedirectMiddleware(request, () =>

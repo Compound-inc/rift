@@ -22,7 +22,8 @@ describe('sync scopes', () => {
 
   it('scopes queries to the caller and the ids in their arguments', () => {
     const ctx = { userID: 'u1', organizationId: 'o1' }
-    expect(scopesForQuery('messages.byThread', { threadId: 't1' }, ctx)).toEqual(['thread:t1'])
+    expect(scopesForQuery('messages.byThread', { threadId: 't1' }, ctx)).toEqual(['thread:t1', 'org:o1'])
+    expect(scopesForQuery('orgBilling.currentUsageSummary', undefined, ctx)).toEqual(['billing:o1'])
     expect(scopesForQuery('threads.historyPage', { limit: 1 }, ctx)).toEqual(['user:u1'])
     expect(scopesForQuery('projects.byId', { projectId: 'p1' }, ctx)).toEqual(['project:p1', 'org:o1'])
     expect(scopesForQuery('orgPolicy.current', undefined, { userID: 'u1' })).toEqual([])

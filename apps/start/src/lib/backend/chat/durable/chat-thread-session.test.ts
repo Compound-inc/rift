@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const markFailed = vi.fn()
 const active = new Map<string, { userId: string; streamId: string }>()
@@ -19,6 +19,9 @@ vi.mock('../runtime/chat-runtime', () => ({
 vi.mock('../services/thread.service', () => ({ ThreadService: {} }))
 vi.mock('../services/stream-resume.service', () => ({
   findActiveGenerationForThread: (threadId: string) => active.get(threadId) ?? null,
+}))
+vi.mock('@/lib/backend/platform/ai-default-provider', () => ({
+  installAiDefaultProviderOverride: () => undefined,
 }))
 vi.mock('../http/chat-route-handlers', () => ({
   handleChatRequest: vi.fn(async () => new Response('ok')),
@@ -59,6 +62,12 @@ function turn(threadId: string) {
     headers: { 'x-rift-thread-id': threadId },
   })
 }
+
+// The module graph is large; load it once with a generous budget so the
+// first test does not pay for it under a busy parallel run.
+beforeAll(async () => {
+  await import('./chat-thread-session')
+}, 30_000)
 
 beforeEach(() => {
   markFailed.mockReset()

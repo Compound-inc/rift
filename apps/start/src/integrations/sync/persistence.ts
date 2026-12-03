@@ -8,7 +8,8 @@ import type { SyncScopeGrant } from '@/lib/shared/sync/protocol'
  * Restored snapshots are shown with result type `unknown` and refetched
  * immediately; they are never treated as authoritative. Everything is keyed by
  * user and organization, so switching accounts never shows another identity's
- * rows. Failures (private mode, quota) silently disable the cache.
+ * rows, and `clearSyncCache()` wipes it on sign-out (rows can include
+ * attachment URLs). Failures (private mode, quota) silently disable the cache.
  */
 
 export type PersistedSnapshot = {
@@ -20,49 +21,80 @@ export type PersistedSnapshot = {
   readonly savedAt: number
 }
 
+type Meta = { id: string; identity: string; savedAt: number }
+
 const DB_NAME = 'rift-sync'
-const STORE = 'snapshots'
+const DB_VERSION = 2
+/** Full snapshot bodies. */
+const BODIES = 'snapshots'
+/** Small rows used to list and trim without loading bodies. */
+const META = 'meta'
 const MAX_SNAPSHOTS_PER_IDENTITY = 200
 
-function openDb(): Promise<IDBDatabase> | null {
-  if (typeof indexedDB === 'undefined') return null
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1)
+function openDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null)
+  return new Promise((resolve) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION)
     request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore(STORE, { keyPath: 'id' })
-      store.createIndex('identity', 'identity')
+      const db = request.result
+      for (const name of Array.from(db.objectStoreNames)) db.deleteObjectStore(name)
+      db.createObjectStore(BODIES, { keyPath: 'id' })
+      db.createObjectStore(META, { keyPath: 'id' }).createIndex('identity', 'identity')
     }
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
+    request.onerror = () => resolve(null)
+    request.onblocked = () => resolve(null)
+  })
+}
+
+function done(tx: IDBTransaction): Promise<boolean> {
+  return new Promise((resolve) => {
+    tx.oncomplete = () => resolve(true)
+    // Quota errors abort asynchronously; they surface here, not as throws.
+    tx.onabort = () => resolve(false)
+    tx.onerror = () => resolve(false)
+  })
+}
+
+function all<T>(request: IDBRequest): Promise<T[]> {
+  return new Promise((resolve) => {
+    request.onsuccess = () => resolve((request.result as T[] | undefined) ?? [])
+    request.onerror = () => resolve([])
   })
 }
 
 export class SnapshotStore {
-  private db: Promise<IDBDatabase> | null
+  private readonly db = openDb()
   private readonly queue = new Map<string, PersistedSnapshot>()
   private timer: ReturnType<typeof setTimeout> | null = null
 
-  constructor(private readonly identity: string) {
-    this.db = openDb()?.catch(() => null as never) ?? null
+  constructor(private readonly identity: string) {}
+
+  private idFor(key: string) {
+    return `${this.identity}\u0000${key}`
   }
 
   async loadAll(): Promise<PersistedSnapshot[]> {
-    const db = await this.db?.catch(() => null)
+    const db = await this.db
     if (!db) return []
-    return new Promise((resolve) => {
-      const request = db
-        .transaction(STORE, 'readonly')
-        .objectStore(STORE)
-        .index('identity')
-        .getAll(this.identity)
-      request.onsuccess = () =>
-        resolve(
-          (request.result as Array<PersistedSnapshot & { id: string }>).sort(
-            (a, b) => b.savedAt - a.savedAt,
-          ),
-        )
-      request.onerror = () => resolve([])
-    })
+    try {
+      const tx = db.transaction([META, BODIES], 'readonly')
+      const metas = await all<Meta>(tx.objectStore(META).index('identity').getAll(this.identity))
+      metas.sort((a, b) => b.savedAt - a.savedAt)
+      const bodies = await Promise.all(
+        metas.map(
+          (meta) =>
+            new Promise<PersistedSnapshot | undefined>((resolve) => {
+              const request = tx.objectStore(BODIES).get(meta.id)
+              request.onsuccess = () => resolve(request.result as PersistedSnapshot | undefined)
+              request.onerror = () => resolve(undefined)
+            }),
+        ),
+      )
+      return bodies.filter((body): body is PersistedSnapshot => Boolean(body))
+    } catch {
+      return []
+    }
   }
 
   /** Debounced write; the latest snapshot per query wins. */
@@ -75,24 +107,48 @@ export class SnapshotStore {
     this.timer = null
     const items = [...this.queue.values()]
     this.queue.clear()
-    const db = await this.db?.catch(() => null)
+    const db = await this.db
     if (!db || items.length === 0) return
     try {
-      const tx = db.transaction(STORE, 'readwrite')
-      const store = tx.objectStore(STORE)
+      // Trim first, in its own transaction, so a full disk still shrinks.
+      await this.trim(db, items.length)
+      const tx = db.transaction([META, BODIES], 'readwrite')
       for (const item of items) {
-        store.put({ ...item, id: `${this.identity}\u0000${item.key}`, identity: this.identity })
+        const id = this.idFor(item.key)
+        tx.objectStore(BODIES).put({ ...item, id })
+        tx.objectStore(META).put({ id, identity: this.identity, savedAt: item.savedAt } satisfies Meta)
       }
-      // Keep the newest snapshots for this identity only.
-      const all = store.index('identity').getAll(this.identity)
-      all.onsuccess = () => {
-        const rows = (all.result as Array<PersistedSnapshot & { id: string }>).sort(
-          (a, b) => b.savedAt - a.savedAt,
-        )
-        for (const stale of rows.slice(MAX_SNAPSHOTS_PER_IDENTITY)) store.delete(stale.id)
-      }
+      await done(tx)
     } catch {
-      // Quota or a closed database: the cache is an optimization only.
+      // The cache is an optimization only.
     }
+  }
+
+  private async trim(db: IDBDatabase, incoming: number) {
+    const read = db.transaction(META, 'readonly')
+    const metas = await all<Meta>(read.objectStore(META).index('identity').getAll(this.identity))
+    const excess = metas.length + incoming - MAX_SNAPSHOTS_PER_IDENTITY
+    if (excess <= 0) return
+    metas.sort((a, b) => a.savedAt - b.savedAt)
+    const tx = db.transaction([META, BODIES], 'readwrite')
+    for (const meta of metas.slice(0, excess)) {
+      tx.objectStore(META).delete(meta.id)
+      tx.objectStore(BODIES).delete(meta.id)
+    }
+    await done(tx)
+  }
+}
+
+/** Deletes every cached snapshot for every identity (call on sign-out). */
+export async function clearSyncCache(): Promise<void> {
+  const db = await openDb()
+  if (!db) return
+  try {
+    const tx = db.transaction([META, BODIES], 'readwrite')
+    tx.objectStore(META).clear()
+    tx.objectStore(BODIES).clear()
+    await done(tx)
+  } catch {
+    // Nothing cached or storage unavailable.
   }
 }

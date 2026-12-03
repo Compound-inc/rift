@@ -13,7 +13,7 @@ import type {
   SyncQueryBatchRequest,
   SyncQueryBatchResponse,
 } from '@/lib/shared/sync/protocol'
-import { runSyncMutation, runSyncQuery } from './sync-server'
+import { TransientSyncError, runSyncMutation, runSyncQueries } from './sync-server'
 
 /**
  * HTTP handlers for Rift sync. Kept framework-agnostic (Request -> Response)
@@ -49,6 +49,22 @@ async function resolveContext(request: Request): Promise<ZeroContext> {
     : { userID: auth.userId, isAnonymous: auth.isAnonymous }
 }
 
+/**
+ * CSRF guard for cookie-authenticated endpoints: JSON only (no simple-request
+ * form posts) and, when the browser sends an Origin, it must be this app.
+ */
+function rejectCrossSite(request: Request): Response | null {
+  const type = request.headers.get('content-type') ?? ''
+  if (!type.toLowerCase().startsWith('application/json')) {
+    return json({ error: 'Expected application/json' }, 415)
+  }
+  const origin = request.headers.get('origin')
+  if (origin && origin !== new URL(request.url).origin) {
+    return json({ error: 'Cross-site request' }, 403)
+  }
+  return null
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -57,6 +73,8 @@ function json(body: unknown, status = 200): Response {
 }
 
 export async function handleSyncQuery(request: Request): Promise<Response> {
+  const rejected = rejectCrossSite(request)
+  if (rejected) return rejected
   let ctx: ZeroContext
   try {
     ctx = await resolveContext(request)
@@ -68,26 +86,13 @@ export async function handleSyncQuery(request: Request): Promise<Response> {
     return json({ error: 'Invalid query batch' }, 400)
   }
 
-  const results: Record<string, SyncQueryBatchResponse['results'][string]> = {}
-  await Promise.all(
-    body.queries.map(async (query) => {
-      try {
-        results[query.key] = {
-          ok: true,
-          result: await runSyncQuery({ name: query.name, args: query.args, ctx }),
-        }
-      } catch (error) {
-        results[query.key] = {
-          ok: false,
-          error: error instanceof Error ? error.message : String(error),
-        }
-      }
-    }),
-  )
+  const results = await runSyncQueries(body.queries, ctx)
   return json({ results } satisfies SyncQueryBatchResponse)
 }
 
 export async function handleSyncMutate(request: Request): Promise<Response> {
+  const rejected = rejectCrossSite(request)
+  if (rejected) return rejected
   let ctx: ZeroContext
   try {
     ctx = await resolveContext(request)
@@ -95,11 +100,20 @@ export async function handleSyncMutate(request: Request): Promise<Response> {
     return json({ error: 'Unauthorized' }, 401)
   }
   const body = (await request.json().catch(() => null)) as SyncMutationRequest | null
-  if (!body || typeof body.name !== 'string') {
+  if (!body || typeof body.name !== 'string' || typeof body.id !== 'string' || !body.id) {
     return json({ error: 'Invalid mutation' }, 400)
   }
 
-  const result = await runSyncMutation({ name: body.name, args: body.args, ctx })
+  let result: Awaited<ReturnType<typeof runSyncMutation>>
+  try {
+    result = await runSyncMutation({ id: body.id, name: body.name, args: body.args, ctx })
+  } catch (error) {
+    if (error instanceof TransientSyncError) {
+      // Safe to retry: the server de-duplicates by mutation id.
+      return json({ error: 'Temporarily unavailable', retryable: true }, 503)
+    }
+    throw error
+  }
 
   if (result.type === 'error' && result.error.message.includes('branch_version_conflict')) {
     keepAlive(

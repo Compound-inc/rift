@@ -14,6 +14,16 @@ declare module 'cloudflare:workers' {
     getAlarm: () => Promise<number | null>
     setAlarm: (scheduledTime: number | Date) => Promise<void>
     deleteAlarm: () => Promise<void>
+    /** SQLite storage (Durable Objects declared with new_sqlite_classes). */
+    readonly sql: {
+      exec: (
+        query: string,
+        ...bindings: unknown[]
+      ) => {
+        toArray: () => Array<Record<string, unknown>>
+        one: () => Record<string, unknown>
+      }
+    }
   }
 
   export interface DurableObjectState {

@@ -70,7 +70,23 @@ export function useSyncVirtualizer<
     readonly TRow[] | undefined,
     { readonly type: 'complete' | 'unknown' },
   ]
-  const rows = data ?? []
+  // Raising the limit changes the query key, and the new key starts empty.
+  // Keep the previous page on screen until the larger one arrives so the
+  // list (and scroll position) never collapses during "load more".
+  const previousRows = useRef<readonly TRow[]>([])
+  const previousContextKey = useRef(listContextKey)
+  if (previousContextKey.current !== listContextKey) {
+    previousContextKey.current = listContextKey
+    previousRows.current = []
+  }
+  const fetched = data ?? []
+  const rows =
+    details.type !== 'complete' && fetched.length < previousRows.current.length
+      ? previousRows.current
+      : fetched
+  if (details.type === 'complete' || fetched.length >= previousRows.current.length) {
+    previousRows.current = fetched
+  }
   const complete = details.type === 'complete'
   const mayHaveMore = rows.length >= limit
   const count = rows.length + (mayHaveMore || !complete ? 1 : 0)

@@ -28,6 +28,9 @@ function fakeServer(initialThreads: Array<Record<string, unknown>>) {
     if (name === 'threads.rename') {
       threads = threads.map((t) => (t.threadId === args.threadId ? { ...t, title: args.title, userSetTitle: true } : t))
     }
+    if (name === 'threads.create') {
+      threads = [...threads, thread({ threadId: args.threadId, title: 'Nuevo Chat', updatedAt: args.createdAt })]
+    }
     if (name === 'threads.setPinned') {
       threads = threads.map((t) => (t.threadId === args.threadId ? { ...t, pinned: args.pinned } : t))
     }
@@ -36,6 +39,7 @@ function fakeServer(initialThreads: Array<Record<string, unknown>>) {
   }
   let releaseQuery: (() => void) | null = null
   let holdQueries = false
+  let failQueries = 0
 
   const fetchImpl = vi.fn(async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body))
@@ -43,6 +47,10 @@ function fakeServer(initialThreads: Array<Record<string, unknown>>) {
       return Response.json(mutationResult(body.name, body.args))
     }
     if (holdQueries) await new Promise<void>((resolve) => (releaseQuery = resolve))
+    if (failQueries > 0) {
+      failQueries -= 1
+      return new Response('down', { status: 503 })
+    }
     batches.push(body.queries.map((q: any) => q.name))
     const results: Record<string, unknown> = {}
     for (const q of body.queries) {
@@ -57,7 +65,7 @@ function fakeServer(initialThreads: Array<Record<string, unknown>>) {
             : sorted
       results[q.key] = {
         ok: true,
-        result: { data, scopes: [{ scope: 'user:u1', version, sig: 's' }] },
+        result: { data, scopes: [{ scope: 'user:u1', version, exp: Date.now() + 60_000, sig: 's' }] },
       }
     }
     return Response.json({ results })
@@ -78,6 +86,9 @@ function fakeServer(initialThreads: Array<Record<string, unknown>>) {
     release() {
       holdQueries = false
       releaseQuery?.()
+    },
+    failNextQueries(count: number) {
+      failQueries = count
     },
     bump(change: (t: typeof threads) => typeof threads) {
       threads = change(threads)
@@ -185,6 +196,48 @@ describe('SyncClient', () => {
     const result = sync.mutate(mutators.threads.setPinned({ threadId: 't1', pinned: true }))
     expect(await result.client).toEqual({ type: 'success' })
     expect(server.threads[0].pinned).toBe(true)
+  })
+
+  it('lets a mutation issued right after another see its optimistic writes', async () => {
+    const server = fakeServer([])
+    const sync = client(server)
+    const one = queries.threads.byId({ threadId: 'n2' })
+    sync.retain(one)
+    server.hold()
+    sync.mutate(
+      mutators.threads.create({ threadId: 'n2', createdAt: 5, modelId: 'alibaba/qwen3.8-omni-flash', disabledToolKeys: [] }),
+    )
+    // Same tick: rename reads the thread created above.
+    const rename = sync.mutate(mutators.threads.rename({ threadId: 'n2', title: 'Second' }))
+    expect(await rename.client).toEqual({ type: 'success' })
+    expect((sync.getView(sync.keyFor(one))![0] as any)?.title).toBe('Second')
+    server.release()
+  })
+
+  it('keeps a confirmed optimistic write until a refetch succeeds', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const server = fakeServer([thread({ threadId: 't1', title: 'Old' })])
+      const sync = client(server)
+      const one = queries.threads.byId({ threadId: 't1' })
+      sync.retain(one)
+      await vi.advanceTimersByTimeAsync(10)
+
+      // Every refetch attempt fails: the confirmed rename must stay on screen.
+      server.failNextQueries(100)
+      const result = sync.mutate(mutators.threads.rename({ threadId: 't1', title: 'New' }))
+      await result.client
+      await vi.advanceTimersByTimeAsync(30_000)
+      await result.server
+      expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('New')
+
+      // Later the server is reachable again and a poke arrives.
+      server.failNextQueries(0)
+      await sync.applyPoke({ 'user:u1': 999 })
+      expect((sync.getView(sync.keyFor(one))![0] as any).title).toBe('New')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('shows a created thread through byId before the server has it', async () => {

@@ -9,25 +9,34 @@ import { queries } from '@/integrations/zero/queries'
 import { mutators } from '@/integrations/zero/mutators'
 import { requireZeroUpstreamPool } from '@/lib/backend/server-effect/infra/zero-upstream-pool'
 import { scopesForQuery } from '@/lib/shared/sync/scopes'
-import type { SyncScope } from '@/lib/shared/sync/scopes'
 import type {
   SyncMutationResult,
   SyncQueryResult,
+  SyncScopeGrant,
 } from '@/lib/shared/sync/protocol'
 
 /**
- * Server half of Rift sync (replaces zero-cache + /api/zero/*).
+ * Server half of Rift sync (replaces zero-cache and its /api/zero/* endpoints).
  *
- * Queries and mutators keep their existing ZQL definitions in
- * `integrations/zero/`. The server runs them directly against Postgres through
- * Zero's `zeroNodePg` adapter (ZQL compiled to SQL), with the caller's context
- * applied exactly as zero-cache did, so permission filters are unchanged.
+ * Queries and mutators keep their ZQL definitions in `integrations/zero/`.
+ * The server runs them directly against Postgres through Zero's `zeroNodePg`
+ * adapter (ZQL compiled to SQL), with the caller's context applied exactly as
+ * zero-cache did, so permission filters are unchanged.
  *
- * Each query result carries the scopes it depends on, the current version of
- * those scopes (read before the query, so a concurrent write always shows up
- * as a newer version), and an HMAC signature per scope that lets the SyncHub
- * accept the subscription without another database round trip.
+ * Each query result carries the scopes it depends on, the version of each
+ * scope (read before the query runs, so any concurrent write shows up as a
+ * newer version later) and a signed, expiring grant that lets the SyncHub
+ * accept a subscription without touching the database. Grants for scopes
+ * named by client arguments (a thread id, a project id, an org id) are only
+ * issued after checking the caller may see that object.
  */
+
+const GRANT_TTL_MS = 24 * 60 * 60 * 1000
+const DEDUP_RETENTION = "interval '2 days'"
+
+type QueryOutcome =
+  | { readonly ok: true; readonly result: SyncQueryResult }
+  | { readonly ok: false; readonly error: string }
 
 const createDb = () => zeroNodePg(schema, requireZeroUpstreamPool())
 let db: ReturnType<typeof createDb> | undefined
@@ -55,77 +64,238 @@ export async function readScopeVersions(
   return versions
 }
 
-export async function runSyncQuery(input: {
-  readonly name: string
-  readonly args: unknown
-  readonly ctx: ZeroContext
-}): Promise<SyncQueryResult> {
-  const scopes = scopesForQuery(input.name, input.args, input.ctx)
-  const versions = await readScopeVersions(scopes)
-  const request = mustGetQuery(queries, input.name)(
-    input.args as ReadonlyJSONValue | undefined,
+function splitScope(scope: string): [string, string] {
+  const index = scope.indexOf(':')
+  return index < 0 ? [scope, ''] : [scope.slice(0, index), scope.slice(index + 1)]
+}
+
+/**
+ * Which of `scopes` the caller may watch. `user:` must be the caller; the
+ * others are checked against the database in at most three queries.
+ */
+async function authorizeScopes(
+  scopes: readonly string[],
+  ctx: ZeroContext,
+): Promise<Set<string>> {
+  const allowed = new Set<string>()
+  const threads: string[] = []
+  const projects: string[] = []
+  const orgs: string[] = []
+  for (const scope of scopes) {
+    const [kind, id] = splitScope(scope)
+    if (!id) continue
+    if (kind === 'user') {
+      if (id === ctx.userID) allowed.add(scope)
+    } else if (kind === 'thread') threads.push(id)
+    else if (kind === 'project') projects.push(id)
+    else if (kind === 'org' || kind === 'billing') orgs.push(id)
+  }
+
+  const pool = requireZeroUpstreamPool()
+  const none = { rows: [] as Array<{ id: string }> }
+  const [threadRows, projectRows, orgRows] = await Promise.all([
+    threads.length
+      ? pool.query<{ id: string }>(
+          'select thread_id as id from threads where thread_id = any($1::text[]) and user_id = $2',
+          [threads, ctx.userID],
+        )
+      : none,
+    projects.length
+      ? pool.query<{ id: string }>(
+          `select p.id from projects p
+            where p.id = any($1::text[]) and p.deleted_at is null
+              and (p.user_id = $2
+                or (p.visibility = 'org' and p.organization_id = $3
+                    and exists (select 1 from member m
+                                 where m."organizationId" = p.organization_id
+                                   and m."userId" = $2)))`,
+          [projects, ctx.userID, ctx.organizationId ?? null],
+        )
+      : none,
+    orgs.length
+      ? pool.query<{ id: string }>(
+          'select "organizationId" as id from member where "organizationId" = any($1::text[]) and "userId" = $2',
+          [orgs, ctx.userID],
+        )
+      : none,
+  ])
+  const visibleThreads = new Set(threadRows.rows.map((row) => row.id))
+  const visibleProjects = new Set(projectRows.rows.map((row) => row.id))
+  const memberOrgs = new Set(orgRows.rows.map((row) => row.id))
+  for (const scope of scopes) {
+    const [kind, id] = splitScope(scope)
+    if (kind === 'thread' && visibleThreads.has(id)) allowed.add(scope)
+    if (kind === 'project' && visibleProjects.has(id)) allowed.add(scope)
+    if ((kind === 'org' || kind === 'billing') && memberOrgs.has(id)) allowed.add(scope)
+  }
+  return allowed
+}
+
+/**
+ * Runs a batch of named queries for one caller. Scope versions are read once
+ * for the whole batch, before any query runs.
+ */
+export async function runSyncQueries(
+  batch: ReadonlyArray<{ readonly key: string; readonly name: string; readonly args: unknown }>,
+  ctx: ZeroContext,
+): Promise<Record<string, QueryOutcome>> {
+  const planned = batch.map((query) => {
+    try {
+      return { query, scopes: scopesForQuery(query.name, query.args, ctx), error: undefined }
+    } catch (error) {
+      return { query, scopes: undefined, error: error instanceof Error ? error.message : String(error) }
+    }
+  })
+  const allScopes = [...new Set(planned.flatMap((p) => p.scopes ?? []))]
+  const [versions, allowed] = await Promise.all([
+    readScopeVersions(allScopes),
+    authorizeScopes(allScopes, ctx),
+  ])
+  const exp = Date.now() + GRANT_TTL_MS
+
+  const results: Record<string, QueryOutcome> = {}
+  await Promise.all(
+    planned.map(async (plan) => {
+      if (!plan.scopes) {
+        results[plan.query.key] = { ok: false, error: plan.error ?? 'unknown_query' }
+        return
+      }
+      try {
+        const request = mustGetQuery(queries, plan.query.name)(
+          plan.query.args as ReadonlyJSONValue | undefined,
+        )
+        const query = addContextToQuery(request as never, ctx)
+        const data = (await getDb().run(query as never)) as unknown
+        const grants: SyncScopeGrant[] = plan.scopes
+          .filter((scope) => allowed.has(scope))
+          .map((scope) => ({
+            scope,
+            version: versions[scope] ?? 0,
+            exp,
+            sig: signScope(ctx.userID, scope, exp),
+          }))
+        results[plan.query.key] = {
+          ok: true,
+          result: { data: (data ?? null) as ReadonlyJSONValue, scopes: grants },
+        }
+      } catch (error) {
+        results[plan.query.key] = { ok: false, error: describeError(error) }
+      }
+    }),
   )
-  const query = addContextToQuery(request as never, input.ctx)
-  const data = (await getDb().run(query as never)) as unknown
-  return {
-    data: (data ?? null) as ReadonlyJSONValue,
-    scopes: scopes.map((scope) => ({
-      scope,
-      version: versions[scope] ?? 0,
-      sig: signScope(input.ctx.userID, scope),
-    })),
+  return results
+}
+
+/** Thrown for failures worth retrying (connection loss, deadlock, overload). */
+export class TransientSyncError extends Error {}
+
+type RawTransaction = {
+  dbTransaction: {
+    query: (sql: string, params: readonly unknown[]) => Promise<Iterable<Record<string, unknown>>>
   }
 }
 
 /**
- * Runs a mutator server-side in one transaction. Mirrors Zero's push
- * semantics: app errors thrown by the mutator come back as values, not HTTP
- * failures, so the client can roll back its optimistic write and show the
- * message. Also returns the scopes the transaction bumped, so the caller can
- * refetch exactly what changed before dropping its optimistic state.
+ * Runs a mutator server-side in one transaction.
+ *
+ * - Mirrors Zero's push semantics: app errors thrown by the mutator come back
+ *   as values, so the client can roll back its optimistic write and show them.
+ * - De-duplicates by mutation id (`sync_mutation_results`, written in the
+ *   same transaction): a retry after a lost response returns the original
+ *   outcome instead of applying the mutation twice.
+ * - Returns the scopes the transaction bumped with their new versions (read
+ *   after commit, since bumps happen at commit), so the client can refetch
+ *   exactly what changed before dropping its optimistic state.
  */
 export async function runSyncMutation(input: {
+  readonly id: string
   readonly name: string
   readonly args: unknown
   readonly ctx: ZeroContext
 }): Promise<SyncMutationResult> {
-  const mutator = mustGetMutator(mutators, input.name)
+  let mutator: { fn: (input: { args: never; ctx: ZeroContext; tx: never }) => Promise<void> }
   try {
-    const bumped = await getDb().transaction(async (tx) => {
-      await mutator.fn({
-        args: input.args as never,
-        ctx: input.ctx,
-        tx: tx as never,
-      })
-      // The sync trigger records every scope it bumped in this transaction.
-      const raw = tx as unknown as {
-        dbTransaction: {
-          query: (
-            sql: string,
-            params: readonly unknown[],
-          ) => Promise<Iterable<{ scope: string; version: string }>>
-        }
+    mutator = mustGetMutator(mutators, input.name) as unknown as typeof mutator
+  } catch {
+    return { type: 'error', error: { type: 'app', message: 'unknown_mutator' } }
+  }
+
+  let changed: string[]
+  try {
+    changed = await getDb().transaction(async (tx) => {
+      const raw = (tx as unknown as RawTransaction).dbTransaction
+      const claimed = [
+        ...(await raw.query(
+          `insert into sync_mutation_results (id, user_id, result)
+           values ($1, $2, '{}'::jsonb) on conflict (id) do nothing returning id`,
+          [input.id, input.ctx.userID],
+        )),
+      ]
+      if (claimed.length === 0) {
+        const [previous] = [
+          ...(await raw.query(
+            'select result from sync_mutation_results where id = $1 and user_id = $2',
+            [input.id, input.ctx.userID],
+          )),
+        ]
+        return ((previous?.result as { scopes?: string[] } | undefined)?.scopes ?? []).slice()
       }
-      const changed = await raw.dbTransaction.query(
-        `select scope, version::text as version
-           from sync_scope_versions
-          where scope = any(string_to_array(nullif(current_setting('rift.sync_changed', true), ''), ','))`,
-        [],
-      )
-      const scopes: Record<string, number> = {}
-      for (const row of changed) scopes[row.scope] = Number(row.version)
+
+      await mutator.fn({ args: input.args as never, ctx: input.ctx, tx: tx as never })
+
+      const [setting] = [
+        ...(await raw.query(
+          "select coalesce(current_setting('rift.sync_changed', true), '') as scopes",
+          [],
+        )),
+      ]
+      const scopes = String(setting?.scopes ?? '').split(',').filter(Boolean)
+      await raw.query('update sync_mutation_results set result = $2::jsonb where id = $1', [
+        input.id,
+        JSON.stringify({ scopes }),
+      ])
       return scopes
     })
-    return { type: 'success', scopes: bumped }
   } catch (error) {
-    return {
-      type: 'error',
-      error: {
-        type: 'app',
-        message: error instanceof Error ? error.message : String(error),
-      },
-    }
+    if (isTransientDatabaseError(error)) throw new TransientSyncError(describeError(error))
+    return { type: 'error', error: { type: 'app', message: describeError(error) } }
   }
+
+  if (Math.random() < 0.01) void pruneMutationResults()
+  return { type: 'success', scopes: await readScopeVersions(changed) }
+}
+
+async function pruneMutationResults() {
+  await requireZeroUpstreamPool()
+    .query(`delete from sync_mutation_results where created_at < now() - ${DEDUP_RETENTION}`)
+    .catch(() => undefined)
+}
+
+type PgError = { code?: unknown; severity?: unknown }
+
+function isDatabaseError(error: unknown): error is PgError {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    typeof (error as PgError).code === 'string' &&
+    typeof (error as PgError).severity === 'string'
+  )
+}
+
+/** SQLSTATE classes worth a retry: connection, conflict, resources, shutdown. */
+function isTransientDatabaseError(error: unknown): boolean {
+  if (error instanceof Error && /Connection terminated|ECONNRESET|ETIMEDOUT/i.test(error.message)) {
+    return true
+  }
+  if (!isDatabaseError(error)) return false
+  const code = String(error.code)
+  return ['08', '40', '53', '57'].some((klass) => code.startsWith(klass))
+}
+
+/** Mutator messages are app error codes; database errors are never echoed. */
+function describeError(error: unknown): string {
+  if (isDatabaseError(error)) return `database_error:${String(error.code)}`
+  return error instanceof Error ? error.message : String(error)
 }
 
 function scopeSigningKey(): string {
@@ -134,18 +304,18 @@ function scopeSigningKey(): string {
   return `rift-sync-scope:${secret}`
 }
 
-export function signScope(userId: string, scope: SyncScope | string): string {
+export function signScope(userId: string, scope: string, exp: number): string {
   return createHmac('sha256', scopeSigningKey())
-    .update(`${userId}\n${scope}`)
+    .update(`${userId}\n${scope}\n${exp}`)
     .digest('base64url')
 }
 
-export function verifyScopeSignature(
+export function verifyScopeGrant(
   userId: string,
-  scope: string,
-  sig: string,
+  grant: Pick<SyncScopeGrant, 'scope' | 'exp' | 'sig'>,
 ): boolean {
-  const expected = Buffer.from(signScope(userId, scope))
-  const provided = Buffer.from(sig)
+  if (typeof grant.exp !== 'number' || grant.exp < Date.now()) return false
+  const expected = Buffer.from(signScope(userId, grant.scope, grant.exp))
+  const provided = Buffer.from(String(grant.sig))
   return expected.length === provided.length && timingSafeEqual(expected, provided)
 }

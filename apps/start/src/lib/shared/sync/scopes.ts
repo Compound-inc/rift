@@ -14,6 +14,7 @@
 export type SyncScope =
   | `user:${string}`
   | `org:${string}`
+  | `billing:${string}`
   | `thread:${string}`
   | `project:${string}`
 
@@ -29,8 +30,15 @@ const str = (value: unknown): string | undefined =>
 
 const user = (ctx: SyncScopeContext): SyncScope => `user:${ctx.userID}`
 const org = (id: string | undefined): SyncScope[] => (id ? [`org:${id}`] : [])
-const thread = (id: string | undefined): SyncScope[] =>
-  id ? [`thread:${id}`] : []
+const billing = (id: string | undefined): SyncScope[] =>
+  id ? [`billing:${id}`] : []
+/**
+ * Thread contents are visible only while the thread's project is visible,
+ * which org membership changes can affect; watching the org covers that
+ * (project changes themselves fan out to `thread:` in the trigger).
+ */
+const thread = (id: string | undefined, ctx?: SyncScopeContext): SyncScope[] =>
+  id ? [`thread:${id}`, ...org(ctx?.organizationId)] : []
 const project = (id: string | undefined): SyncScope[] =>
   id ? [`project:${id}`] : []
 
@@ -45,9 +53,9 @@ const QUERY_SCOPES: Record<
 > = {
   'threads.archived': (_args, ctx) => [user(ctx)],
   'threads.historyPage': (_args, ctx) => [user(ctx)],
-  'threads.byId': (args, ctx) => [user(ctx), ...thread(str(args?.threadId))],
-  'compactions.byThread': (args) => thread(str(args?.threadId)),
-  'messages.byThread': (args) => thread(str(args?.threadId)),
+  'threads.byId': (args, ctx) => [user(ctx), ...thread(str(args?.threadId), ctx)],
+  'compactions.byThread': (args, ctx) => thread(str(args?.threadId), ctx),
+  'messages.byThread': (args, ctx) => thread(str(args?.threadId), ctx),
 
   'projects.list': (_args, ctx) => [user(ctx), ...org(ctx.organizationId)],
   'projects.byId': (args, ctx) => [
@@ -77,17 +85,13 @@ const QUERY_SCOPES: Record<
     ...org(ctx.organizationId),
   ],
 
-  'documents.byThread': (args) => thread(str(args?.threadId)),
-  'documents.version': (args) => thread(str(args?.threadId)),
+  'documents.byThread': (args, ctx) => thread(str(args?.threadId), ctx),
+  'documents.version': (args, ctx) => thread(str(args?.threadId), ctx),
 
-  'orgBilling.currentSummary': (args, ctx) => [
-    user(ctx),
-    ...org(str(args?.organizationId)),
-  ],
-  'orgBilling.currentUsageSummary': (_args, ctx) => [
-    user(ctx),
-    ...org(ctx.organizationId),
-  ],
+  // Subscription, entitlement and usage rows move on every chat turn; they
+  // have their own scope so they do not refetch the whole org's data.
+  'orgBilling.currentSummary': (args) => billing(str(args?.organizationId)),
+  'orgBilling.currentUsageSummary': (_args, ctx) => billing(ctx.organizationId),
   'orgKnowledge.list': (_args, ctx) => org(ctx.organizationId),
   'orgPolicy.current': (_args, ctx) => org(ctx.organizationId),
   'orgSettings.membersDirectory': (_args, ctx) => org(ctx.organizationId),

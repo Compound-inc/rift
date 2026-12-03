@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import type { DurableObjectState } from 'cloudflare:workers'
 import type { PlatformBindings } from '@/lib/backend/platform/bindings'
 import {
   releaseScopeWhenDone,
@@ -8,7 +9,7 @@ import type {
   SyncClientMessage,
   SyncServerMessage,
 } from '@/lib/shared/sync/protocol'
-import { readScopeVersions, verifyScopeSignature } from './sync-server'
+import { readScopeVersions, verifyScopeGrant } from './sync-server'
 import { SYNC_USER_HEADER } from './sync-http'
 
 /**
@@ -16,13 +17,14 @@ import { SYNC_USER_HEADER } from './sync-http'
  * they watch changes. This replaces zero-cache's replication + push.
  *
  * - Clients subscribe with scope grants issued alongside query results
- *   (signed per user, so no database check is needed here).
- * - Each socket's attachment records the newest version the client has seen
- *   per scope. Attachments survive hibernation, so the object can sleep with
- *   thousands of idle sockets and still compute exact diffs on wake.
- * - While sockets are connected, an alarm polls `sync_scope_versions` for the
- *   union of watched scopes (one indexed query per tick for all clients).
- *   Write paths call `/nudge` to poll immediately instead of waiting.
+ *   (signed per user with an expiry, so no database check is needed here).
+ * - Subscriptions live in this object's SQLite storage, one row per
+ *   (socket, scope, newest version the client has been told about). That
+ *   survives hibernation and has no per-socket size limit; a socket's
+ *   attachment only holds its id and user.
+ * - While sockets are connected, an alarm polls `sync_scope_versions` for
+ *   every watched scope (one indexed query per tick for all clients). Write
+ *   paths call `/nudge` to poll immediately instead of waiting.
  *
  * Pokes carry only scope names and versions, never data: clients refetch the
  * affected queries over HTTP, through the normal permission checks.
@@ -31,17 +33,26 @@ import { SYNC_USER_HEADER } from './sync-http'
  * sharding by user id is a mechanical change if it ever is not.
  */
 
-type SocketState = {
-  readonly userId: string
-  /** scope -> newest version this client has been told about */
-  scopes: Record<string, number>
-}
+type SocketTag = { readonly socketId: string; readonly userId: string }
 
 const POLL_INTERVAL_MS = 1_500
-const MAX_SCOPES_PER_SOCKET = 512
+const MAX_SCOPES_PER_SOCKET = 2_000
 
 export class SyncHub extends DurableObject<PlatformBindings> {
   private polling: Promise<void> | null = null
+
+  constructor(ctx: DurableObjectState, env: PlatformBindings) {
+    super(ctx, env)
+    this.ctx.storage.sql.exec(`
+      CREATE TABLE IF NOT EXISTS subs (
+        socket_id TEXT NOT NULL,
+        scope TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        PRIMARY KEY (socket_id, scope)
+      );
+      CREATE INDEX IF NOT EXISTS subs_scope ON subs (scope);
+    `)
+  }
 
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
@@ -58,7 +69,7 @@ export class SyncHub extends DurableObject<PlatformBindings> {
     const pair = new WebSocketPair()
     const [client, server] = Object.values(pair) as [WebSocket, WebSocket]
     this.ctx.acceptWebSocket(server)
-    server.serializeAttachment({ userId, scopes: {} } satisfies SocketState)
+    server.serializeAttachment({ socketId: crypto.randomUUID(), userId } satisfies SocketTag)
     await this.ensureAlarm()
     return new Response(null, { status: 101, webSocket: client } as ResponseInit)
   }
@@ -70,29 +81,40 @@ export class SyncHub extends DurableObject<PlatformBindings> {
     } catch {
       return
     }
-    const state = ws.deserializeAttachment() as SocketState | null
-    if (!state) return
+    const tag = ws.deserializeAttachment() as SocketTag | null
+    if (!tag) return
 
     switch (message.type) {
       case 'ping':
         send(ws, { type: 'pong' })
         return
       case 'unsubscribe':
-        for (const scope of message.scopes) delete state.scopes[scope]
-        ws.serializeAttachment(state)
+        for (const scope of message.scopes) {
+          this.ctx.storage.sql.exec(
+            'DELETE FROM subs WHERE socket_id = ? AND scope = ?',
+            tag.socketId,
+            scope,
+          )
+        }
         return
       case 'subscribe': {
+        const count = Number(
+          this.ctx.storage.sql
+            .exec('SELECT COUNT(*) AS n FROM subs WHERE socket_id = ?', tag.socketId)
+            .one().n,
+        )
         const accepted: string[] = []
-        for (const grant of message.grants) {
-          if (Object.keys(state.scopes).length >= MAX_SCOPES_PER_SOCKET) break
-          if (!verifyScopeSignature(state.userId, grant.scope, grant.sig)) continue
-          state.scopes[grant.scope] = Math.max(
-            state.scopes[grant.scope] ?? 0,
+        for (const grant of message.grants.slice(0, Math.max(0, MAX_SCOPES_PER_SOCKET - count))) {
+          if (!verifyScopeGrant(tag.userId, grant)) continue
+          this.ctx.storage.sql.exec(
+            `INSERT INTO subs (socket_id, scope, version) VALUES (?, ?, ?)
+             ON CONFLICT (socket_id, scope) DO UPDATE SET version = max(version, excluded.version)`,
+            tag.socketId,
+            grant.scope,
             grant.version,
           )
           accepted.push(grant.scope)
         }
-        ws.serializeAttachment(state)
         // Catch changes that landed between the query and this subscription.
         if (accepted.length > 0) {
           await this.withScope(() => this.pokeSockets([ws], accepted))
@@ -104,6 +126,7 @@ export class SyncHub extends DurableObject<PlatformBindings> {
   }
 
   override async webSocketClose(ws: WebSocket, code: number) {
+    this.forget(ws)
     try {
       ws.close(code, 'closed')
     } catch {
@@ -111,11 +134,24 @@ export class SyncHub extends DurableObject<PlatformBindings> {
     }
   }
 
+  override async webSocketError(ws: WebSocket) {
+    this.forget(ws)
+  }
+
   override async alarm() {
-    await this.withScope(() => this.poll())
-    if (this.ctx.getWebSockets().length > 0) {
-      await this.ctx.storage.setAlarm(Date.now() + POLL_INTERVAL_MS)
+    try {
+      await this.withScope(() => this.poll())
+    } finally {
+      // Keep polling while anyone is connected, even after a failed tick.
+      if (this.ctx.getWebSockets().length > 0) {
+        await this.ctx.storage.setAlarm(Date.now() + POLL_INTERVAL_MS)
+      }
     }
+  }
+
+  private forget(ws: WebSocket) {
+    const tag = ws.deserializeAttachment() as SocketTag | null
+    if (tag) this.ctx.storage.sql.exec('DELETE FROM subs WHERE socket_id = ?', tag.socketId)
   }
 
   private async ensureAlarm() {
@@ -133,30 +169,64 @@ export class SyncHub extends DurableObject<PlatformBindings> {
   }
 
   private async pokeSockets(sockets: WebSocket[], onlyScopes?: readonly string[]) {
-    const watched = new Set<string>()
+    const byId = new Map<string, WebSocket>()
     for (const ws of sockets) {
-      const state = ws.deserializeAttachment() as SocketState | null
-      for (const scope of Object.keys(state?.scopes ?? {})) {
-        if (!onlyScopes || onlyScopes.includes(scope)) watched.add(scope)
+      const tag = ws.deserializeAttachment() as SocketTag | null
+      if (tag) byId.set(tag.socketId, ws)
+    }
+    if (!onlyScopes) this.pruneDeadSockets()
+
+    const rows = this.ctx.storage.sql
+      .exec('SELECT socket_id, scope, version FROM subs')
+      .toArray() as Array<{ socket_id: string; scope: string; version: number }>
+    const relevant = rows.filter(
+      (row) => byId.has(row.socket_id) && (!onlyScopes || onlyScopes.includes(row.scope)),
+    )
+    if (relevant.length === 0) return
+
+    const versions = await readScopeVersions([...new Set(relevant.map((row) => row.scope))])
+    const pokes = new Map<string, Record<string, number>>()
+    for (const row of relevant) {
+      const current = versions[row.scope]
+      if (current === undefined || current <= row.version) continue
+      const changed = pokes.get(row.socket_id) ?? {}
+      changed[row.scope] = current
+      pokes.set(row.socket_id, changed)
+    }
+
+    for (const [socketId, changed] of pokes) {
+      // One bad socket must not stop pokes for everyone else.
+      try {
+        for (const [scope, version] of Object.entries(changed)) {
+          this.ctx.storage.sql.exec(
+            'UPDATE subs SET version = ? WHERE socket_id = ? AND scope = ?',
+            version,
+            socketId,
+            scope,
+          )
+        }
+        send(byId.get(socketId)!, { type: 'poke', scopes: changed })
+      } catch (error) {
+        console.warn('sync_hub.poke_failed', socketId, error)
       }
     }
-    if (watched.size === 0) return
+  }
 
-    const versions = await readScopeVersions([...watched])
-    for (const ws of sockets) {
-      const state = ws.deserializeAttachment() as SocketState | null
-      if (!state) continue
-      const changed: Record<string, number> = {}
-      for (const [scope, seen] of Object.entries(state.scopes)) {
-        const current = versions[scope]
-        if (current !== undefined && current > seen) {
-          changed[scope] = current
-          state.scopes[scope] = current
-        }
+  /** Drops rows for sockets that vanished while the object hibernated. */
+  private pruneDeadSockets() {
+    const live = new Set(
+      this.ctx
+        .getWebSockets()
+        .map((ws) => (ws.deserializeAttachment() as SocketTag | null)?.socketId)
+        .filter((id): id is string => Boolean(id)),
+    )
+    const known = this.ctx.storage.sql
+      .exec('SELECT DISTINCT socket_id FROM subs')
+      .toArray() as Array<{ socket_id: string }>
+    for (const { socket_id } of known) {
+      if (!live.has(socket_id)) {
+        this.ctx.storage.sql.exec('DELETE FROM subs WHERE socket_id = ?', socket_id)
       }
-      if (Object.keys(changed).length === 0) continue
-      ws.serializeAttachment(state)
-      send(ws, { type: 'poke', scopes: changed })
     }
   }
 
