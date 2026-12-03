@@ -97,6 +97,33 @@ export class SnapshotStore {
     }
   }
 
+  /** Drops queued writes (identity is going away). */
+  cancel() {
+    if (this.timer) clearTimeout(this.timer)
+    this.timer = null
+    this.queue.clear()
+  }
+
+  /** Removes snapshots cached for any other identity. */
+  async purgeOtherIdentities() {
+    const db = await this.db
+    if (!db) return
+    try {
+      const read = db.transaction(META, 'readonly')
+      const metas = await all<Meta>(read.objectStore(META).getAll())
+      const others = metas.filter((meta) => meta.identity !== this.identity)
+      if (others.length === 0) return
+      const tx = db.transaction([META, BODIES], 'readwrite')
+      for (const meta of others) {
+        tx.objectStore(META).delete(meta.id)
+        tx.objectStore(BODIES).delete(meta.id)
+      }
+      await done(tx)
+    } catch {
+      // Best effort.
+    }
+  }
+
   /** Debounced write; the latest snapshot per query wins. */
   save(snapshot: PersistedSnapshot) {
     this.queue.set(snapshot.key, snapshot)
@@ -111,7 +138,7 @@ export class SnapshotStore {
     if (!db || items.length === 0) return
     try {
       // Trim first, in its own transaction, so a full disk still shrinks.
-      await this.trim(db, items.length)
+      await this.trim(db, items.map((item) => item.key))
       const tx = db.transaction([META, BODIES], 'readwrite')
       for (const item of items) {
         const id = this.idFor(item.key)
@@ -124,10 +151,12 @@ export class SnapshotStore {
     }
   }
 
-  private async trim(db: IDBDatabase, incoming: number) {
+  private async trim(db: IDBDatabase, incomingKeys: readonly string[]) {
     const read = db.transaction(META, 'readonly')
     const metas = await all<Meta>(read.objectStore(META).index('identity').getAll(this.identity))
-    const excess = metas.length + incoming - MAX_SNAPSHOTS_PER_IDENTITY
+    const existing = new Set(metas.map((meta) => meta.id))
+    const added = incomingKeys.filter((key) => !existing.has(this.idFor(key))).length
+    const excess = metas.length + added - MAX_SNAPSHOTS_PER_IDENTITY
     if (excess <= 0) return
     metas.sort((a, b) => a.savedAt - b.savedAt)
     const tx = db.transaction([META, BODIES], 'readwrite')

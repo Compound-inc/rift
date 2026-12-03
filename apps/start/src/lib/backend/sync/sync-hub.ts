@@ -37,9 +37,12 @@ type SocketTag = { readonly socketId: string; readonly userId: string }
 
 const POLL_INTERVAL_MS = 1_500
 const MAX_SCOPES_PER_SOCKET = 2_000
+/** Rows of sockets lost during hibernation are swept every this many polls. */
+const PRUNE_EVERY_POLLS = 40
 
 export class SyncHub extends DurableObject<PlatformBindings> {
   private polling: Promise<void> | null = null
+  private pollsSincePrune = 0
 
   constructor(ctx: DurableObjectState, env: PlatformBindings) {
     super(ctx, env)
@@ -117,7 +120,7 @@ export class SyncHub extends DurableObject<PlatformBindings> {
         }
         // Catch changes that landed between the query and this subscription.
         if (accepted.length > 0) {
-          await this.withScope(() => this.pokeSockets([ws], accepted))
+          await this.withScope(() => this.pokeScopes(accepted, tag.socketId))
         }
         await this.ensureAlarm()
         return
@@ -162,39 +165,65 @@ export class SyncHub extends DurableObject<PlatformBindings> {
 
   private poll(): Promise<void> {
     // Nudges and alarms can overlap; one database read serves both.
-    this.polling ??= this.pokeSockets(this.ctx.getWebSockets()).finally(() => {
+    this.polling ??= this.pollAll().finally(() => {
       this.polling = null
     })
     return this.polling
   }
 
-  private async pokeSockets(sockets: WebSocket[], onlyScopes?: readonly string[]) {
+  private async pollAll() {
+    if (++this.pollsSincePrune >= PRUNE_EVERY_POLLS) {
+      this.pollsSincePrune = 0
+      this.pruneDeadSockets()
+    }
+    const scopes = (
+      this.ctx.storage.sql.exec('SELECT DISTINCT scope FROM subs').toArray() as Array<{
+        scope: string
+      }>
+    ).map((row) => row.scope)
+    await this.pokeScopes(scopes)
+  }
+
+  /**
+   * Reads the current version of `scopes` and pokes every socket (optionally
+   * only `onlySocketId`) holding an older one. The diff runs in SQLite per
+   * changed scope, so a tick touches only rows that actually need a poke.
+   */
+  private async pokeScopes(scopes: readonly string[], onlySocketId?: string) {
+    if (scopes.length === 0) return
+    const versions = await readScopeVersions(scopes)
+    const pokes = new Map<string, Record<string, number>>()
+    for (const [scope, current] of Object.entries(versions)) {
+      const behind = (
+        onlySocketId
+          ? this.ctx.storage.sql.exec(
+              'SELECT socket_id FROM subs WHERE scope = ? AND version < ? AND socket_id = ?',
+              scope,
+              current,
+              onlySocketId,
+            )
+          : this.ctx.storage.sql.exec(
+              'SELECT socket_id FROM subs WHERE scope = ? AND version < ?',
+              scope,
+              current,
+            )
+      ).toArray() as Array<{ socket_id: string }>
+      for (const { socket_id } of behind) {
+        const changed = pokes.get(socket_id) ?? {}
+        changed[scope] = current
+        pokes.set(socket_id, changed)
+      }
+    }
+    if (pokes.size === 0) return
+
     const byId = new Map<string, WebSocket>()
-    for (const ws of sockets) {
+    for (const ws of this.ctx.getWebSockets()) {
       const tag = ws.deserializeAttachment() as SocketTag | null
       if (tag) byId.set(tag.socketId, ws)
     }
-    if (!onlyScopes) this.pruneDeadSockets()
-
-    const rows = this.ctx.storage.sql
-      .exec('SELECT socket_id, scope, version FROM subs')
-      .toArray() as Array<{ socket_id: string; scope: string; version: number }>
-    const relevant = rows.filter(
-      (row) => byId.has(row.socket_id) && (!onlyScopes || onlyScopes.includes(row.scope)),
-    )
-    if (relevant.length === 0) return
-
-    const versions = await readScopeVersions([...new Set(relevant.map((row) => row.scope))])
-    const pokes = new Map<string, Record<string, number>>()
-    for (const row of relevant) {
-      const current = versions[row.scope]
-      if (current === undefined || current <= row.version) continue
-      const changed = pokes.get(row.socket_id) ?? {}
-      changed[row.scope] = current
-      pokes.set(row.socket_id, changed)
-    }
-
     for (const [socketId, changed] of pokes) {
+      const ws = byId.get(socketId)
+      if (!ws) continue
       // One bad socket must not stop pokes for everyone else.
       try {
         for (const [scope, version] of Object.entries(changed)) {
@@ -205,7 +234,7 @@ export class SyncHub extends DurableObject<PlatformBindings> {
             scope,
           )
         }
-        send(byId.get(socketId)!, { type: 'poke', scopes: changed })
+        send(ws, { type: 'poke', scopes: changed })
       } catch (error) {
         console.warn('sync_hub.poke_failed', socketId, error)
       }

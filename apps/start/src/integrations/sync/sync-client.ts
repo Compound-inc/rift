@@ -62,11 +62,12 @@ type Pending = {
   readonly id: string
   readonly ops: Op[]
   /**
-   * After the server confirmed the mutation: query keys that must refetch
-   * successfully before the optimistic ops can be dropped. `null` while the
-   * mutation is still in flight.
+   * After the server confirmed the mutation: query key -> lowest fetch
+   * sequence that was issued after the commit. Each must be answered before
+   * the optimistic ops can be dropped. `null` while still in flight.
    */
-  awaiting: Set<string> | null
+  awaiting: Map<string, number> | null
+  confirmedAt: number
 }
 
 type Entry = {
@@ -112,6 +113,8 @@ const SUBSCRIPTION_IDLE_MS = 10 * 60_000
 const MAINTENANCE_INTERVAL_MS = 60_000
 /** Refresh grants this long before they expire. */
 const GRANT_REFRESH_MARGIN_MS = 60 * 60_000
+/** A confirmed write whose queries never refetch is dropped after this. */
+const CONFIRMED_PENDING_MAX_AGE_MS = 60_000
 
 /** Zero's server drops undefined fields before writing; match it locally. */
 function withoutUndefined(row: Row): Row {
@@ -236,6 +239,9 @@ export class SyncClient {
    * answered is left alone.
    */
   private async restoreSnapshots() {
+    // Rows cached for any other identity (signed out in another tab, expired
+    // session) are removed as soon as a different identity starts.
+    void this.snapshots?.purgeOtherIdentities()
     const restored = (await this.snapshots?.loadAll()) ?? []
     for (const snapshot of restored) {
       if (this.disposed) return
@@ -300,7 +306,8 @@ export class SyncClient {
     const entry = this.ensureEntry(request)
     entry.refCount += 1
     entry.lastUsed = Date.now()
-    if (entry.stale || !entry.hasServerData) this.scheduleFetch(entry.key)
+    const grantsExpiring = entry.grants.some((g) => g.exp - Date.now() < GRANT_REFRESH_MARGIN_MS)
+    if (entry.stale || !entry.hasServerData || grantsExpiring) this.scheduleFetch(entry.key)
     else this.subscribeGrants(entry.grants)
     return () => {
       entry.refCount = Math.max(0, entry.refCount - 1)
@@ -422,7 +429,7 @@ export class SyncClient {
         entry.scopes.set(grant.scope, Math.max(entry.scopes.get(grant.scope) ?? 0, grant.version))
       }
       grants.push(...result.result.scopes)
-      this.settleAwaiting(entry.key)
+      this.settleAwaiting(entry.key, seq)
       this.rematerialize(entry)
       this.snapshots?.save({
         key: entry.key,
@@ -505,7 +512,7 @@ export class SyncClient {
     const name = request.mutator.mutatorName
     // Registered before the local run so a mutation issued right after this
     // one already sees these writes.
-    const pending: Pending = { id, ops: [], awaiting: null }
+    const pending: Pending = { id, ops: [], awaiting: null, confirmedAt: 0 }
     this.pending.push(pending)
     const run = this.localChain.then(() => this.runClientMutator(name, request.args, pending.ops))
     this.localChain = run.catch(() => undefined)
@@ -568,7 +575,11 @@ export class SyncClient {
       await Promise.all(keys.map((key) => this.scheduleFetch(key)))
       return
     }
-    pending.awaiting = new Set(keys)
+    // Only a fetch issued after this point reflects the commit.
+    pending.awaiting = new Map(
+      keys.map((key) => [key, (this.entries.get(key)?.requestedSeq ?? 0) + 1]),
+    )
+    pending.confirmedAt = Date.now()
     if (keys.length === 0) {
       this.dropPending(pending.id)
       return
@@ -576,10 +587,12 @@ export class SyncClient {
     await Promise.all(keys.map((key) => this.scheduleFetch(key)))
   }
 
-  private settleAwaiting(key: string) {
+  private settleAwaiting(key: string, seq: number) {
     for (const pending of [...this.pending]) {
-      if (!pending.awaiting?.delete(key)) continue
-      if (pending.awaiting.size === 0) this.dropPending(pending.id)
+      const minSeq = pending.awaiting?.get(key)
+      if (minSeq === undefined || seq < minSeq) continue
+      pending.awaiting!.delete(key)
+      if (pending.awaiting!.size === 0) this.dropPending(pending.id)
     }
   }
 
@@ -803,6 +816,13 @@ export class SyncClient {
    */
   private maintain() {
     const now = Date.now()
+    // A confirmed write whose queries never refetched (errors, eviction)
+    // must not override newer server data forever.
+    for (const pending of [...this.pending]) {
+      if (pending.awaiting && now - pending.confirmedAt > CONFIRMED_PENDING_MAX_AGE_MS) {
+        this.dropPending(pending.id)
+      }
+    }
     const needed = new Set<string>()
     for (const entry of this.entries.values()) {
       const active = entry.refCount > 0 || now - entry.lastUsed < SUBSCRIPTION_IDLE_MS
@@ -825,6 +845,8 @@ export class SyncClient {
       .sort((a, b) => a.lastUsed - b.lastUsed)
     for (const entry of idle.slice(0, this.entries.size - MAX_CACHED_ENTRIES)) {
       this.entries.delete(entry.key)
+      // An evicted query can no longer confirm anything.
+      this.settleAwaiting(entry.key, Number.MAX_SAFE_INTEGER)
     }
   }
 
@@ -834,6 +856,7 @@ export class SyncClient {
     if (this.pingTimer) clearInterval(this.pingTimer)
     if (this.pongTimer) clearTimeout(this.pongTimer)
     if (this.maintenanceTimer) clearInterval(this.maintenanceTimer)
+    this.snapshots?.cancel()
     if (typeof window !== 'undefined') {
       window.removeEventListener('online', this.onWake)
       document.removeEventListener('visibilitychange', this.onWake)

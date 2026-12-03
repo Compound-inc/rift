@@ -8,6 +8,7 @@ import type { ZeroContext } from '@/integrations/zero/schema'
 import { queries } from '@/integrations/zero/queries'
 import { mutators } from '@/integrations/zero/mutators'
 import { requireZeroUpstreamPool } from '@/lib/backend/server-effect/infra/zero-upstream-pool'
+import { keepAlive } from '@/lib/backend/platform/request-scope'
 import { scopesForQuery } from '@/lib/shared/sync/scopes'
 import type {
   SyncMutationResult,
@@ -95,11 +96,11 @@ async function authorizeScopes(
   const none = { rows: [] as Array<{ id: string }> }
   const [threadRows, projectRows, orgRows] = await Promise.all([
     threads.length
-      ? pool.query<{ id: string }>(
-          'select thread_id as id from threads where thread_id = any($1::text[]) and user_id = $2',
-          [threads, ctx.userID],
+      ? pool.query<{ id: string; user_id: string }>(
+          'select thread_id as id, user_id from threads where thread_id = any($1::text[])',
+          [threads],
         )
-      : none,
+      : { rows: [] as Array<{ id: string; user_id: string }> },
     projects.length
       ? pool.query<{ id: string }>(
           `select p.id from projects p
@@ -119,12 +120,17 @@ async function authorizeScopes(
         )
       : none,
   ])
-  const visibleThreads = new Set(threadRows.rows.map((row) => row.id))
+  // A thread that does not exist yet is grantable: its first queries run
+  // before `threads.create` commits, and ids are random UUIDs. Only someone
+  // else's existing thread is refused.
+  const foreignThreads = new Set(
+    threadRows.rows.filter((row) => row.user_id !== ctx.userID).map((row) => row.id),
+  )
   const visibleProjects = new Set(projectRows.rows.map((row) => row.id))
   const memberOrgs = new Set(orgRows.rows.map((row) => row.id))
   for (const scope of scopes) {
     const [kind, id] = splitScope(scope)
-    if (kind === 'thread' && visibleThreads.has(id)) allowed.add(scope)
+    if (kind === 'thread' && !foreignThreads.has(id)) allowed.add(scope)
     if (kind === 'project' && visibleProjects.has(id)) allowed.add(scope)
     if ((kind === 'org' || kind === 'billing') && memberOrgs.has(id)) allowed.add(scope)
   }
@@ -261,7 +267,7 @@ export async function runSyncMutation(input: {
     return { type: 'error', error: { type: 'app', message: describeError(error) } }
   }
 
-  if (Math.random() < 0.01) void pruneMutationResults()
+  if (Math.random() < 0.01) keepAlive(pruneMutationResults())
   return { type: 'success', scopes: await readScopeVersions(changed) }
 }
 

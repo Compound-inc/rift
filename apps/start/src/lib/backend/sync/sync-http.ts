@@ -176,6 +176,10 @@ export async function handleSyncSocket(request: Request): Promise<Response> {
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
     return new Response('Expected WebSocket', { status: 426 })
   }
+  const origin = request.headers.get('origin')
+  if (origin && origin !== new URL(request.url).origin) {
+    return new Response('Cross-site WebSocket', { status: 403 })
+  }
   let ctx: ZeroContext
   try {
     ctx = await resolveContext(request)
