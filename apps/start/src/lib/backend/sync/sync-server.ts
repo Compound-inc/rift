@@ -229,12 +229,14 @@ export async function runSyncMutation(input: MutationInput): Promise<SyncMutatio
 
       await mutator.fn({ args: input.args as never, ctx: input.ctx, tx: tx as never })
 
+      // A JSON array of scope names (migration 20261207), decoded by Postgres.
       const [setting] = await rows(
         tx,
-        "select coalesce(current_setting('rift.sync_changed', true), '') as scopes",
+        `select coalesce(nullif(current_setting('rift.sync_changed', true), '')::jsonb, '[]'::jsonb)
+                as scopes`,
         [],
       )
-      const scopes = String(setting?.scopes ?? '').split(',').filter(Boolean)
+      const scopes = ((setting?.scopes as string[] | undefined) ?? []).slice()
       await rows(
         tx,
         'update sync_mutation_results set result = $3::jsonb where user_id = $1 and id = $2',

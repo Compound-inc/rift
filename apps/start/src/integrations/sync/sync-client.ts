@@ -229,7 +229,7 @@ export class SyncClient {
       view: [shape.singular ? undefined : [], { type: 'unknown' }],
     }
     this.entries.set(key, entry)
-    this.evict()
+    this.evict(entry)
     // Same derivation as every later view, so a query first used after an
     // optimistic write (navigating to a thread just created) shows it.
     this.render(entry)
@@ -614,7 +614,7 @@ export class SyncClient {
   private readLocally(query: CompiledQuery, draft: readonly Op[]): unknown {
     const snapshots = [...this.entries.values()]
       .filter((entry) => entry.source !== 'none')
-      .map((entry) => ({ shape: entry.shape, data: entry.view[0], grants: entry.grants }))
+      .map((entry) => ({ shape: entry.shape, data: entry.view[0] }))
     const unconfirmed = this.pending
       .filter((pending) => !pending.committed)
       .flatMap((pending) => pending.ops)
@@ -676,10 +676,22 @@ export class SyncClient {
     this.socket?.retainOnly(needed)
   }
 
-  private evict() {
+  /**
+   * Drops the least recently used idle entries over the cap. An entry with a
+   * request queued or in flight is not idle: dropping it would let a second
+   * entry for the same key fetch alongside it.
+   */
+  private evict(keep: Entry) {
     if (this.entries.size <= MAX_CACHED_ENTRIES) return
     const idle = [...this.entries.values()]
-      .filter((entry) => entry.refCount === 0 && !this.listeners.has(entry.key))
+      .filter(
+        (entry) =>
+          entry !== keep &&
+          entry.refCount === 0 &&
+          !entry.inFlight &&
+          !this.queued.has(entry.key) &&
+          !this.listeners.has(entry.key),
+      )
       .sort((a, b) => a.lastUsed - b.lastUsed)
     for (const entry of idle.slice(0, this.entries.size - MAX_CACHED_ENTRIES)) {
       this.entries.delete(entry.key)

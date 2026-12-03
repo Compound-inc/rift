@@ -4,49 +4,46 @@ import { compileQuery, queryShape } from '@/lib/shared/sync/named-query'
 import { AmbiguousLocalRead, relatedTree, runLocalQuery } from './overlay'
 
 const ctx = { userID: 'u1', organizationId: 'o1', isAnonymous: false }
-const query = queryShape(compileQuery(queries.threads.byId({ threadId: 't1' }), ctx))
+const byId = (threadId: string) =>
+  queryShape(compileQuery(queries.threads.byId({ threadId }), ctx))
+const query = byId('t1')
 const shape = { ast: query.ast, singular: true, related: relatedTree(query.ast) }
 
-const row = (title: string) => ({
-  id: 't1',
-  threadId: 't1',
+const thread = (threadId: string, overrides: Record<string, unknown> = {}) => ({
+  id: threadId,
+  threadId,
   userId: 'u1',
-  title,
+  title: 'Title',
   visibility: 'visible',
   ownerOrgId: 'o1',
+  ...overrides,
 })
-const grants = (versions: Record<string, number>) =>
-  new Map(Object.entries(versions).map(([scope, version]) => [scope, { scope, version, exp: 0, sig: '' }]))
-const read = (snapshots: Array<{ title: string; versions: Record<string, number> }>) =>
+const read = (q: typeof query, rows: Array<Record<string, unknown>>) =>
   runLocalQuery(
-    query,
-    snapshots.map(({ title, versions }) => ({ shape, data: row(title), grants: grants(versions) })),
+    q,
+    rows.map((data) => ({ shape, data })),
     [],
   ) as { title: string } | undefined
 
 describe('runLocalQuery', () => {
-  it('uses the copy that is newest on the scopes the copies share, in any order', () => {
-    const detail = { title: 'Newer', versions: { 'user:u1': 11, 'thread:t1': 4 } }
-    const history = { title: 'Older', versions: { 'user:u1': 10 } }
-    expect(read([detail, history])?.title).toBe('Newer')
-    expect(read([history, detail])?.title).toBe('Newer')
+  it('uses a row whose cached copies agree, comparing JSON columns by value', () => {
+    const a = thread('t1', { activeChildByParent: { m1: 'm2' } })
+    const b = thread('t1', { activeChildByParent: { m1: 'm2' } })
+    expect(read(query, [a, b])?.title).toBe('Title')
   })
 
-  it('accepts copies that agree even when their versions cannot be compared', () => {
-    const a = { title: 'Same', versions: { 'user:u1': 10 } }
-    const b = { title: 'Same', versions: { 'thread:t1': 3 } }
-    expect(read([a, b])?.title).toBe('Same')
+  it('refuses to guess between disagreeing copies of a row the read needs', () => {
+    expect(() =>
+      read(query, [thread('t1', { title: 'One' }), thread('t1', { title: 'Two' })]),
+    ).toThrow(AmbiguousLocalRead)
   })
 
-  it('refuses to guess between disagreeing copies with no shared scope', () => {
-    const a = { title: 'One', versions: { 'user:u1': 10 } }
-    const b = { title: 'Two', versions: { 'thread:t1': 3 } }
-    expect(() => read([a, b])).toThrow(AmbiguousLocalRead)
-  })
-
-  it('treats equal versions as no evidence when copies disagree', () => {
-    const a = { title: 'One', versions: { 'user:u1': 10 } }
-    const b = { title: 'Two', versions: { 'user:u1': 10 } }
-    expect(() => read([a, b])).toThrow(AmbiguousLocalRead)
+  it('ignores disagreeing copies of rows the read cannot match', () => {
+    const rows = [
+      thread('t1', { title: 'Wanted' }),
+      thread('t2', { title: 'One' }),
+      thread('t2', { title: 'Two' }),
+    ]
+    expect(read(query, rows)?.title).toBe('Wanted')
   })
 })

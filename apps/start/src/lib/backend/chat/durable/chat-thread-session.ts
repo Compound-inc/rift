@@ -57,6 +57,14 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
    * its stream is registered, so recovery must not run while one is in here.
    */
   private turnsStarting = 0
+  /**
+   * The marker as it was before the current run of overlapping POSTs began,
+   * and whether any of them started a turn. Restored only when the last one
+   * finishes and none did, so a rejected request never removes the marker of
+   * one still setting up.
+   */
+  private setup: { readonly previous: Promise<GenerationMarker | undefined>; started: boolean } | null =
+    null
 
   override async fetch(request: Request): Promise<Response> {
     installAiDefaultProviderOverride(this.env)
@@ -65,21 +73,32 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
       const threadId = readForwardedThreadId(request)
       if (!threadId) return handleChatRequest(request)
       this.turnsStarting += 1
+      const setup = (this.setup ??= {
+        previous: this.ctx.storage.get<GenerationMarker>(MARKER_KEY),
+        started: false,
+      })
       try {
         // Armed for the whole request, so a restart mid-request is covered.
-        const previous = await this.ctx.storage.get<GenerationMarker>(MARKER_KEY)
         await this.armRecovery(threadId)
         const response = await handleChatRequest(request)
-        if (!response.ok && !findActiveGenerationForThread(threadId)) {
-          // Rejected before starting a turn: it owns no thread status, so it
-          // must not leave recovery behind (a new thread is `pending` until
-          // its first turn, and recovery would fail it).
-          if (previous) await this.ctx.storage.put(MARKER_KEY, previous)
-          else await this.ctx.storage.delete(MARKER_KEY)
-        }
+        if (response.ok || findActiveGenerationForThread(threadId)) setup.started = true
         return response
+      } catch (error) {
+        setup.started = true // unknown outcome: keep recovery armed
+        throw error
       } finally {
         this.turnsStarting -= 1
+        if (this.turnsStarting === 0) {
+          this.setup = null
+          // Every request in this run was rejected before starting a turn:
+          // none owns a thread status, so none may leave recovery behind (a
+          // new thread is `pending` until its first turn).
+          if (!setup.started) {
+            const previous = await setup.previous
+            if (previous) await this.ctx.storage.put(MARKER_KEY, previous)
+            else await this.ctx.storage.delete(MARKER_KEY)
+          }
+        }
       }
     })
   }

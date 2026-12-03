@@ -210,4 +210,37 @@ describe('ChatThreadSession recovery', () => {
     await session.fetch(turn('t1'))
     expect(state.data.get('generation')).toEqual(earlier)
   })
+
+  it("keeps recovery for a POST still setting up when an earlier overlapping one is rejected", async () => {
+    const { session, state } = await makeSession()
+    const { handleChatRequest } = await import('../http/chat-route-handlers')
+    let rejectA!: () => void
+    let finishB!: () => void
+    vi.mocked(handleChatRequest)
+      // A starts first (no marker before it) and is rejected later.
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (rejectA = () => resolve(new Response('no', { status: 400 })))),
+      )
+      // B starts second and is still setting up its turn when A is rejected.
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishB = () => {
+              active.set('t1', { userId: 'u1', streamId: 'sB' })
+              resolve(new Response('ok'))
+            }
+          }),
+      )
+
+    const a = session.fetch(turn('t1'))
+    const b = session.fetch(turn('t1'))
+    await new Promise((r) => setTimeout(r, 0))
+    rejectA()
+    await a
+    expect(state.data.has('generation')).toBe(true)
+
+    finishB()
+    await b
+    expect(state.data.has('generation')).toBe(true)
+  })
 })
