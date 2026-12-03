@@ -28,10 +28,13 @@ import { readForwardedThreadId } from '../http/forward-to-thread-session'
  * generation and would leave `threads.generation_status` stuck at
  * `generation`; so can a turn whose finalization failed to write its status.
  * Every POST stores a marker and arms an alarm **before** the turn runs, so no
- * status write can happen without recovery already in place. The alarm:
+ * status write can happen without recovery already in place (the handler
+ * consumes the POST body, so the thread id comes from the forwarding Worker).
+ * A request rejected without starting a turn restores the previous marker.
+ * The alarm:
  * - a turn is starting or streaming here: check again later;
- * - otherwise the marked turn is over, however it ended (finished, rejected,
- *   failed, or killed with its instance): mark the thread failed if its
+ * - otherwise the marked turn is over, however it ended (finished, failed, or
+ *   killed with its instance): mark the thread failed if its
  *   status is still pending/generating, then drop the marker. Otherwise the
  *   update changes nothing.
  * The status update is one conditional statement, so it never overwrites a
@@ -59,10 +62,22 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     installAiDefaultProviderOverride(this.env)
     return withRequestScope(this.env, this.ctx, 'do.chat-thread', async () => {
       if (request.method !== 'POST') return handleChatRequest(request)
+      const threadId = readForwardedThreadId(request)
+      if (!threadId) return handleChatRequest(request)
       this.turnsStarting += 1
       try {
-        await this.armRecovery(request)
-        return await handleChatRequest(request)
+        // Armed for the whole request, so a restart mid-request is covered.
+        const previous = await this.ctx.storage.get<GenerationMarker>(MARKER_KEY)
+        await this.armRecovery(threadId)
+        const response = await handleChatRequest(request)
+        if (!response.ok && !findActiveGenerationForThread(threadId)) {
+          // Rejected before starting a turn: it owns no thread status, so it
+          // must not leave recovery behind (a new thread is `pending` until
+          // its first turn, and recovery would fail it).
+          if (previous) await this.ctx.storage.put(MARKER_KEY, previous)
+          else await this.ctx.storage.delete(MARKER_KEY)
+        }
+        return response
       } finally {
         this.turnsStarting -= 1
       }
@@ -75,10 +90,7 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     )
   }
 
-  private async armRecovery(request: Request) {
-    // The handler consumes the POST body; the forwarding Worker stamped the id.
-    const threadId = readForwardedThreadId(request)
-    if (!threadId) return
+  private async armRecovery(threadId: string) {
     await this.ctx.storage.put<GenerationMarker>(MARKER_KEY, { threadId, startedAt: Date.now() })
     await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
   }

@@ -1,6 +1,4 @@
-import { mustGetMutator } from '@rocicorp/zero'
 import type { ZeroContext } from '@/integrations/zero/schema'
-import { mutators } from '@/integrations/zero/mutators'
 import { compileQuery, namedQuery, queryShape } from '@/lib/shared/sync/named-query'
 import type { CompiledQuery, QueryRequestLike } from '@/lib/shared/sync/named-query'
 import { MAX_QUERIES_PER_BATCH } from '@/lib/shared/sync/protocol'
@@ -43,8 +41,12 @@ import { postJson } from './transport'
  */
 
 export type { QueryRequestLike }
+/** What `mutators.x.y(args)` returns: the mutator itself and its args. */
 export type MutatorRequestLike = {
-  readonly mutator: { readonly mutatorName: string }
+  readonly mutator: {
+    readonly mutatorName: string
+    readonly fn: (input: { args: never; ctx: never; tx: never }) => Promise<void>
+  }
   readonly args: unknown
 }
 
@@ -228,6 +230,9 @@ export class SyncClient {
     }
     this.entries.set(key, entry)
     this.evict()
+    // Same derivation as every later view, so a query first used after an
+    // optimistic write (navigating to a thread just created) shows it.
+    this.render(entry)
     return entry
   }
 
@@ -547,7 +552,7 @@ export class SyncClient {
 
     // The run's writes stay private (it reads its own draft) until it succeeds.
     const draft: Op[] = []
-    const run = this.localChain.then(() => this.runLocally(name, args, draft))
+    const run = this.localChain.then(() => this.runLocally(mutator, args, draft))
     this.localChain = run.catch(() => undefined)
     const ranLocally = run.then(
       () => {
@@ -595,12 +600,10 @@ export class SyncClient {
       : { type: 'error', error: { type: 'transport', message: response.message } }
   }
 
-  private async runLocally(name: string, args: unknown, draft: Op[]) {
-    const mutator = mustGetMutator(mutators, name) as unknown as {
-      fn: (input: { args: unknown; ctx: ZeroContext; tx: unknown }) => Promise<void>
-    }
+  /** Runs the request's own mutator against a recording client transaction. */
+  private async runLocally(mutator: MutatorRequestLike['mutator'], args: unknown, draft: Op[]) {
     const tx = recordingTransaction(draft, (query) => this.readLocally(query, draft))
-    await mutator.fn({ args, ctx: this.ctx, tx })
+    await mutator.fn({ args: args as never, ctx: this.ctx as never, tx: tx as never })
   }
 
   /**

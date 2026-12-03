@@ -27,7 +27,9 @@ import { isOrgMember, requireOrgContext } from '../org-access'
  * render from a single query-backed source of truth.
  */
 const createThreadArgs = z.object({
-  threadId: z.string().trim().min(1),
+  // Client-chosen ids become sync scope names (`thread:<id>`), which the
+  // commit-time trigger joins with commas: keep them to URL-safe characters.
+  threadId: z.string().trim().regex(/^[\w-]+$/),
   createdAt: z.number().int().nonnegative(),
   modelId: z.string().trim().min(1),
   modeId: z.string().optional(),

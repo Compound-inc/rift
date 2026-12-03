@@ -422,4 +422,23 @@ describe('SyncClient', () => {
     expect(server.batches.length - before).toBe(2)
     expect((sync.view(one)[0] as any).title).toBe('E')
   })
+
+  it('shows an optimistic write in a query first mounted after it', async () => {
+    const server = fakeServer([])
+    const sync = client(server)
+    server.hold()
+    const created = sync.mutate(
+      mutators.threads.create({
+        threadId: 'later',
+        createdAt: 5,
+        modelId: 'alibaba/qwen3.8-omni-flash',
+        disabledToolKeys: [],
+      }),
+    )
+    await created.client
+    // Navigation to the new thread happens only now, server still pending.
+    const one = queries.threads.byId({ threadId: 'later' })
+    expect((sync.view(one)[0] as any)?.threadId).toBe('later')
+    server.release()
+  })
 })

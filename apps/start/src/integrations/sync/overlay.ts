@@ -127,16 +127,20 @@ type Grants = ReadonlyMap<string, SyncScopeGrant>
 /** Thrown when cached copies of a row disagree and none is provably newest. */
 export class AmbiguousLocalRead extends Error {}
 
-/** `a` is provably at least as new as `b`: they share a scope and `a` is not behind on any. */
-function atLeastAsNew(a: Grants, b: Grants): boolean {
-  let shared = false
+/**
+ * `a` is provably newer than `b`: not behind on any shared scope and strictly
+ * ahead on one. Grant versions are lower bounds read before each query ran,
+ * so equal versions say nothing about which copy saw a later write.
+ */
+function provablyNewer(a: Grants, b: Grants): boolean {
+  let ahead = false
   for (const [scope, grant] of a) {
     const other = b.get(scope)
     if (!other) continue
-    shared = true
     if (grant.version < other.version) return false
+    if (grant.version > other.version) ahead = true
   }
-  return shared
+  return ahead
 }
 
 function sameColumns(table: string, a: Row, b: Row): boolean {
@@ -149,9 +153,9 @@ function sameColumns(table: string, a: Row, b: Row): boolean {
  * ops, the closest client-side equivalent of Zero's local replica.
  *
  * A row can be cached by several queries, fetched at different times. Each
- * row uses the copy that is at least as new as every other copy on the
- * scopes they share (scope versions are the only sound clock: responses for
- * different queries arrive in any order). When copies disagree and none is
+ * row uses the copy that agrees with, or is provably newer (by scope version)
+ * than, every other copy; responses for different queries arrive in any
+ * order, so arrival time proves nothing. When copies disagree and none is
  * provably newest, the read throws `AmbiguousLocalRead`; the mutation then
  * skips its optimistic run and the server decides.
  */
@@ -183,7 +187,7 @@ export function runLocalQuery(
         (other) =>
           other === candidate ||
           sameColumns(table, candidate.row, other.row) ||
-          atLeastAsNew(candidate.grants, other.grants),
+          provablyNewer(candidate.grants, other.grants),
       ),
     )
     if (!winner) throw new AmbiguousLocalRead(`Cached copies of a ${table} row disagree`)

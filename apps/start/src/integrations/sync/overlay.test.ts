@@ -43,4 +43,10 @@ describe('runLocalQuery', () => {
     const b = { title: 'Two', versions: { 'thread:t1': 3 } }
     expect(() => read([a, b])).toThrow(AmbiguousLocalRead)
   })
+
+  it('treats equal versions as no evidence when copies disagree', () => {
+    const a = { title: 'One', versions: { 'user:u1': 10 } }
+    const b = { title: 'Two', versions: { 'user:u1': 10 } }
+    expect(() => read([a, b])).toThrow(AmbiguousLocalRead)
+  })
 })

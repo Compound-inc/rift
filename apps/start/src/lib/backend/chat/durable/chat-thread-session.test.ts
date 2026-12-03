@@ -189,4 +189,25 @@ describe('ChatThreadSession recovery', () => {
     expect(markFailed).toHaveBeenCalledTimes(2)
     expect(shared.data.has('generation')).toBe(false)
   })
+
+  it('leaves no recovery behind for a request rejected before any turn', async () => {
+    const { session, state } = await makeSession()
+    const { handleChatRequest } = await import('../http/chat-route-handlers')
+    vi.mocked(handleChatRequest).mockImplementationOnce(async () => new Response('no', { status: 403 }))
+    await session.fetch(turn('t1'))
+    expect(state.data.has('generation')).toBe(false)
+  })
+
+  it("restores an earlier turn's marker when a later request is rejected", async () => {
+    const { session, state } = await makeSession()
+    active.set('t1', { userId: 'u1', streamId: 's1' })
+    await session.fetch(turn('t1'))
+    const earlier = state.data.get('generation')
+    active.clear()
+
+    const { handleChatRequest } = await import('../http/chat-route-handlers')
+    vi.mocked(handleChatRequest).mockImplementationOnce(async () => new Response('no', { status: 400 }))
+    await session.fetch(turn('t1'))
+    expect(state.data.get('generation')).toEqual(earlier)
+  })
 })
