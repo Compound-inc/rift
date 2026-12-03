@@ -147,3 +147,34 @@ export function runLocalQuery(
   const result = applyQuery(query.ast, mergeOps(table, [...rows.values()], ops))
   return query.format.singular ? result[0] : result
 }
+
+/**
+ * The subset of Zero's client `Transaction` that Rift's mutators use. Writes
+ * are recorded into `ops`; reads (`tx.run`) are answered by `read`.
+ */
+export function recordingTransaction(
+  ops: Op[],
+  read: (query: { readonly ast: AST; readonly format: { readonly singular: boolean } }) => unknown,
+) {
+  const record = (table: string, kind: Op['kind']) => async (value: Row) => {
+    ops.push({ table, kind, value: withoutUndefined(value) })
+  }
+  return {
+    location: 'client' as const,
+    reason: 'optimistic' as const,
+    clientID: 'rift-sync',
+    mutationID: 0,
+    mutate: new Proxy(
+      {},
+      {
+        get: (_target, table: string) => ({
+          insert: record(table, 'insert'),
+          upsert: record(table, 'upsert'),
+          update: record(table, 'update'),
+          delete: record(table, 'delete'),
+        }),
+      },
+    ),
+    run: async (query: unknown) => read(query as Parameters<typeof read>[0]),
+  }
+}

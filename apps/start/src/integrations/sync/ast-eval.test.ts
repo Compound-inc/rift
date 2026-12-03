@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { applyQuery, evalCondition } from './ast-eval'
 import type { AST, Condition } from './ast-eval'
+import type { LiteralValue, SimpleOperator } from '@rocicorp/zero'
 
 const col = (name: string) => ({ type: 'column' as const, name })
-const lit = (value: unknown) => ({ type: 'literal' as const, value })
-const cmp = (name: string, op: string, value: unknown): Condition => ({
+const lit = (value: LiteralValue) => ({ type: 'literal' as const, value })
+const cmp = (name: string, op: SimpleOperator, value: LiteralValue): Condition => ({
   type: 'simple',
   op,
   left: col(name),
@@ -21,7 +22,11 @@ describe('ast-eval', () => {
   })
 
   it('treats correlated subqueries as unknown so they never hide rows', () => {
-    const exists: Condition = { type: 'correlatedSubquery', op: 'EXISTS', related: {} }
+    const exists: Condition = {
+      type: 'correlatedSubquery',
+      op: 'EXISTS',
+      related: { correlation: { parentField: ['id'], childField: ['id'] }, subquery: { table: 'other' } },
+    }
     expect(evalCondition({ type: 'and', conditions: [cmp('a', '=', 1), exists] }, { a: 1 })).toBeUndefined()
     expect(evalCondition({ type: 'and', conditions: [cmp('a', '=', 2), exists] }, { a: 1 })).toBe(false)
     expect(evalCondition({ type: 'or', conditions: [cmp('a', '=', 2), exists] }, { a: 1 })).toBeUndefined()

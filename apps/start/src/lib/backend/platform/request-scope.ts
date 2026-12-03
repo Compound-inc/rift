@@ -58,9 +58,12 @@ export function runInRequestScope<T>(
  * `runInRequestScope` and `releaseScopeWhenDone` by hand.
  */
 export function withRequestScope<T>(
-  input: Parameters<typeof runInRequestScope>[0],
+  bindings: PlatformBindings | undefined,
+  invocation: { readonly waitUntil: (promise: Promise<unknown>) => void },
+  label: string,
   fn: () => Promise<T>,
 ): Promise<T> {
+  const input = { bindings, label, waitUntil: (promise: Promise<unknown>) => invocation.waitUntil(promise) }
   return runInRequestScope(input, async () => {
     let result: T
     try {

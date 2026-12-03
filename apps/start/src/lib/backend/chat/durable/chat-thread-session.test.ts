@@ -14,7 +14,7 @@ vi.mock('cloudflare:workers', () => ({
   },
 }))
 vi.mock('../runtime/chat-runtime', () => ({
-  ChatRuntime: { run: () => Promise.resolve(markFailed()) },
+  ChatRuntime: { run: async () => markFailed() },
 }))
 vi.mock('../services/thread.service', () => ({ ThreadService: {} }))
 vi.mock('../services/stream-resume.service', () => ({
@@ -128,5 +128,48 @@ describe('ChatThreadSession recovery', () => {
     await session.alarm()
     expect(markFailed).not.toHaveBeenCalled()
     expect(state.data.has('generation')).toBe(true)
+  })
+
+  it('does not fail a new turn that is still starting when a dead marker is checked', async () => {
+    const shared = fakeState()
+    const first = await makeSession(shared)
+    active.set('t1', { userId: 'u1', streamId: 's1' })
+    await first.session.fetch(turn('t1'))
+    active.clear()
+
+    // The new turn has written its status but not registered its stream yet.
+    const { handleChatRequest } = await import('../http/chat-route-handlers')
+    let finishTurn!: () => void
+    vi.mocked(handleChatRequest).mockImplementationOnce(
+      () => new Promise((resolve) => (finishTurn = () => resolve(new Response('ok')))),
+    )
+    const second = await makeSession(shared)
+    const starting = second.session.fetch(turn('t1'))
+    await second.session.alarm()
+    expect(markFailed).not.toHaveBeenCalled()
+    expect(shared.data.has('generation')).toBe(true)
+    finishTurn()
+    await starting
+  })
+
+  it('keeps a dead marker and retries when recovery fails', async () => {
+    const shared = fakeState()
+    const first = await makeSession(shared)
+    active.set('t1', { userId: 'u1', streamId: 's1' })
+    await first.session.fetch(turn('t1'))
+    active.clear()
+
+    markFailed.mockImplementationOnce(() => {
+      throw new Error('database down')
+    })
+    const second = await makeSession(shared)
+    const before = shared.getAlarmTime()
+    await second.session.alarm()
+    expect(shared.data.has('generation')).toBe(true)
+    expect(shared.getAlarmTime()).not.toBe(before)
+
+    await second.session.alarm()
+    expect(markFailed).toHaveBeenCalledTimes(2)
+    expect(shared.data.has('generation')).toBe(false)
   })
 })

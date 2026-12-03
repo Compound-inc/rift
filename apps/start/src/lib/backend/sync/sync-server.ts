@@ -1,12 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { Effect } from 'effect'
-import { mustGetMutator, mustGetQuery } from '@rocicorp/zero'
-import type { ReadonlyJSONValue } from '@rocicorp/zero'
-import { addContextToQuery } from '@rocicorp/zero/bindings'
+import { mustGetMutator } from '@rocicorp/zero'
+import type { ReadonlyJSONValue, ServerTransaction } from '@rocicorp/zero'
 import { zeroNodePg } from '@rocicorp/zero/server/adapters/pg'
 import { schema } from '@/integrations/zero/schema'
 import type { ZeroContext } from '@/integrations/zero/schema'
-import { queries } from '@/integrations/zero/queries'
 import { mutators } from '@/integrations/zero/mutators'
 import { projectVisibleToCaller } from '@/integrations/zero/project-access'
 import { zql } from '@/integrations/zero/zql'
@@ -17,6 +15,9 @@ import { nudgeSyncHub } from './nudge'
 import { requireZeroUpstreamPool } from '@/lib/backend/server-effect/infra/zero-upstream-pool'
 import { keepAlive } from '@/lib/backend/platform/request-scope'
 import { scopesForQuery } from '@/lib/shared/sync/scopes'
+import { compileQuery, namedQuery } from '@/lib/shared/sync/named-query'
+import { emitWideErrorEvent } from '@/lib/backend/chat/observability/wide-event'
+import { ChatErrorCode } from '@/lib/shared/chat-contracts/error-codes'
 import type {
   SyncMutationResult,
   SyncQueryResult,
@@ -169,10 +170,7 @@ export async function runSyncQueries(
         return
       }
       try {
-        const request = mustGetQuery(queries, plan.query.name)(
-          plan.query.args as ReadonlyJSONValue | undefined,
-        )
-        const query = addContextToQuery(request as never, ctx)
+        const query = compileQuery(namedQuery(plan.query.name, plan.query.args), ctx)
         const data = (await getDb().run(query as never)) as unknown
         const grants: SyncScopeGrant[] = plan.scopes
           .filter((scope) => allowed.has(scope))
@@ -197,10 +195,13 @@ export async function runSyncQueries(
 /** Thrown for failures worth retrying (connection loss, deadlock, overload). */
 export class TransientSyncError extends Error {}
 
-type RawTransaction = {
-  dbTransaction: {
-    query: (sql: string, params: readonly unknown[]) => Promise<Iterable<Record<string, unknown>>>
-  }
+/** Rows of a raw SQL statement inside a mutation's transaction. */
+async function rows(
+  tx: ServerTransaction<typeof schema, unknown>,
+  sql: string,
+  params: unknown[],
+): Promise<Array<Record<string, unknown>>> {
+  return [...(await tx.dbTransaction.query(sql, params))]
 }
 
 /**
@@ -214,54 +215,47 @@ type RawTransaction = {
  * - Returns the scopes the transaction bumped with their new versions (read
  *   after commit, since bumps happen at commit), so the client can refetch
  *   exactly what changed before dropping its optimistic state.
- * - The first application (never a replay) nudges the SyncHub with those
- *   versions and runs the mutator's `AFTER_COMMIT` work.
+ * - The first application (never a replay) runs the mutator's `afterCommit`
+ *   hook as soon as the commit returns, then nudges the SyncHub.
  */
-export async function runSyncMutation(input: {
-  readonly id: string
-  readonly name: string
-  readonly args: unknown
-  readonly ctx: ZeroContext
-}): Promise<SyncMutationResult> {
+export async function runSyncMutation(input: MutationInput): Promise<SyncMutationResult> {
   let mutator: { fn: (input: { args: never; ctx: ZeroContext; tx: never }) => Promise<void> }
   try {
     mutator = mustGetMutator(mutators, input.name) as unknown as typeof mutator
   } catch {
     return { type: 'error', error: { type: 'app', message: 'unknown_mutator' } }
   }
+  const hooks = MUTATION_HOOKS[input.name]
 
   let outcome: { readonly scopes: string[]; readonly applied: boolean }
   try {
     outcome = await getDb().transaction(async (tx) => {
-      const raw = (tx as unknown as RawTransaction).dbTransaction
-      const claimed = [
-        ...(await raw.query(
-          `insert into sync_mutation_results (id, user_id, result)
-           values ($1, $2, '{}'::jsonb) on conflict (user_id, id) do nothing returning id`,
-          [input.id, input.ctx.userID],
-        )),
-      ]
+      const claimed = await rows(
+        tx,
+        `insert into sync_mutation_results (id, user_id, result)
+         values ($1, $2, '{}'::jsonb) on conflict (user_id, id) do nothing returning id`,
+        [input.id, input.ctx.userID],
+      )
       if (claimed.length === 0) {
-        const [previous] = [
-          ...(await raw.query(
-            'select result from sync_mutation_results where user_id = $1 and id = $2',
-            [input.ctx.userID, input.id],
-          )),
-        ]
+        const [previous] = await rows(
+          tx,
+          'select result from sync_mutation_results where user_id = $1 and id = $2',
+          [input.ctx.userID, input.id],
+        )
         const scopes = (previous?.result as { scopes?: string[] } | undefined)?.scopes ?? []
         return { scopes: scopes.slice(), applied: false }
       }
 
       await mutator.fn({ args: input.args as never, ctx: input.ctx, tx: tx as never })
 
-      const [setting] = [
-        ...(await raw.query(
-          "select coalesce(current_setting('rift.sync_changed', true), '') as scopes",
-          [],
-        )),
-      ]
+      const [setting] = await rows(
+        tx,
+        "select coalesce(current_setting('rift.sync_changed', true), '') as scopes",
+        [],
+      )
       const scopes = String(setting?.scopes ?? '').split(',').filter(Boolean)
-      await raw.query(
+      await rows(
+        tx,
         'update sync_mutation_results set result = $3::jsonb where user_id = $1 and id = $2',
         [input.ctx.userID, input.id, JSON.stringify({ scopes })],
       )
@@ -269,45 +263,85 @@ export async function runSyncMutation(input: {
     })
   } catch (error) {
     if (isTransientDatabaseError(error)) throw new TransientSyncError(describeError(error))
-    return { type: 'error', error: { type: 'app', message: describeError(error) } }
+    const message = describeError(error)
+    hooks?.onError?.(input, message)
+    return { type: 'error', error: { type: 'app', message } }
   }
 
+  // Before anything that can fail: a retry would find the receipt and skip it.
+  if (outcome.applied) hooks?.afterCommit?.(input)
   const versions = await readScopeVersions(outcome.scopes)
   if (outcome.applied) {
     nudgeSyncHub(versions)
-    AFTER_COMMIT[input.name]?.(input)
     if (Math.random() < 0.01) keepAlive(pruneMutationResults())
   }
   return { type: 'success', scopes: versions }
 }
 
+type MutationInput = {
+  readonly id: string
+  readonly name: string
+  readonly args: unknown
+  readonly ctx: ZeroContext
+}
+
 /**
- * Server-only work that must follow specific mutations once they commit.
- * Runs after the response is decided (`keepAlive`); failures only log.
+ * Server-only behaviour of specific mutators. Hooks run detached
+ * (`keepAlive`) and must not throw; failures only log.
  */
-const AFTER_COMMIT: Partial<
-  Record<string, (input: { readonly id: string; readonly args: unknown; readonly ctx: ZeroContext }) => void>
-> = {
-  'threads.delete': ({ id, args, ctx }) => {
-    const threadId = (args as { threadId?: unknown } | undefined)?.threadId
-    if (typeof threadId !== 'string') return
-    kickMemoryPurge()
-    // A failed cleanup only leaves orphan vectors (see rag-cleanup.ts).
-    keepAlive(
-      runUpstreamPostgresEffect(
-        purgeDeletedThreadDocuments({ userId: ctx.userID, threadIds: [threadId] }).pipe(
-          Effect.provide(RagIndexerService.layer),
-          Effect.catch((error) =>
-            Effect.logWarning('rag_thread_vector_cleanup_failed', {
-              requestId: id,
-              threadIds: [threadId],
-              cause: String(error),
-            }),
-          ),
+type MutationHooks = {
+  /** After the first commit of this mutation (never on a replay). */
+  readonly afterCommit?: (input: MutationInput) => void
+  /** After the mutator rejected the change with an app error. */
+  readonly onError?: (input: MutationInput, message: string) => void
+}
+
+/** Thread deletion: purge memories and the thread's attachment vectors. */
+function purgeDeletedThread({ id, args, ctx }: MutationInput) {
+  const threadId = (args as { threadId?: unknown } | undefined)?.threadId
+  if (typeof threadId !== 'string') return
+  kickMemoryPurge()
+  // A failed cleanup only leaves orphan vectors (see rag-cleanup.ts).
+  keepAlive(
+    runUpstreamPostgresEffect(
+      purgeDeletedThreadDocuments({ userId: ctx.userID, threadIds: [threadId] }).pipe(
+        Effect.provide(RagIndexerService.layer),
+        Effect.catch((error) =>
+          Effect.logWarning('rag_thread_vector_cleanup_failed', {
+            requestId: id,
+            threadIds: [threadId],
+            cause: String(error),
+          }),
         ),
       ),
-    )
-  },
+    ),
+  )
+}
+
+/** Branch switches race with generation; conflicts feed the chat error telemetry. */
+function reportBranchConflict({ id, name, ctx }: MutationInput, message: string) {
+  if (!message.includes('branch_version_conflict')) return
+  keepAlive(
+    Effect.runPromise(
+      emitWideErrorEvent({
+        eventName: 'chat.branch.version.conflict',
+        route: '/api/sync/mutate',
+        requestId: id,
+        userId: ctx.userID,
+        errorCode: ChatErrorCode.BranchVersionConflict,
+        errorTag: 'BranchVersionConflictError',
+        message: 'branch_version_conflict',
+        retryable: true,
+        cause: `sync_mutator_${name}`,
+      }),
+    ),
+  )
+}
+
+const MUTATION_HOOKS: Partial<Record<string, MutationHooks>> = {
+  'threads.delete': { afterCommit: purgeDeletedThread },
+  'threads.selectBranchChild': { onError: reportBranchConflict },
+  'threads.activateBranchPath': { onError: reportBranchConflict },
 }
 
 async function pruneMutationResults() {

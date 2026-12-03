@@ -42,18 +42,12 @@ export class MemoryPurgeCoordinator
   }
 
   override async alarm(): Promise<void> {
-    await withRequestScope(
-      {
-        bindings: this.env,
-        waitUntil: (promise) => this.ctx.waitUntil(promise),
-        label: 'do.memory-purge',
-      },
-      () =>
-        MemoryPurgeRuntime.run(
-          memoryPurgeTick().pipe(
-            Effect.catchCause(() => Effect.logWarning('memory_purge_tick_failed')),
-          ),
+    await withRequestScope(this.env, this.ctx, 'do.memory-purge', () =>
+      MemoryPurgeRuntime.run(
+        memoryPurgeTick().pipe(
+          Effect.catchCause(() => Effect.logWarning('memory_purge_tick_failed')),
         ),
+      ),
     )
   }
 }

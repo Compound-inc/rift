@@ -34,7 +34,22 @@ export type SyncQueryResult = {
   readonly scopes: readonly SyncScopeGrant[]
 }
 
+/** Largest query batch the server accepts; the client splits larger queues. */
+export const MAX_QUERIES_PER_BATCH = 64
+
+/**
+ * Who the client believes it is. The server refuses the request (409) when
+ * the session cookie now belongs to someone else, so a request queued or
+ * retried across a sign-in or organization switch can never run as the new
+ * identity.
+ */
+export type SyncIdentity = {
+  readonly userID: string
+  readonly organizationId: string | null
+}
+
 export type SyncQueryBatchRequest = {
+  readonly identity: SyncIdentity
   readonly queries: ReadonlyArray<{
     readonly key: string
     readonly name: string
@@ -51,6 +66,7 @@ export type SyncQueryBatchResponse = {
 }
 
 export type SyncMutationRequest = {
+  readonly identity: SyncIdentity
   readonly id: string
   readonly name: string
   readonly args: ReadonlyJSONValue | undefined
@@ -77,3 +93,71 @@ export type SyncServerMessage =
   /** These scopes now have these versions; refetch queries that depend on them. */
   | { readonly type: 'poke'; readonly scopes: Readonly<Record<string, number>> }
   | { readonly type: 'pong' }
+
+// Runtime checks for untrusted input (request bodies, socket frames).
+
+type Untrusted = Record<string, unknown> | null | undefined
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isString = (value: unknown): value is string => typeof value === 'string'
+
+function isIdentity(value: unknown): value is SyncIdentity {
+  return (
+    isObject(value) &&
+    isString(value.userID) &&
+    (value.organizationId === null || isString(value.organizationId))
+  )
+}
+
+export function isQueryBatchRequest(body: unknown): body is SyncQueryBatchRequest {
+  const candidate = body as Untrusted
+  return (
+    isObject(candidate) &&
+    isIdentity(candidate.identity) &&
+    Array.isArray(candidate.queries) &&
+    candidate.queries.length <= MAX_QUERIES_PER_BATCH &&
+    candidate.queries.every((query) => isObject(query) && isString(query.key) && isString(query.name))
+  )
+}
+
+export function isMutationRequest(body: unknown): body is SyncMutationRequest {
+  const candidate = body as Untrusted
+  return (
+    isObject(candidate) &&
+    isIdentity(candidate.identity) &&
+    isString(candidate.id) &&
+    candidate.id.length > 0 &&
+    isString(candidate.name)
+  )
+}
+
+function isGrant(value: unknown): value is SyncScopeGrant {
+  return (
+    isObject(value) &&
+    isString(value.scope) &&
+    typeof value.version === 'number' &&
+    typeof value.exp === 'number' &&
+    isString(value.sig)
+  )
+}
+
+/** Parses a socket frame from a client; `null` for anything malformed. */
+export function parseClientMessage(raw: string): SyncClientMessage | null {
+  let message: unknown
+  try {
+    message = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!isObject(message)) return null
+  if (message.type === 'ping') return { type: 'ping' }
+  if (message.type === 'subscribe' && Array.isArray(message.grants) && message.grants.every(isGrant)) {
+    return { type: 'subscribe', grants: message.grants }
+  }
+  if (message.type === 'unsubscribe' && Array.isArray(message.scopes) && message.scopes.every(isString)) {
+    return { type: 'unsubscribe', scopes: message.scopes }
+  }
+  return null
+}

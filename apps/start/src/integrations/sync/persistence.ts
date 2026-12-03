@@ -63,12 +63,26 @@ function all<T>(request: IDBRequest): Promise<T[]> {
   })
 }
 
+/**
+ * Bumped by `clearSyncCache()`. A store only writes while the generation it
+ * was created in is current, so a debounced save from a client that is still
+ * mounted at sign-out cannot put rows back after the wipe.
+ */
+let cacheGeneration = 0
+
 export class SnapshotStore {
-  private readonly db = openDb()
+  private opened: Promise<IDBDatabase | null> | null = null
   private readonly queue = new Map<string, PersistedSnapshot>()
   private timer: ReturnType<typeof setTimeout> | null = null
+  private readonly generation = cacheGeneration
 
   constructor(private readonly identity: string) {}
+
+  /** Opened on first use, so constructing a store does no I/O. */
+  private get db(): Promise<IDBDatabase | null> {
+    this.opened ??= openDb()
+    return this.opened
+  }
 
   private idFor(key: string) {
     return `${this.identity}\u0000${key}`
@@ -126,6 +140,7 @@ export class SnapshotStore {
 
   /** Debounced write; the latest snapshot per query wins. */
   save(snapshot: PersistedSnapshot) {
+    if (this.generation !== cacheGeneration) return
     this.queue.set(snapshot.key, snapshot)
     this.timer ??= setTimeout(() => void this.flush(), 500)
   }
@@ -134,8 +149,9 @@ export class SnapshotStore {
     this.timer = null
     const items = [...this.queue.values()]
     this.queue.clear()
+    if (items.length === 0 || this.generation !== cacheGeneration) return
     const db = await this.db
-    if (!db || items.length === 0) return
+    if (!db) return
     try {
       // Trim first, in its own transaction, so a full disk still shrinks.
       await this.trim(db, items.map((item) => item.key))
@@ -170,6 +186,7 @@ export class SnapshotStore {
 
 /** Deletes every cached snapshot for every identity (call on sign-out). */
 export async function clearSyncCache(): Promise<void> {
+  cacheGeneration += 1
   const db = await openDb()
   if (!db) return
   try {

@@ -38,6 +38,8 @@ import { keepAlive } from '@/lib/backend/platform/request-scope'
  */
 
 type ActiveStreamRecord = {
+  readonly userId: string
+  readonly threadId: string
   readonly streamId: string
   readonly requestId: string
   readonly startedAt: number
@@ -357,6 +359,8 @@ const implementation: StreamResumeServiceShape = {
           released: false,
         })
         activeStreams.set(activeKey(input.userId, input.threadId), {
+          userId: input.userId,
+          threadId: input.threadId,
           streamId,
           requestId: generationId,
           startedAt: input.startedAt ?? Date.now(),
@@ -474,14 +478,13 @@ export class StreamResumeService extends ServiceMap.Service<
 export function findActiveGenerationForThread(
   threadId: string,
 ): { readonly userId: string; readonly streamId: string } | null {
-  const suffix = `:${threadId}`
-  for (const [key, record] of activeStreams) {
-    if (!key.endsWith(suffix)) continue
+  for (const record of activeStreams.values()) {
+    if (record.threadId !== threadId) continue
     // An aborted stream releases its buffer before the orchestrator clears
     // the active record; only a stream that is still producing counts.
     const live = liveStreams.get(record.streamId)
     if (!live || live.released || live.done) return null
-    return { userId: key.slice(0, -suffix.length), streamId: record.streamId }
+    return { userId: record.userId, streamId: record.streamId }
   }
   return null
 }

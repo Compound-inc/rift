@@ -26,10 +26,14 @@ query language and permission layer. Replace the transport and the client.
   same shape as Zero's `MutatorResultDetails`. Receipts in
   `sync_mutation_results`, keyed by (user, mutation id), make retries safe: a
   replay returns the first outcome and never re-runs after-commit work.
+- Every request names the user and organization the client was built for.
+  The server answers 409 when the session cookie now belongs to someone else,
+  so work queued or retried across a sign-in or organization switch never runs
+  as the new identity.
 - Scope versions live in `sync_scope_versions`, bumped by row triggers on the
   21 synced tables (`zero/migrations/20261203_sync_scope_versions.sql`). Every
   write path is covered, including raw SQL, billing and Better Auth. Scopes
-  are `user:`, `org:`, `thread:` and `project:`; `lib/shared/sync/scopes.ts`
+  are `user:`, `org:`, `billing:`, `thread:` and `project:`; `lib/shared/sync/scopes.ts`
   maps each query to its scopes and a test enforces full coverage.
 - `SyncHub`, a single Durable Object, holds client WebSockets (hibernation
   API) and polls the watched scopes' versions every 1.5 s while anyone is
@@ -49,9 +53,11 @@ query language and permission layer. Replace the transport and the client.
 - The client tracks the highest version it has heard of per scope (pokes,
   mutation results). A live query is refetched while its snapshot is behind
   that, or predates the last reconnect, until a fetch succeeds.
-- After the server confirms a mutation, the queries depending on the bumped
-  scopes refetch, and only then is the pending op dropped, so nothing
-  flickers. A rejected mutation drops its ops, which rolls the change back.
+- A confirmed mutation carries the scope versions it committed at. A snapshot
+  whose grants are at least that new already contains the write, so the ops
+  stop applying to it; the write is dropped once every live query reading its
+  tables has caught up, so nothing flickers. A rejected mutation drops its
+  ops, which rolls the change back.
 - If a mutator cannot run locally (it reads rows the client never loaded), it
   is still sent; `.client` then reports the server's verdict.
 - Snapshots persist to IndexedDB per user and org, so reloads paint from disk

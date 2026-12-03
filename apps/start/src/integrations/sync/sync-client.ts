@@ -1,16 +1,22 @@
-import { mustGetMutator, mustGetQuery } from '@rocicorp/zero'
-import type { ReadonlyJSONValue } from '@rocicorp/zero'
-import { addContextToQuery } from '@rocicorp/zero/bindings'
+import { mustGetMutator } from '@rocicorp/zero'
 import type { ZeroContext } from '@/integrations/zero/schema'
 import { mutators } from '@/integrations/zero/mutators'
-import { queries } from '@/integrations/zero/queries'
+import { compileQuery, namedQuery } from '@/lib/shared/sync/named-query'
+import type { QueryRequestLike } from '@/lib/shared/sync/named-query'
+import { MAX_QUERIES_PER_BATCH } from '@/lib/shared/sync/protocol'
 import type {
+  SyncIdentity,
   SyncMutationResult,
   SyncQueryBatchResponse,
   SyncScopeGrant,
 } from '@/lib/shared/sync/protocol'
-import type { AST, Row } from './ast-eval'
-import { overlay, relatedTree, runLocalQuery, tablesOf, withoutUndefined } from './overlay'
+import {
+  overlay,
+  recordingTransaction,
+  relatedTree,
+  runLocalQuery,
+  tablesOf,
+} from './overlay'
 import type { Op, QueryShape } from './overlay'
 import { SnapshotStore } from './persistence'
 import { SyncSocket } from './sync-socket'
@@ -24,19 +30,19 @@ import { postJson } from './transport'
  *   snapshot** (authoritative, permission-filtered) and the scope grants that
  *   came with it, each carrying the scope version the snapshot reflects.
  * - The client tracks a **target version** per scope: the highest it has
- *   heard of from pokes and mutation receipts. A live query is refetched
- *   while it is behind (never fetched, fetched before the last reconnect, or
- *   a scope's target is newer than its snapshot), until a fetch succeeds.
+ *   heard of from pokes, mutation results and query responses. A live query
+ *   is refetched while it is behind (never fetched, fetched before the last
+ *   reconnect, or a scope's target is newer than its snapshot), until a
+ *   fetch succeeds.
  * - Mutators run locally first against a client transaction that records
- *   **pending ops**; views overlay them on snapshots (`overlay.ts`). After the
- *   server commits, ops stay until the affected live queries have refetched,
- *   so the screen never shows the pre-mutation state in between.
+ *   **pending ops**; views overlay them on snapshots (`overlay.ts`). Once the
+ *   server commits, the write carries the scope versions it committed at, and
+ *   a snapshot whose grants are at least that new already contains it, so the
+ *   ops stop applying there. The write is dropped once every live query that
+ *   reads its tables has caught up.
  */
 
-export type QueryRequestLike = {
-  readonly query: { readonly queryName: string }
-  readonly args: unknown
-}
+export type { QueryRequestLike }
 export type MutatorRequestLike = {
   readonly mutator: { readonly mutatorName: string }
   readonly args: unknown
@@ -55,11 +61,10 @@ export type MutationPhaseResult =
 type Pending = {
   readonly id: string
   readonly ops: Op[]
-  /**
-   * After the server commit: query key -> lowest fetch sequence issued after
-   * the commit. Each must be answered before the ops are dropped.
-   */
-  awaiting: Map<string, number> | null
+  /** Tables the ops write, filled in after the local run. */
+  tables: ReadonlySet<string>
+  /** Scope versions the server committed this write at; `null` until then. */
+  committed: Readonly<Record<string, number>> | null
   confirmedAt: number
 }
 
@@ -80,6 +85,8 @@ type Entry = {
   lastUsed: number
   requestedSeq: number
   appliedSeq: number
+  /** Requests for this query currently in flight. */
+  inFlight: number
   view: QueryView
 }
 
@@ -91,25 +98,33 @@ const FAILED_FETCH_RETRY_MS = 5_000
 const SUBSCRIPTION_IDLE_MS = 10 * 60_000
 /** Refresh grants this long before they expire. */
 const GRANT_REFRESH_MARGIN_MS = 60 * 60_000
-/** A confirmed write whose queries never refetch is dropped after this. */
+/** A confirmed write whose queries never caught up is dropped after this. */
 const CONFIRMED_PENDING_MAX_AGE_MS = 60_000
+/** The server answers 409 when the session now belongs to someone else. */
+const IDENTITY_CHANGED_STATUS = 409
 
 function stableStringify(value: unknown): string {
   if (value === undefined) return 'null'
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`
-  const record = value as Row
+  const record = value as Record<string, unknown>
   const keys = Object.keys(record).filter((k) => record[k] !== undefined).sort()
   return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(record[k])}`).join(',')}}`
 }
 
 export class SyncClient {
+  /** One client (and on-disk cache) per user and active organization. */
+  static identityKey(ctx: Pick<ZeroContext, 'userID' | 'organizationId'>): string {
+    return `${ctx.userID}:${ctx.organizationId ?? 'personal'}`
+  }
+
   readonly ctx: ZeroContext
+  private readonly identity: SyncIdentity
   private readonly entries = new Map<string, Entry>()
   /** Keyed by query key, independent of entries, so mount order does not matter. */
   private readonly listeners = new Map<string, Set<() => void>>()
   private readonly pending: Pending[] = []
-  /** scope -> highest version heard of (pokes, mutation receipts, grants) */
+  /** scope -> highest version heard of */
   private readonly targets = new Map<string, number>()
   private epoch = 0
   /** Keys waiting for the next batch, each with the promise callers await. */
@@ -136,10 +151,11 @@ export class SyncClient {
     } = {},
   ) {
     this.ctx = ctx
+    this.identity = { userID: ctx.userID, organizationId: ctx.organizationId ?? null }
     this.fetchImpl = options.fetch ?? ((...args) => fetch(...args))
     this.snapshots =
       options.persist !== false && typeof indexedDB !== 'undefined'
-        ? new SnapshotStore(`${ctx.userID}:${ctx.organizationId ?? 'personal'}`)
+        ? new SnapshotStore(SyncClient.identityKey(ctx))
         : null
     this.socket =
       options.connectSocket !== false && typeof WebSocket !== 'undefined'
@@ -151,11 +167,19 @@ export class SyncClient {
         : null
   }
 
-  /** Starts disk restore, the socket and upkeep. Call from a committed effect. */
+  /**
+   * Starts disk restore, the socket and upkeep. Call from a committed effect.
+   * `dispose()` undoes it and a later `start()` resumes (React StrictMode
+   * runs effects twice on the same instance).
+   */
   start() {
+    if (this.maintenanceTimer) return
+    this.disposed = false
     void this.restoreSnapshots()
     this.socket?.start()
     this.maintenanceTimer = setInterval(() => this.maintain(), MAINTENANCE_INTERVAL_MS)
+    // Fetches answered while disposed were discarded.
+    this.observe({})
   }
 
   dispose() {
@@ -164,6 +188,8 @@ export class SyncClient {
     this.snapshots?.cancel()
     if (this.maintenanceTimer) clearInterval(this.maintenanceTimer)
     if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.maintenanceTimer = null
+    this.retryTimer = null
   }
 
   // ---------------------------------------------------------------- queries
@@ -177,10 +203,7 @@ export class SyncClient {
     const key = this.keyFor(request)
     const existing = this.entries.get(key)
     if (existing) return existing
-    const query = addContextToQuery(request as never, this.ctx) as unknown as {
-      ast: AST
-      format: { singular: boolean }
-    }
+    const query = compileQuery(request, this.ctx)
     const shape: QueryShape = {
       ast: query.ast,
       singular: query.format.singular,
@@ -200,6 +223,7 @@ export class SyncClient {
       lastUsed: Date.now(),
       requestedSeq: 0,
       appliedSeq: 0,
+      inFlight: 0,
       view: [shape.singular ? undefined : [], { type: 'unknown' }],
     }
     this.entries.set(key, entry)
@@ -240,10 +264,9 @@ export class SyncClient {
 
   /** Fetches a query into the cache without mounting it (hover preload). */
   readonly preload = (
-    request: unknown,
-    _options?: unknown,
+    request: QueryRequestLike,
   ): { readonly cleanup: () => void; readonly complete: Promise<void> } => {
-    const entry = this.entryFor(request as QueryRequestLike)
+    const entry = this.entryFor(request)
     entry.lastUsed = Date.now()
     const complete = this.needsFetch(entry) ? this.scheduleFetch(entry.key) : Promise.resolve()
     return { cleanup: () => undefined, complete }
@@ -275,7 +298,7 @@ export class SyncClient {
     }
   }
 
-  /** Handles a poke from the SyncHub. */
+  /** Handles a poke as the socket would; resolves once the refetches land (tests). */
   applyPoke(scopes: Readonly<Record<string, number>>): Promise<void> {
     this.observe(scopes)
     return Promise.all([...this.queued.values()].map((q) => q.promise)).then(() => undefined)
@@ -316,19 +339,36 @@ export class SyncClient {
       const entry = this.entries.get(key)
       if (entry) batch.push({ entry, seq: ++entry.requestedSeq })
     }
+    const chunks: Array<typeof batch> = []
+    for (let i = 0; i < batch.length; i += MAX_QUERIES_PER_BATCH) {
+      chunks.push(batch.slice(i, i + MAX_QUERIES_PER_BATCH))
+    }
     try {
-      if (batch.length > 0) await this.fetchBatch(batch)
+      await Promise.all(chunks.map((chunk) => this.fetchBatch(chunk)))
     } finally {
       for (const [, item] of items) item.resolve()
     }
   }
 
   private async fetchBatch(batch: ReadonlyArray<{ entry: Entry; seq: number }>) {
+    // Counted until the answer is applied, not just received: other batches
+    // answering in between must not refetch these as never fetched.
+    for (const { entry } of batch) entry.inFlight += 1
+    try {
+      await this.fetchAndApply(batch)
+    } finally {
+      for (const { entry } of batch) entry.inFlight -= 1
+    }
+  }
+
+  private async fetchAndApply(batch: ReadonlyArray<{ entry: Entry; seq: number }>) {
     const epoch = this.epoch
+    const targetsAtSend = new Map(this.targets)
     const response = await postJson<SyncQueryBatchResponse>(
       this.fetchImpl,
       '/api/sync/query',
       {
+        identity: this.identity,
         // `args` stays undefined for no-argument queries (JSON omits it).
         queries: batch.map(({ entry }) => ({ key: entry.key, name: entry.name, args: entry.args })),
       },
@@ -337,11 +377,12 @@ export class SyncClient {
     if (this.disposed) return
     if (!response.ok) {
       console.warn('[sync] query batch failed', response.message)
-      this.scheduleRetry()
+      // A changed identity is permanent for this client; it is about to go.
+      if (response.status !== IDENTITY_CHANGED_STATUS) this.scheduleRetry()
       return
     }
 
-    const grants: SyncScopeGrant[] = []
+    const applied: Entry[] = []
     for (const { entry, seq } of batch) {
       const result = response.body.results[entry.key]
       if (!result || seq < entry.appliedSeq) continue
@@ -354,9 +395,7 @@ export class SyncClient {
       entry.epoch = epoch
       entry.data = result.result.data ?? (entry.shape.singular ? undefined : [])
       entry.grants = new Map(result.result.scopes.map((grant) => [grant.scope, grant]))
-      grants.push(...result.result.scopes)
-      this.settleAwaiting(entry.key, seq)
-      this.render(entry)
+      applied.push(entry)
       this.snapshots?.save({
         key: entry.key,
         name: entry.name,
@@ -366,7 +405,35 @@ export class SyncClient {
         savedAt: Date.now(),
       })
     }
+    const grants = applied.flatMap((entry) => [...entry.grants.values()])
     this.socket?.subscribe(grants)
+    for (const grant of grants) {
+      if (grant.version > (this.targets.get(grant.scope) ?? 0)) this.targets.set(grant.scope, grant.version)
+    }
+    // A response is news too: other queries sharing a scope at an older
+    // version refetch (unless already in flight; their own answer runs this
+    // check). A query in this batch refetches only if a newer version arrived
+    // while the request was in flight (its answer may predate that commit);
+    // comparing with targets from before the send keeps a version the server
+    // cannot serve from looping.
+    const inBatch = new Set(batch.map(({ entry }) => entry.key))
+    for (const entry of this.entries.values()) {
+      if (entry.refCount === 0 || !this.isBehind(entry)) continue
+      const refetch = inBatch.has(entry.key)
+        ? this.targetRoseSince(entry, targetsAtSend)
+        : entry.inFlight === 0
+      if (refetch) void this.scheduleFetch(entry.key)
+    }
+    for (const entry of applied) this.render(entry)
+    this.dropCaughtUpPending()
+  }
+
+  private targetRoseSince(entry: Entry, before: ReadonlyMap<string, number>): boolean {
+    for (const [scope, grant] of entry.grants) {
+      const target = this.targets.get(scope) ?? 0
+      if (target > grant.version && target > (before.get(scope) ?? 0)) return true
+    }
+    return false
   }
 
   private scheduleRetry() {
@@ -390,9 +457,7 @@ export class SyncClient {
       if (this.disposed) return
       let entry: Entry
       try {
-        entry = this.entryFor(
-          mustGetQuery(queries, snapshot.name)(snapshot.args as ReadonlyJSONValue | undefined),
-        )
+        entry = this.entryFor(namedQuery(snapshot.name, snapshot.args))
       } catch {
         continue // query renamed, removed or its arguments changed shape
       }
@@ -412,8 +477,25 @@ export class SyncClient {
 
   // -------------------------------------------------------------- views
 
+  /**
+   * Whether this snapshot already contains a committed write: its grant for
+   * every scope the write bumped is at least the committed version (grant
+   * versions are read before the query runs). A query holding none of those
+   * scopes does not depend on them.
+   */
+  private reflects(entry: Entry, committed: Readonly<Record<string, number>>): boolean {
+    if (entry.source !== 'server') return false
+    for (const [scope, version] of Object.entries(committed)) {
+      const grant = entry.grants.get(scope)
+      if (grant && grant.version < version) return false
+    }
+    return true
+  }
+
   private render(entry: Entry) {
-    const ops = this.pending.flatMap((pending) => pending.ops)
+    const ops = this.pending
+      .filter((pending) => !pending.committed || !this.reflects(entry, pending.committed))
+      .flatMap((pending) => pending.ops)
     const hasData = entry.source !== 'none'
     const base = hasData ? entry.data : entry.shape.singular ? undefined : []
     const data =
@@ -441,14 +523,20 @@ export class SyncClient {
    * verdict, so genuine validation errors still surface as errors.
    */
   readonly mutate = (
-    request: unknown,
+    request: MutatorRequestLike,
   ): {
     readonly client: Promise<MutationPhaseResult>
     readonly server: Promise<MutationPhaseResult>
   } => {
-    const { mutator, args } = request as MutatorRequestLike
+    const { mutator, args } = request
     const name = mutator.mutatorName
-    const pending: Pending = { id: crypto.randomUUID(), ops: [], awaiting: null, confirmedAt: 0 }
+    const pending: Pending = {
+      id: crypto.randomUUID(),
+      ops: [],
+      tables: new Set(),
+      committed: null,
+      confirmedAt: 0,
+    }
     // Registered before the local run so the next mutation sees these writes.
     this.pending.push(pending)
 
@@ -456,7 +544,8 @@ export class SyncClient {
     this.localChain = run.catch(() => undefined)
     const ranLocally = run.then(
       () => {
-        if (pending.ops.length > 0) this.renderTouching(new Set(pending.ops.map((op) => op.table)))
+        pending.tables = new Set(pending.ops.map((op) => op.table))
+        this.renderTouching(pending.tables)
         return true
       },
       (error) => {
@@ -487,12 +576,14 @@ export class SyncClient {
 
   private async sendMutation(id: string, name: string, args: unknown): Promise<SyncMutationResult> {
     const response = await postJson<SyncMutationResult>(this.fetchImpl, '/api/sync/mutate', {
+      identity: this.identity,
       id,
       name,
       args,
     })
-    return response.ok
-      ? response.body
+    if (response.ok) return response.body
+    return response.status === IDENTITY_CHANGED_STATUS
+      ? { type: 'error', error: { type: 'app', message: 'identity_changed' } }
       : { type: 'error', error: { type: 'transport', message: response.message } }
   }
 
@@ -500,75 +591,40 @@ export class SyncClient {
     const mutator = mustGetMutator(mutators, name) as unknown as {
       fn: (input: { args: unknown; ctx: ZeroContext; tx: unknown }) => Promise<void>
     }
-    await mutator.fn({ args, ctx: this.ctx, tx: this.clientTransaction(ops) })
-  }
-
-  /** The subset of Zero's client Transaction that Rift's mutators use. */
-  private clientTransaction(ops: Op[]) {
-    const record = (table: string, kind: Op['kind']) => async (value: Row) => {
-      ops.push({ table, kind, value: withoutUndefined(value) })
-    }
-    return {
-      location: 'client' as const,
-      reason: 'optimistic' as const,
-      clientID: 'rift-sync',
-      mutationID: 0,
-      mutate: new Proxy(
-        {},
-        {
-          get: (_target, table: string) => ({
-            insert: record(table, 'insert'),
-            upsert: record(table, 'upsert'),
-            update: record(table, 'update'),
-            delete: record(table, 'delete'),
-          }),
-        },
+    const tx = recordingTransaction(ops, (query) =>
+      runLocalQuery(
+        query,
+        [...this.entries.values()]
+          .filter((entry) => entry.source !== 'none')
+          .map((entry) => ({ shape: entry.shape, data: entry.data })),
+        this.pending.flatMap((pending) => pending.ops),
       ),
-      run: async (query: unknown) =>
-        runLocalQuery(
-          query as { ast: AST; format: { singular: boolean } },
-          [...this.entries.values()]
-            .filter((entry) => entry.source !== 'none')
-            .map((entry) => ({ shape: entry.shape, data: entry.data })),
-          this.pending.flatMap((pending) => pending.ops),
-        ),
-    }
+    )
+    await mutator.fn({ args, ctx: this.ctx, tx })
   }
 
-  /**
-   * The server committed. Its ops stay until every live query that depends on
-   * a bumped scope, or reads a table this mutation wrote, has been answered
-   * by a fetch issued after the commit (a query whose first fetch is still in
-   * flight tracks no scopes yet, and its response may predate the commit).
-   */
+  /** The server committed: snapshots at these versions now contain the write. */
   private confirm(pending: Pending, scopes: Readonly<Record<string, number>>) {
+    if (!this.pending.includes(pending)) return
+    pending.committed = scopes
+    pending.confirmedAt = Date.now()
     this.observe(scopes)
-    const tables = new Set(pending.ops.map((op) => op.table))
-    const keys = [...this.entries.values()]
-      .filter(
+    this.renderTouching(pending.tables)
+    this.dropCaughtUpPending()
+  }
+
+  /** Drops confirmed writes that every live query reading their tables contains. */
+  private dropCaughtUpPending() {
+    for (const pending of [...this.pending]) {
+      const committed = pending.committed
+      if (!committed) continue
+      const waiting = [...this.entries.values()].some(
         (entry) =>
           entry.refCount > 0 &&
-          (this.isBehind(entry) || [...tables].some((table) => entry.tables.has(table))),
+          [...pending.tables].some((table) => entry.tables.has(table)) &&
+          !this.reflects(entry, committed),
       )
-      .map((entry) => entry.key)
-    if (!this.pending.includes(pending)) return
-    if (keys.length === 0) {
-      this.removePending(pending)
-      return
-    }
-    pending.awaiting = new Map(
-      keys.map((key) => [key, (this.entries.get(key)?.requestedSeq ?? 0) + 1]),
-    )
-    pending.confirmedAt = Date.now()
-    for (const key of keys) void this.scheduleFetch(key)
-  }
-
-  private settleAwaiting(key: string, seq: number) {
-    for (const pending of [...this.pending]) {
-      const minSeq = pending.awaiting?.get(key)
-      if (minSeq === undefined || seq < minSeq) continue
-      pending.awaiting!.delete(key)
-      if (pending.awaiting!.size === 0) this.removePending(pending)
+      if (!waiting) this.removePending(pending)
     }
   }
 
@@ -576,19 +632,19 @@ export class SyncClient {
     const index = this.pending.indexOf(pending)
     if (index < 0) return
     this.pending.splice(index, 1)
-    if (pending.ops.length > 0) this.renderTouching(new Set(pending.ops.map((op) => op.table)))
+    this.renderTouching(pending.tables)
   }
 
   // ------------------------------------------------------------- upkeep
 
   /**
    * Periodic upkeep: retry live queries that are behind, drop confirmed
-   * writes whose queries never refetched, release idle subscriptions.
+   * writes whose queries never caught up, release idle subscriptions.
    */
   private maintain() {
     const now = Date.now()
     for (const pending of [...this.pending]) {
-      if (pending.awaiting && now - pending.confirmedAt > CONFIRMED_PENDING_MAX_AGE_MS) {
+      if (pending.committed && now - pending.confirmedAt > CONFIRMED_PENDING_MAX_AGE_MS) {
         this.removePending(pending)
       }
     }
@@ -609,8 +665,6 @@ export class SyncClient {
       .sort((a, b) => a.lastUsed - b.lastUsed)
     for (const entry of idle.slice(0, this.entries.size - MAX_CACHED_ENTRIES)) {
       this.entries.delete(entry.key)
-      // An evicted query can no longer confirm anything.
-      this.settleAwaiting(entry.key, Number.MAX_SAFE_INTEGER)
     }
   }
 }

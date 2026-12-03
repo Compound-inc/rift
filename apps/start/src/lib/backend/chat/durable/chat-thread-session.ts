@@ -32,8 +32,9 @@ import { THREAD_ID_HEADER } from '../http/forward-to-thread-session'
  * - marker written by this instance and the stream is gone: the turn ended
  *   normally, drop the marker;
  * - marker written by another (dead) instance: mark the thread failed so the
- *   client offers retry instead of a spinner, unless a newer turn is already
- *   streaming here. A failed recovery keeps the marker and retries.
+ *   client offers retry instead of a spinner, unless a newer turn is starting
+ *   or streaming here. Recovery blocks incoming requests while it writes, and
+ *   a failed recovery keeps the marker and retries.
  * `markThreadGenerationFailed` only touches threads still pending/generating,
  * so a late or duplicate recovery is harmless.
  */
@@ -51,33 +52,32 @@ const RECHECK_INTERVAL_MS = 30_000
 export class ChatThreadSession extends DurableObject<PlatformBindings> {
   /** Distinguishes markers this instance wrote from ones a dead instance left. */
   private readonly instanceId = crypto.randomUUID()
+  /**
+   * POSTs still setting up a turn. A turn writes `generation_status` before
+   * its stream is registered, so recovery must not run while one is in here.
+   */
+  private turnsStarting = 0
 
   override async fetch(request: Request): Promise<Response> {
     installAiDefaultProviderOverride(this.env)
-    return withRequestScope(
-      {
-        bindings: this.env,
-        waitUntil: (promise) => this.ctx.waitUntil(promise),
-        label: 'do.chat-thread',
-      },
-      async () => {
+    return withRequestScope(this.env, this.ctx, 'do.chat-thread', async () => {
+      if (request.method !== 'POST') return handleChatRequest(request)
+      this.turnsStarting += 1
+      try {
         const response = await handleChatRequest(request)
         // The orchestrator registers the stream before returning headers, so
         // a turn that actually started is visible in the registry here.
-        if (request.method === 'POST') await this.recordGenerationMarker(request)
+        await this.recordGenerationMarker(request)
         return response
-      },
-    )
+      } finally {
+        this.turnsStarting -= 1
+      }
+    })
   }
 
   override async alarm(): Promise<void> {
-    await withRequestScope(
-      {
-        bindings: this.env,
-        waitUntil: (promise) => this.ctx.waitUntil(promise),
-        label: 'do.chat-thread.alarm',
-      },
-      () => this.reconcileGeneration(),
+    await withRequestScope(this.env, this.ctx, 'do.chat-thread.alarm', () =>
+      this.reconcileGeneration(),
     )
   }
 
@@ -99,52 +99,46 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     const marker = await this.ctx.storage.get<GenerationMarker>(MARKER_KEY)
     if (!marker) return
 
-    if (marker.instanceId === this.instanceId) {
-      // This instance owns the turn: keep watching while it streams (however
-      // long), and drop the marker once the stream is gone.
-      if (findActiveGenerationForThread(marker.threadId)) {
-        await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
-      } else {
-        await this.ctx.storage.delete(MARKER_KEY)
-      }
+    // A turn for this thread is starting or streaming here: this instance's
+    // own (keep watching, however long it runs), or one that began after a
+    // dead instance's turn (it owns the thread status now and writes its own
+    // marker). Check again later.
+    if (this.turnsStarting > 0 || findActiveGenerationForThread(marker.threadId)) {
+      await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
       return
     }
 
-    // A turn for this thread is streaming in this instance: it started after
-    // the dead instance's turn and owns the thread status now. Failing the
-    // thread would cut it off; its own marker replaces this one.
-    if (findActiveGenerationForThread(marker.threadId)) {
-      await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
+    // This instance's turn ended normally.
+    if (marker.instanceId === this.instanceId) {
+      await this.ctx.storage.delete(MARKER_KEY)
       return
     }
 
     // Written by an instance that no longer exists: its turn died with it.
-    const recovered = await ChatRuntime.run(
-      Effect.gen(function* () {
-        const threads = yield* ThreadService
-        yield* threads.markThreadGenerationFailed({
-          userId: marker.userId,
-          threadId: marker.threadId,
-          requestId: `recovery:${crypto.randomUUID()}`,
-        })
-      }),
-    ).then(
-      () => true,
-      (error) => {
-        console.error('chat_thread_session.recovery_failed', error)
-        return false
-      },
+    // No request is delivered while this runs, so no new turn can start
+    // between the check above and the status write, and the marker read
+    // above is still the current one afterwards.
+    const recovered = await this.ctx.blockConcurrencyWhile(() =>
+      ChatRuntime.run(
+        Effect.gen(function* () {
+          const threads = yield* ThreadService
+          yield* threads.markThreadGenerationFailed({
+            userId: marker.userId,
+            threadId: marker.threadId,
+            requestId: `recovery:${crypto.randomUUID()}`,
+          })
+        }),
+      ).then(
+        () => true,
+        (error) => {
+          console.error('chat_thread_session.recovery_failed', error)
+          return false
+        },
+      ),
     )
-    if (!recovered) {
-      // Keep the marker and try again; the thread would otherwise stay stuck.
-      await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
-      return
-    }
-    // A turn that started while recovery ran wrote its own marker: keep it.
-    const current = await this.ctx.storage.get<GenerationMarker>(MARKER_KEY)
-    if (current?.instanceId === marker.instanceId && current.startedAt === marker.startedAt) {
-      await this.ctx.storage.delete(MARKER_KEY)
-    }
+    if (recovered) await this.ctx.storage.delete(MARKER_KEY)
+    // Keep the marker and try again; the thread would otherwise stay stuck.
+    else await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
   }
 }
 

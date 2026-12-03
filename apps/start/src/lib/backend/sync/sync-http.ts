@@ -1,15 +1,13 @@
 import { Effect } from 'effect'
 import type { ZeroContext } from '@/integrations/zero/schema'
 import { requireAppUserAuth } from '@/lib/backend/server-effect/http/server-auth'
-import { getPlatformBindings, keepAlive } from '@/lib/backend/platform/request-scope'
-import { emitWideErrorEvent } from '@/lib/backend/chat/observability/wide-event'
-import { ChatErrorCode } from '@/lib/shared/chat-contracts/error-codes'
-import { SYNC_USER_HEADER } from '@/lib/shared/sync/protocol'
-import type {
-  SyncMutationRequest,
-  SyncQueryBatchRequest,
-  SyncQueryBatchResponse,
+import { getPlatformBindings } from '@/lib/backend/platform/request-scope'
+import {
+  SYNC_USER_HEADER,
+  isMutationRequest,
+  isQueryBatchRequest,
 } from '@/lib/shared/sync/protocol'
+import type { SyncIdentity, SyncQueryBatchResponse } from '@/lib/shared/sync/protocol'
 import { SYNC_HUB_NAME } from './nudge'
 import { TransientSyncError, runSyncMutation, runSyncQueries } from './sync-server'
 
@@ -17,8 +15,6 @@ import { TransientSyncError, runSyncMutation, runSyncQueries } from './sync-serv
  * HTTP handlers for Rift sync. Kept framework-agnostic (Request -> Response)
  * like the chat handlers; the TanStack routes only delegate here.
  */
-
-const MAX_QUERIES_PER_BATCH = 64
 
 class SyncUnauthorizedError extends Error {}
 
@@ -55,9 +51,13 @@ function isCrossSite(request: Request): boolean {
 /**
  * Shared preamble of the JSON endpoints: CSRF guard (JSON only, so no
  * simple-request form posts, and same Origin), authentication, body parsing
- * and validation. Returns the caller and body, or the error response.
+ * and validation, and the identity check: a request the client issued as
+ * another user or organization (queued or retried across a sign-in or an
+ * organization switch) is refused with 409 instead of running as the
+ * session's current identity. Returns the caller and body, or the error
+ * response.
  */
-async function readSyncRequest<T>(
+async function readSyncRequest<T extends { readonly identity: SyncIdentity }>(
   request: Request,
   isValid: (body: unknown) => body is T,
 ): Promise<{ readonly ctx: ZeroContext; readonly body: T } | Response> {
@@ -70,6 +70,12 @@ async function readSyncRequest<T>(
   if (ctx instanceof Response) return ctx
   const body: unknown = await request.json().catch(() => null)
   if (!isValid(body)) return json({ error: 'Invalid request body' }, 400)
+  if (
+    body.identity.userID !== ctx.userID ||
+    body.identity.organizationId !== (ctx.organizationId ?? null)
+  ) {
+    return json({ error: 'Session identity changed' }, 409)
+  }
   return { ctx, body }
 }
 
@@ -80,30 +86,20 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
-const isQueryBatch = (body: unknown): body is SyncQueryBatchRequest =>
-  Array.isArray((body as SyncQueryBatchRequest | null)?.queries) &&
-  (body as SyncQueryBatchRequest).queries.length <= MAX_QUERIES_PER_BATCH
-
-const isMutation = (body: unknown): body is SyncMutationRequest => {
-  const candidate = body as SyncMutationRequest | null
-  return typeof candidate?.name === 'string' && typeof candidate.id === 'string' && !!candidate.id
-}
-
 export async function handleSyncQuery(request: Request): Promise<Response> {
-  const parsed = await readSyncRequest(request, isQueryBatch)
+  const parsed = await readSyncRequest(request, isQueryBatchRequest)
   if (parsed instanceof Response) return parsed
   const results = await runSyncQueries(parsed.body.queries, parsed.ctx)
   return json({ results } satisfies SyncQueryBatchResponse)
 }
 
 export async function handleSyncMutate(request: Request): Promise<Response> {
-  const parsed = await readSyncRequest(request, isMutation)
+  const parsed = await readSyncRequest(request, isMutationRequest)
   if (parsed instanceof Response) return parsed
   const { ctx, body } = parsed
 
-  let result: Awaited<ReturnType<typeof runSyncMutation>>
   try {
-    result = await runSyncMutation({ id: body.id, name: body.name, args: body.args, ctx })
+    return json(await runSyncMutation({ id: body.id, name: body.name, args: body.args, ctx }))
   } catch (error) {
     if (error instanceof TransientSyncError) {
       // Safe to retry: the server de-duplicates by mutation id.
@@ -111,25 +107,6 @@ export async function handleSyncMutate(request: Request): Promise<Response> {
     }
     throw error
   }
-
-  if (result.type === 'error' && result.error.message.includes('branch_version_conflict')) {
-    keepAlive(
-      Effect.runPromise(
-        emitWideErrorEvent({
-          eventName: 'chat.branch.version.conflict',
-          route: '/api/sync/mutate',
-          requestId: body.id,
-          userId: ctx.userID,
-          errorCode: ChatErrorCode.BranchVersionConflict,
-          errorTag: 'BranchVersionConflictError',
-          message: 'branch_version_conflict',
-          retryable: true,
-          cause: `sync_mutator_${body.name}`,
-        }),
-      ),
-    )
-  }
-  return json(result)
 }
 
 /** Authenticates the WebSocket upgrade, then hands it to the SyncHub. */

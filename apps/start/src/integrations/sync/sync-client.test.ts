@@ -40,9 +40,12 @@ function fakeServer(initialThreads: Array<Record<string, unknown>>) {
   let releaseQuery: (() => void) | null = null
   let holdQueries = false
   let failQueries = 0
+  let identityChanged = false
+  const failingQueryNames = new Set<string>()
 
   const fetchImpl = vi.fn(async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body))
+    if (identityChanged) return new Response('changed', { status: 409 })
     if (url.endsWith('/api/sync/mutate')) {
       return Response.json(mutationResult(body.name, body.args))
     }
@@ -54,6 +57,10 @@ function fakeServer(initialThreads: Array<Record<string, unknown>>) {
     batches.push(body.queries.map((q: any) => q.name))
     const results: Record<string, unknown> = {}
     for (const q of body.queries) {
+      if (failingQueryNames.has(q.name)) {
+        results[q.key] = { ok: false, error: 'database_error:57P01' }
+        continue
+      }
       const sorted = [...threads].sort((a: any, b: any) =>
         a.pinned === b.pinned ? b.updatedAt - a.updatedAt : a.pinned ? -1 : 1,
       )
@@ -89,6 +96,13 @@ function fakeServer(initialThreads: Array<Record<string, unknown>>) {
     },
     failNextQueries(count: number) {
       failQueries = count
+    },
+    failQueriesNamed(name: string, fail: boolean) {
+      if (fail) failingQueryNames.add(name)
+      else failingQueryNames.delete(name)
+    },
+    changeIdentity() {
+      identityChanged = true
     },
     bump(change: (t: typeof threads) => typeof threads) {
       threads = change(threads)
@@ -308,5 +322,76 @@ describe('SyncClient', () => {
     await flush()
     await flush()
     expect(sync.view(one)[1].type).toBe('unknown')
+  })
+
+  it('sends the identity it was built for with every request', async () => {
+    const server = fakeServer([thread({ threadId: 't1' })])
+    const sync = client(server)
+    sync.retain(queries.threads.byId({ threadId: 't1' }))
+    await flush()
+    await sync.mutate(mutators.threads.rename({ threadId: 't1', title: 'X' })).server
+    for (const [, init] of server.fetchImpl.mock.calls) {
+      expect(JSON.parse(String(init.body)).identity).toEqual({ userID: 'u1', organizationId: 'o1' })
+    }
+  })
+
+  it('reports a mutation refused because the session changed identity, and rolls it back', async () => {
+    const server = fakeServer([thread({ threadId: 't1', title: 'Old' })])
+    const sync = client(server)
+    const one = queries.threads.byId({ threadId: 't1' })
+    sync.retain(one)
+    await flush()
+    await flush()
+    server.changeIdentity()
+    const result = sync.mutate(mutators.threads.rename({ threadId: 't1', title: 'New' }))
+    expect(await result.server).toEqual({
+      type: 'error',
+      error: { type: 'app', message: 'identity_changed' },
+    })
+    expect((sync.view(one)[0] as any).title).toBe('Old')
+  })
+
+  it('works after start, dispose and start again (StrictMode effects)', async () => {
+    const server = fakeServer([thread({ threadId: 't1' })])
+    const sync = client(server)
+    sync.start()
+    sync.dispose()
+    sync.start()
+    const one = queries.threads.byId({ threadId: 't1' })
+    sync.retain(one)
+    await flush()
+    await flush()
+    expect(sync.view(one)[1].type).toBe('complete')
+    sync.dispose()
+  })
+
+  it('stops overlaying a confirmed write on snapshots that already contain it', async () => {
+    const server = fakeServer([thread({ threadId: 't1', title: 'Old' })])
+    const sync = client(server)
+    const one = queries.threads.byId({ threadId: 't1' })
+    sync.retain(one)
+    sync.retain(queries.threads.historyPage({ limit: 10, dir: 'forward' }))
+    await flush()
+    await flush()
+
+    // The history list cannot refresh, so the rename stays pending for it.
+    server.failQueriesNamed('threads.historyPage', true)
+    await sync.mutate(mutators.threads.rename({ threadId: 't1', title: 'New' })).server
+    await flush()
+    await flush()
+
+    // Another device renames again; the detail query must show it.
+    const version = server.bump((t) => t.map((row) => ({ ...row, title: 'Remote' })))
+    await sync.applyPoke({ 'user:u1': version })
+    expect((sync.view(one)[0] as any).title).toBe('Remote')
+  })
+
+  it('splits more queries than one batch allows into several requests', async () => {
+    const server = fakeServer([])
+    const sync = client(server)
+    for (let i = 0; i < 70; i += 1) sync.retain(queries.threads.byId({ threadId: `t${i}` }))
+    await flush()
+    await flush()
+    expect(server.batches.map((batch) => batch.length).sort((a, b) => b - a)).toEqual([64, 6])
   })
 })

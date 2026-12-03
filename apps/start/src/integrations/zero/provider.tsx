@@ -75,10 +75,10 @@ function AuthenticatedSyncProvider({ children }: { children: React.ReactNode }) 
       location.pathname === '/pricing' ||
       location.pathname.startsWith('/auth'))
 
-  const clientKey =
-    ready && userID && context ? `${userID}:${context.organizationId ?? 'personal'}` : null
+  const clientKey = ready && userID && context ? SyncClient.identityKey(context) : null
   // Construction is pure (no I/O), so building it during render is safe; the
-  // effect below starts and disposes it.
+  // effect below starts and disposes it (twice under StrictMode, which the
+  // client supports).
   const client = useMemo(
     () => (clientKey && context ? new SyncClient(context) : null),
     // The key captures every identity field the client depends on.

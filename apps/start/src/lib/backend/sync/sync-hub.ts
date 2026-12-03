@@ -2,8 +2,8 @@ import { DurableObject } from 'cloudflare:workers'
 import type { DurableObjectState } from 'cloudflare:workers'
 import type { PlatformBindings, SyncHubRpc } from '@/lib/backend/platform/bindings'
 import { withRequestScope } from '@/lib/backend/platform/request-scope'
-import { SYNC_USER_HEADER } from '@/lib/shared/sync/protocol'
-import type { SyncClientMessage, SyncServerMessage } from '@/lib/shared/sync/protocol'
+import { SYNC_USER_HEADER, parseClientMessage } from '@/lib/shared/sync/protocol'
+import type { SyncServerMessage } from '@/lib/shared/sync/protocol'
 import { readScopeVersions, verifyScopeGrant } from './sync-server'
 
 /**
@@ -43,7 +43,6 @@ export class SyncHub extends DurableObject<PlatformBindings> implements SyncHubR
   constructor(ctx: DurableObjectState, env: PlatformBindings) {
     super(ctx, env)
     this.ctx.storage.sql.exec(`
-      DROP TABLE IF EXISTS subs;
       CREATE TABLE IF NOT EXISTS subs_v2 (
         socket_id TEXT NOT NULL,
         scope TEXT NOT NULL,
@@ -78,14 +77,9 @@ export class SyncHub extends DurableObject<PlatformBindings> implements SyncHubR
   }
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
-    let message: SyncClientMessage
-    try {
-      message = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw))
-    } catch {
-      return
-    }
+    const message = parseClientMessage(typeof raw === 'string' ? raw : new TextDecoder().decode(raw))
     const tag = ws.deserializeAttachment() as SocketTag | null
-    if (!tag) return
+    if (!message || !tag) return
 
     switch (message.type) {
       case 'ping':
@@ -251,14 +245,7 @@ export class SyncHub extends DurableObject<PlatformBindings> implements SyncHubR
 
   /** Database reads need a request scope (per-invocation Postgres pool). */
   private inScope<T>(fn: () => Promise<T>): Promise<T> {
-    return withRequestScope(
-      {
-        bindings: this.env,
-        waitUntil: (promise) => this.ctx.waitUntil(promise),
-        label: 'do.sync-hub',
-      },
-      fn,
-    )
+    return withRequestScope(this.env, this.ctx, 'do.sync-hub', fn)
   }
 }
 

@@ -46,28 +46,21 @@ export default {
     ctx: WorkerContext,
   ): Promise<Response> {
     installAiDefaultProviderOverride(env)
-    return withRequestScope(
-      {
-        bindings: env,
-        waitUntil: (promise) => ctx.waitUntil(promise),
-        label: 'worker.fetch',
-      },
-      async () => {
-        // WebSocket upgrades bypass the router and middleware so nothing can
-        // rewrite the 101 response.
-        if (new URL(request.url).pathname === SYNC_SOCKET_PATH) {
-          return handleSyncSocket(request)
-        }
-        try {
-          return await wwwRedirectMiddleware(request, () =>
-            paraglideMiddleware(request, () => handler.fetch(request)),
-          )
-        } catch (error) {
-          await captureUnhandledServerErrorInPostHog({ error, request })
-          throw error
-        }
-      },
-    )
+    return withRequestScope(env, ctx, 'worker.fetch', async () => {
+      // WebSocket upgrades bypass the router and middleware so nothing can
+      // rewrite the 101 response.
+      if (new URL(request.url).pathname === SYNC_SOCKET_PATH) {
+        return handleSyncSocket(request)
+      }
+      try {
+        return await wwwRedirectMiddleware(request, () =>
+          paraglideMiddleware(request, () => handler.fetch(request)),
+        )
+      } catch (error) {
+        await captureUnhandledServerErrorInPostHog({ error, request })
+        throw error
+      }
+    })
   },
 
   /** Per-minute Cron Trigger: let the purge coordinator drain due work. */

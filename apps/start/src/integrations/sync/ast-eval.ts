@@ -13,36 +13,10 @@
  * re-checks when the mutation is confirmed).
  */
 
+import type { AST, Condition, Ordering, SimpleCondition, ValuePosition } from '@rocicorp/zero'
+
+export type { AST, Condition, Ordering }
 export type Row = Record<string, unknown>
-
-type ValuePosition =
-  | { type: 'column'; name: string }
-  | { type: 'literal'; value: unknown }
-  | { type: 'static'; [key: string]: unknown }
-
-export type Condition =
-  | {
-      type: 'simple'
-      op: string
-      left: ValuePosition
-      right: ValuePosition
-    }
-  | { type: 'and' | 'or'; conditions: Condition[] }
-  | { type: 'correlatedSubquery'; op: string; related: unknown }
-
-export type Ordering = ReadonlyArray<readonly [string, 'asc' | 'desc']>
-
-export type AST = {
-  table: string
-  where?: Condition
-  orderBy?: Ordering
-  limit?: number
-  start?: { row: Row; exclusive: boolean }
-  related?: ReadonlyArray<{
-    subquery: AST & { alias?: string }
-    correlation: { parentField: string[]; childField: string[] }
-  }>
-}
 
 /** `undefined` means "cannot decide here" (treated as pass by callers). */
 type Tri = boolean | undefined
@@ -58,7 +32,7 @@ function likeToRegExp(pattern: string, flags: string): RegExp {
   return new RegExp(`^${escaped.replace(/%/g, '.*').replace(/_/g, '.')}$`, flags)
 }
 
-function evalSimple(condition: Extract<Condition, { type: 'simple' }>, row: Row): Tri {
+function evalSimple(condition: SimpleCondition, row: Row): Tri {
   if (condition.right.type === 'static') return undefined
   const left = value(condition.left, row)
   const right = value(condition.right, row)
@@ -95,8 +69,11 @@ function evalSimple(condition: Extract<Condition, { type: 'simple' }>, row: Row)
       return likeToRegExp(String(right), 'i').test(String(left))
     case 'NOT ILIKE':
       return !likeToRegExp(String(right), 'i').test(String(left))
-    default:
-      return undefined
+    default: {
+      // Every SimpleOperator is handled; a new one fails to compile here.
+      const unhandled: never = condition.op
+      return unhandled
+    }
   }
 }
 
