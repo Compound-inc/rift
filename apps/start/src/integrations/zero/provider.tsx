@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useLocation } from '@tanstack/react-router'
+import { toast } from 'sonner'
+import { m } from '@/paraglide/messages'
 import type { ZeroContext } from './schema'
 import { useAppAuth } from '@/lib/frontend/auth/use-auth'
 import { resolveZeroAuthSnapshot } from './zero-auth'
@@ -90,8 +92,32 @@ function AuthenticatedSyncProvider({ children }: { children: React.ReactNode }) 
   return <SyncClientProvider client={client}>{children}</SyncClientProvider>
 }
 
+/**
+ * A deploy replaces the hashed JS chunks, so a tab opened before it fails to
+ * lazy-load code afterwards. Offer a refresh instead of reloading on its own,
+ * so unsent drafts stay on screen (same prompt the Zero provider showed when
+ * its schema changed). A stable toast id avoids repeated prompts.
+ */
+function useStaleBundlePrompt() {
+  useEffect(() => {
+    const onPreloadError = () => {
+      toast(m.app_update_available(), {
+        id: 'app-update-needed',
+        duration: Infinity,
+        action: {
+          label: m.app_refresh_to_update(),
+          onClick: () => window.location.reload(),
+        },
+      })
+    }
+    window.addEventListener('vite:preloadError', onPreloadError)
+    return () => window.removeEventListener('vite:preloadError', onPreloadError)
+  }, [])
+}
+
 /** Shared routes must render for visitors without provisioning a sync identity. */
 export default function ZeroProvider({ children }: { children: React.ReactNode }) {
+  useStaleBundlePrompt()
   const location = useLocation()
   if (location.pathname.startsWith('/share/')) return <>{children}</>
   return <AuthenticatedSyncProvider>{children}</AuthenticatedSyncProvider>
