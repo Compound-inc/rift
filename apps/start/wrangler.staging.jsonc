@@ -4,9 +4,9 @@
   // production: own Worker, Durable Objects, Hyperdrive config, R2 bucket and
   // database. Deploy with `bun run deploy:staging` (see scripts/deploy-staging.sh).
   //
-  // Data plane: Postgres and zero-cache currently run behind the
-  // `rift-cf-staging` Cloudflare Tunnel (infra/cf-staging/docker-compose.yml)
-  // until staging moves to PlanetScale; then only the Hyperdrive config changes.
+  // Data plane: PlanetScale Postgres (us-east-1, created through Cloudflare)
+  // behind Hyperdrive, and zero-cache in a Cloudflare Container
+  // (infra/cf-staging/zero-cache-worker).
   "name": "rift-cf-staging",
   "main": "src/server.ts",
   "compatibility_date": "2026-11-13",
@@ -14,14 +14,17 @@
   "upload_source_maps": true,
   "observability": { "enabled": true },
   "workers_dev": true,
+  // Next to PlanetScale (aws-us-east-1): SSR and API routes make many
+  // sequential queries.
+  "placement": { "region": "aws:us-east-1" },
   // Custom domain rift-staging.tucompound.com is attached to this Worker in
   // the dashboard/API (the deploy token has no zone permissions).
 
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      // rift-cf-staging-db: tunnel origin, caching disabled.
-      "id": "ba66574b970e4633911c01a9ccde5fde",
+      // rift-db: PlanetScale, caching disabled.
+      "id": "bb89e69d5f30439e88bfefd1b1ebd9db",
       "localConnectionString": "postgresql://rift:rift@127.0.0.1:5432/rift"
     }
   ],
@@ -51,6 +54,8 @@
     // forwards the browser's auth cookies to /api/zero/*.
     "BETTER_AUTH_COOKIE_DOMAIN": "tucompound.com",
     "UPLOAD_STORAGE_PROVIDER": "cloudflare_r2",
+    // Pin chat Durable Objects near the database.
+    "DURABLE_OBJECT_LOCATION_HINT": "enam",
     "ZERO_QUERY_FORWARD_COOKIES": "true",
     "ZERO_MUTATE_FORWARD_COOKIES": "true",
     // No third-party AI keys on staging: route model calls to Workers AI.

@@ -115,3 +115,13 @@ Findings fixed along the way:
 - Workers AI Llama models stream each token in two formats and
   `workers-ai-provider` emits both, doubling text. Staging uses
   `@cf/openai/gpt-oss-120b`, with extra output headroom for reasoning.
+
+Later the same day staging moved fully onto Cloudflare and PlanetScale: the
+database to a Cloudflare-billed PlanetScale Postgres behind Hyperdrive, and
+zero-cache to a Cloudflare Container (`infra/cf-staging/zero-cache-worker`).
+That surfaced a production-relevant constraint: the smallest PlanetScale node
+allows 25 connections, while zero-cache's default pools open about 56. Phase 3
+must cap zero-cache pools (`ZERO_NUM_SYNC_WORKERS`, `ZERO_*_MAX_CONNS`) and
+Hyperdrive's origin limit, or use a larger node. zero-cache also needs a role
+with `REPLICATION`; the integration's role lacks it, so a dedicated role is
+created by switching to the `postgres` role.

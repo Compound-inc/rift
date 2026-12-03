@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../apps/start/node_modules/wrangler/config-schema.json",
+  // zero-cache for the Cloudflare staging deployment, as a Cloudflare Container.
+  // Browsers reach it at rift-staging-zero.tucompound.com (custom domain).
+  "name": "rift-cf-staging-zero",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-13",
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "containers": [
+    {
+      "class_name": "ZeroCache",
+      // Public image; zero-cache keeps its SQLite replica on the container's
+      // ephemeral disk and re-syncs from Postgres after a restart.
+      "image": "docker.io/rocicorp/zero:1.3.0",
+      "instance_type": "standard-1",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "ZERO_CACHE", "class_name": "ZeroCache" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ZeroCache"] }],
+  "vars": {
+    "ZERO_QUERY_URL": "https://rift-staging.tucompound.com/api/zero/query",
+    "ZERO_MUTATE_URL": "https://rift-staging.tucompound.com/api/zero/mutate"
+  }
+  // Secrets: ZERO_UPSTREAM_DB (direct Postgres URL with a REPLICATION role),
+  // ZERO_ADMIN_PASSWORD.
+}
