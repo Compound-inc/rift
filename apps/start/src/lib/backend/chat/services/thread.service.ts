@@ -84,8 +84,13 @@ export type ThreadServiceShape = {
     readonly userMessage: string
     readonly requestId: string
   }) => Effect.Effect<void, MessagePersistenceError>
+  /**
+   * Marks a still pending/generating thread failed. `userId` narrows it to
+   * the owner; thread recovery omits it, since it runs inside the thread's own
+   * Durable Object and may not know who started the turn.
+   */
   readonly markThreadGenerationFailed: (input: {
-    readonly userId: string
+    readonly userId?: string
     readonly threadId: string
     readonly requestId: string
   }) => Effect.Effect<void, MessagePersistenceError>
@@ -536,7 +541,7 @@ User message: ${trimmedMessage}`,
           threadId,
           requestId,
         }: {
-          readonly userId: string
+          readonly userId?: string
           readonly threadId: string
           readonly requestId: string
         }) =>
@@ -552,9 +557,9 @@ User message: ${trimmedMessage}`,
                   await tx.dbTransaction.query(
                     `update threads
                         set generation_status = 'failed', updated_at = $3, last_message_at = $3
-                      where thread_id = $1 and user_id = $2
+                      where thread_id = $1 and ($2::text is null or user_id = $2)
                         and generation_status in ('pending', 'generation')`,
-                    [threadId, userId, now],
+                    [threadId, userId ?? null, now],
                   )
                 }),
               catch: (error) =>

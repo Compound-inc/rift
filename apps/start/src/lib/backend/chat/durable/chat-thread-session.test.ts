@@ -79,7 +79,7 @@ describe('ChatThreadSession recovery', () => {
     const { session, state } = await makeSession()
     active.set('t1', { userId: 'u1', streamId: 's1' })
     await session.fetch(turn('t1'))
-    expect(state.data.get('generation')).toMatchObject({ threadId: 't1', userId: 'u1' })
+    expect(state.data.get('generation')).toMatchObject({ threadId: 't1' })
     expect(state.getAlarmTime()).not.toBeNull()
 
     await session.alarm()
@@ -99,9 +99,24 @@ describe('ChatThreadSession recovery', () => {
     expect(state.data.has('generation')).toBe(false)
   })
 
-  it('does not write a marker for a rejected turn', async () => {
+  it('arms recovery before the turn runs', async () => {
+    const { session, state } = await makeSession()
+    const { handleChatRequest } = await import('../http/chat-route-handlers')
+    let armedBeforeTurn = false
+    vi.mocked(handleChatRequest).mockImplementationOnce(async () => {
+      armedBeforeTurn = state.data.has('generation') && state.getAlarmTime() !== null
+      return new Response('ok')
+    })
+    await session.fetch(turn('t1'))
+    expect(armedBeforeTurn).toBe(true)
+  })
+
+  it('settles the marker of a rejected turn without touching anything else', async () => {
     const { session, state } = await makeSession()
     await session.fetch(turn('t1'))
+    await session.alarm()
+    // The conditional update finds no pending/generating status to change.
+    expect(markFailed).toHaveBeenCalledOnce()
     expect(state.data.has('generation')).toBe(false)
   })
 

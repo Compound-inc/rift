@@ -153,7 +153,7 @@ export async function runSyncQueries(
       }
       try {
         const query = compileQuery(namedQuery(plan.query.name, plan.query.args), ctx)
-        const data = (await getDb().run(query as never)) as unknown
+        const data: unknown = await getDb().run(query)
         const grants: SyncScopeGrant[] = grantedScopes(plan.scopes, allowed, userScope)
           .map((scope) => ({
             scope,

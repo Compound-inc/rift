@@ -27,12 +27,13 @@ import { THREAD_ID_HEADER } from '../http/forward-to-thread-session'
  * Deploys and host moves restart Durable Objects, which kills an in-flight
  * generation and would leave `threads.generation_status` stuck at
  * `generation`; so can a turn whose finalization failed to write its status.
- * Once a turn has registered its stream, the object stores a marker and
- * re-checks it from an alarm:
+ * Every POST stores a marker and arms an alarm **before** the turn runs, so no
+ * status write can happen without recovery already in place. The alarm:
  * - a turn is starting or streaming here: check again later;
- * - otherwise the marked turn is over, however it ended: mark the thread
- *   failed if its status is still pending/generating, then drop the marker.
- *   After a normal finish the status is final and the update changes nothing.
+ * - otherwise the marked turn is over, however it ended (finished, rejected,
+ *   failed, or killed with its instance): mark the thread failed if its
+ *   status is still pending/generating, then drop the marker. Otherwise the
+ *   update changes nothing.
  * The status update is one conditional statement, so it never overwrites a
  * completed turn, and recovery blocks incoming requests while it runs, so no
  * new turn can start in between. A failed recovery keeps the marker and
@@ -41,7 +42,6 @@ import { THREAD_ID_HEADER } from '../http/forward-to-thread-session'
 
 type GenerationMarker = {
   readonly threadId: string
-  readonly userId: string
   readonly startedAt: number
 }
 
@@ -61,11 +61,8 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
       if (request.method !== 'POST') return handleChatRequest(request)
       this.turnsStarting += 1
       try {
-        const response = await handleChatRequest(request)
-        // The orchestrator registers the stream before returning headers, so
-        // a turn that actually started is visible in the registry here.
-        await this.recordGenerationMarker(request)
-        return response
+        await this.armRecovery(request)
+        return await handleChatRequest(request)
       } finally {
         this.turnsStarting -= 1
       }
@@ -78,16 +75,10 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     )
   }
 
-  private async recordGenerationMarker(request: Request) {
+  private async armRecovery(request: Request) {
     const threadId = readThreadIdFromTurn(request)
     if (!threadId) return
-    const active = findActiveGenerationForThread(threadId)
-    if (!active) return
-    await this.ctx.storage.put<GenerationMarker>(MARKER_KEY, {
-      threadId,
-      userId: active.userId,
-      startedAt: Date.now(),
-    })
+    await this.ctx.storage.put<GenerationMarker>(MARKER_KEY, { threadId, startedAt: Date.now() })
     await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
   }
 
@@ -96,7 +87,7 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
     if (!marker) return
 
     // A turn for this thread is starting or streaming here (the marked one,
-    // however long it runs, or a newer one that writes its own marker).
+    // however long it runs, or a newer one, which re-armed the marker).
     if (this.turnsStarting > 0 || findActiveGenerationForThread(marker.threadId)) {
       await this.ctx.storage.setAlarm(Date.now() + RECHECK_INTERVAL_MS)
       return
@@ -109,7 +100,6 @@ export class ChatThreadSession extends DurableObject<PlatformBindings> {
         Effect.gen(function* () {
           const threads = yield* ThreadService
           yield* threads.markThreadGenerationFailed({
-            userId: marker.userId,
             threadId: marker.threadId,
             requestId: `recovery:${crypto.randomUUID()}`,
           })

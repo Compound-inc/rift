@@ -1,7 +1,7 @@
 import { mustGetMutator } from '@rocicorp/zero'
 import type { ZeroContext } from '@/integrations/zero/schema'
 import { mutators } from '@/integrations/zero/mutators'
-import { compileQuery, namedQuery } from '@/lib/shared/sync/named-query'
+import { compileQuery, namedQuery, queryShape } from '@/lib/shared/sync/named-query'
 import type { CompiledQuery, QueryRequestLike } from '@/lib/shared/sync/named-query'
 import { MAX_QUERIES_PER_BATCH } from '@/lib/shared/sync/protocol'
 import type {
@@ -11,6 +11,7 @@ import type {
   SyncScopeGrant,
 } from '@/lib/shared/sync/protocol'
 import {
+  olderSnapshotFirst,
   overlay,
   recordingTransaction,
   relatedTree,
@@ -81,7 +82,7 @@ type Entry = {
   grants: Map<string, SyncScopeGrant>
   /** Connection epoch the snapshot was fetched in. */
   epoch: number
-  /** When the snapshot was fetched; the freshest copy of a row wins in mutator reads. */
+  /** When the snapshot arrived; breaks ties in `olderSnapshotFirst`. */
   fetchedAt: number
   refCount: number
   lastUsed: number
@@ -207,7 +208,7 @@ export class SyncClient {
     const key = this.keyFor(request)
     const existing = this.entries.get(key)
     if (existing) return existing
-    const query = compileQuery(request, this.ctx)
+    const query = queryShape(compileQuery(request, this.ctx))
     const shape: QueryShape = {
       ast: query.ast,
       singular: query.format.singular,
@@ -616,7 +617,7 @@ export class SyncClient {
   private readLocally(query: CompiledQuery, draft: readonly Op[]): unknown {
     const snapshots = [...this.entries.values()]
       .filter((entry) => entry.source !== 'none')
-      .sort((a, b) => a.fetchedAt - b.fetchedAt)
+      .sort(olderSnapshotFirst)
       .map((entry) => ({ shape: entry.shape, data: entry.view[0] }))
     const unconfirmed = this.pending
       .filter((pending) => !pending.committed)

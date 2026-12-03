@@ -1,4 +1,5 @@
 import { schema } from '@/integrations/zero/schema'
+import type { SyncScopeGrant } from '@/lib/shared/sync/protocol'
 import { applyQuery } from './ast-eval'
 import type { AST, Row } from './ast-eval'
 
@@ -119,6 +120,23 @@ export function overlay(shape: QueryShape, data: unknown, ops: readonly Op[]): u
   let rows = mergeOps(table, base, ops).map((row) => patchRelated(row, shape.related, ops))
   if (ops.some((op) => op.table === table)) rows = applyQuery(shape.ast, rows)
   return shape.singular ? rows[0] : rows
+}
+
+/**
+ * Orders snapshots so that, for any row two of them both contain, the newer
+ * copy comes later (and wins in `runLocalQuery`). Versions of the scopes both
+ * hold decide; responses can arrive out of order across queries, so arrival
+ * time only breaks ties.
+ */
+export function olderSnapshotFirst(
+  a: { readonly grants: ReadonlyMap<string, SyncScopeGrant>; readonly fetchedAt: number },
+  b: { readonly grants: ReadonlyMap<string, SyncScopeGrant>; readonly fetchedAt: number },
+): number {
+  for (const [scope, grant] of a.grants) {
+    const other = b.grants.get(scope)
+    if (other && other.version !== grant.version) return grant.version - other.version
+  }
+  return a.fetchedAt - b.fetchedAt
 }
 
 /**

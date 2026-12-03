@@ -242,6 +242,43 @@ describe('StreamResumeService replay', () => {
     )
   })
 
+  it('closes a resumed reader that stops reading instead of queueing the whole answer', async () => {
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const { streams } = yield* register('stream-stalled', 'thread-stalled')
+        let push!: ReadableStreamDefaultController<string>
+        const source = new ReadableStream<string>({
+          start: (controller) => {
+            push = controller
+          },
+        })
+        const persisted = Effect.runPromise(
+          streams.persistSseStream({ streamId: 'stream-stalled', requestId: 'req-persist', stream: source }),
+        )
+        const resumed = yield* streams.resumeStream({
+          userId: 'user-replay',
+          threadId: 'thread-stalled',
+          requestId: 'req-resume',
+        })
+        expect(resumed).not.toBeNull()
+
+        // Nobody reads `resumed` while 6 MB of answer streams past.
+        const chunk = 'x'.repeat(1_000_000)
+        for (let i = 0; i < 6; i += 1) {
+          push.enqueue(chunk)
+          yield* Effect.promise(() => new Promise((r) => setTimeout(r, 0)))
+        }
+        push.close()
+        yield* Effect.promise(() => persisted)
+
+        const read = yield* Effect.promise(() => readAll(resumed!))
+        const chars = read.reduce((total, part) => total + part.length, 0)
+        expect(chars).toBeGreaterThan(0)
+        expect(chars).toBeLessThan(6_000_000)
+      }).pipe(Effect.provide(StreamResumeService.layer)),
+    )
+  })
+
   it('returns null once the generation released its stream (stored message wins)', async () => {
     await Effect.runPromise(
       Effect.gen(function* () {

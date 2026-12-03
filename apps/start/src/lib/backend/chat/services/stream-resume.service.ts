@@ -152,6 +152,14 @@ function pushReplayChunk(live: LiveStream, chunk: string) {
   }
   for (const listener of Array.from(live.listeners)) {
     try {
+      // A resumed reader that is a whole replay window behind (a stalled
+      // client) is closed instead of queueing the rest of the answer in
+      // memory; the client then loads the stored answer.
+      if ((listener.desiredSize ?? 0) <= 0) {
+        live.listeners.delete(listener)
+        listener.close()
+        continue
+      }
       listener.enqueue(chunk)
     } catch {
       live.listeners.delete(listener)
@@ -159,26 +167,38 @@ function pushReplayChunk(live: LiveStream, chunk: string) {
   }
 }
 
+/**
+ * A resumed reader starts with the retained buffer queued (up to one replay
+ * window) and may fall one more window behind before it is closed.
+ */
+const replayReaderQueue: QueuingStrategy<string> = {
+  highWaterMark: 2 * REPLAY_MAX_BUFFER_CHARS,
+  size: (chunk) => chunk.length,
+}
+
 /** Replays everything buffered so far, then follows the live stream. */
 function createReplayStream(live: LiveStream): ReadableStream<string> {
   let registered: ReadableStreamDefaultController<string> | null = null
-  return new ReadableStream<string>({
-    start(controller) {
-      for (const chunk of live.chunks) controller.enqueue(chunk)
-      if (live.done) {
-        controller.close()
-        return
-      }
-      live.listeners.add(controller)
-      registered = controller
+  return new ReadableStream<string>(
+    {
+      start(controller) {
+        for (const chunk of live.chunks) controller.enqueue(chunk)
+        if (live.done) {
+          controller.close()
+          return
+        }
+        live.listeners.add(controller)
+        registered = controller
+      },
+      cancel() {
+        if (registered) {
+          live.listeners.delete(registered)
+          registered = null
+        }
+      },
     },
-    cancel() {
-      if (registered) {
-        live.listeners.delete(registered)
-        registered = null
-      }
-    },
-  })
+    replayReaderQueue,
+  )
 }
 
 /** Reads the generation's SSE branch to the end, feeding the replay buffer. */

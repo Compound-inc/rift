@@ -1,6 +1,6 @@
 import { mustGetQuery } from '@rocicorp/zero'
-import type { AST, ReadonlyJSONValue } from '@rocicorp/zero'
-import { addContextToQuery } from '@rocicorp/zero/bindings'
+import type { AnyQuery, AST, ReadonlyJSONValue } from '@rocicorp/zero'
+import { addContextToQuery, asQueryInternals } from '@rocicorp/zero/bindings'
 import { queries } from '@/integrations/zero/queries'
 import type { ZeroContext } from '@/integrations/zero/schema'
 
@@ -15,7 +15,7 @@ export type QueryRequestLike = {
   readonly args: unknown
 }
 
-/** A query with the caller's context applied. */
+/** What the client evaluates locally: a compiled query's AST and result format. */
 export type CompiledQuery = {
   readonly ast: AST
   readonly format: { readonly singular: boolean }
@@ -28,9 +28,13 @@ export function namedQuery(name: string, args: unknown): QueryRequestLike {
 
 /**
  * Applies the caller's context (permission filters included). The result is
- * Zero's query object; `ast` and `format` are what the client evaluates, and
- * the server hands the whole object to `zeroNodePg`.
+ * an executable Zero query: the server runs it, the client reads its shape.
  */
-export function compileQuery(request: QueryRequestLike, ctx: ZeroContext): CompiledQuery {
-  return addContextToQuery(request as never, ctx) as unknown as CompiledQuery
+export function compileQuery(request: QueryRequestLike, ctx: ZeroContext): AnyQuery {
+  return addContextToQuery(request as never, ctx) as AnyQuery
+}
+
+export function queryShape(query: AnyQuery): CompiledQuery {
+  const internals = asQueryInternals(query)
+  return { ast: internals.ast, format: internals.format }
 }
