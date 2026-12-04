@@ -10,7 +10,7 @@
 'use client'
 
 import { Link } from '@tanstack/react-router'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import Folder from 'lucide-react/dist/esm/icons/folder'
 
 import { Button } from '@rift/ui/button'

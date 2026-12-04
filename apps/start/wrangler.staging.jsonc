@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Cloudflare staging for the platform migration. Fully separate from
+  // production: own Worker, Durable Objects, Hyperdrive config, R2 bucket and
+  // database. Deploy with `bun run deploy:staging` (see scripts/deploy-staging.sh).
+  //
+  // Data plane: PlanetScale Postgres (us-east-1, created through Cloudflare)
+  // behind Hyperdrive. Sync runs in this Worker (SyncHub Durable Object).
+  "name": "rift-cf-staging",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-11-13",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  // Next to PlanetScale (aws-us-east-1): SSR and API routes make many
+  // sequential queries.
+  "placement": { "region": "aws:us-east-1" },
+  // Custom domain rift-staging.tucompound.com is attached to this Worker in
+  // the dashboard/API (the deploy token has no zone permissions).
+
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // rift-db: PlanetScale, caching disabled.
+      "id": "bb89e69d5f30439e88bfefd1b1ebd9db",
+      "localConnectionString": "postgresql://rift:rift@127.0.0.1:5432/rift"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "CHAT_THREADS", "class_name": "ChatThreadSession" },
+      { "name": "MEMORY_PURGE", "class_name": "MemoryPurgeCoordinator" },
+      { "name": "SYNC_HUB", "class_name": "SyncHub" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChatThreadSession", "MemoryPurgeCoordinator"]
+    },
+    { "tag": "v2", "new_sqlite_classes": ["SyncHub"] }
+  ],
+
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "rift-cf-staging-uploads" }],
+  "ai": { "binding": "AI" },
+  "assets": { "binding": "ASSETS" },
+  "triggers": { "crons": ["* * * * *"] },
+
+  "vars": {
+    "BETTER_AUTH_URL": "https://rift-staging.tucompound.com",
+    "VITE_BETTER_AUTH_URL": "https://rift-staging.tucompound.com",
+    "UPLOAD_STORAGE_PROVIDER": "cloudflare_r2",
+    // Pin chat Durable Objects near the database.
+    "DURABLE_OBJECT_LOCATION_HINT": "enam",
+    // No third-party AI keys on staging: route model calls to Workers AI.
+    "AI_DEFAULT_PROVIDER_OVERRIDE": "workers-ai:@cf/openai/gpt-oss-120b"
+  }
+  // Secrets: BETTER_AUTH_SECRET, BYOK_ENCRYPTION_KEY_B64 (wrangler secret put -c wrangler.staging.jsonc).
+}

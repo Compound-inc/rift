@@ -13,7 +13,7 @@ import {
   withSelfHostedSetupLock,
 } from '@/lib/backend/self-host/instance-settings.service'
 import { m } from '@/paraglide/messages.js'
-import { isRedisDisabled, isSelfHosted } from '@/utils/app-feature-flags'
+import { isSelfHosted } from '@/utils/app-feature-flags'
 
 type RunSelfHostedSetupInput = {
   readonly setupToken: string
@@ -34,7 +34,6 @@ function readUserIdFromAuthResult(result: unknown): string | null {
 
 function resolveSelfHostedSetupHealth() {
   const capabilities = getServerInstanceCapabilities()
-  const redisDisabled = isRedisDisabled
   const connectionString =
     process.env.ZERO_UPSTREAM_DB?.trim() ||
     process.env.DATABASE_URL?.trim() ||
@@ -57,15 +56,6 @@ function resolveSelfHostedSetupHealth() {
         id: 'postgres',
         label: 'Postgres',
         status: connectionString ? 'enabled' : 'missing',
-      },
-      {
-        id: 'redis',
-        label: 'Redis',
-        status: redisDisabled
-          ? 'disabled'
-          : process.env.REDIS_URL?.trim()
-            ? 'enabled'
-            : 'missing',
       },
       {
         id: 'bucket',

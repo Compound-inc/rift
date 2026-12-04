@@ -1,9 +1,16 @@
+import { getPlatformBindings } from '@/lib/backend/platform/request-scope'
+
 export const UPLOAD_STORAGE_PROVIDER_ENV = 'UPLOAD_STORAGE_PROVIDER'
 
 export type UploadStorageProvider = 'cloudflare_r2' | 's3_compatible'
 
 export type UploadStorageConfig = {
   readonly provider: UploadStorageProvider
+  /**
+   * `r2_binding`: the Worker's `UPLOADS` R2 binding (no credentials needed).
+   * `s3_api`: signed S3 requests to `endpoint` (R2's S3 API or any S3 store).
+   */
+  readonly transport: 'r2_binding' | 's3_api'
   readonly bucket: string
   readonly accessKeyId: string
   readonly secretAccessKey: string
@@ -67,6 +74,8 @@ export function resolveUploadStorageProvider(): UploadStorageProvider {
  * config shape expected by the upload service.
  */
 function resolveCloudflareR2Config(): UploadStorageConfig {
+  if (getPlatformBindings()?.UPLOADS) return resolveR2BindingConfig()
+
   const accountId = readEnv(['R2_ACCOUNT_ID'])
   const accessKeyId = readEnv(['R2_ACCESS_KEY_ID'])
   const secretAccessKey = readEnv(['R2_SECRET_ACCESS_KEY'])
@@ -90,6 +99,7 @@ function resolveCloudflareR2Config(): UploadStorageConfig {
 
   return {
     provider: 'cloudflare_r2',
+    transport: 's3_api',
     bucket: bucket as string,
     accessKeyId: accessKeyId as string,
     secretAccessKey: secretAccessKey as string,
@@ -97,6 +107,36 @@ function resolveCloudflareR2Config(): UploadStorageConfig {
     region: 'auto',
     publicBaseUrl: publicBaseUrl as string,
     publicUrlMode: 'path',
+  }
+}
+
+/**
+ * On Cloudflare the bucket is bound directly, so only the public URL matters.
+ * Without `R2_PUBLIC_BASE_URL` files are served through the signed
+ * `/api/files/object` proxy.
+ */
+function resolveR2BindingConfig(): UploadStorageConfig {
+  const configured = readEnv(['R2_PUBLIC_BASE_URL'])
+  const appBaseUrl = resolveAppBaseUrl()
+  const publicBaseUrl =
+    configured ??
+    (appBaseUrl ? `${appBaseUrl.replace(/\/$/, '')}/api/files/object` : null)
+  if (!publicBaseUrl) {
+    throw new UploadStorageConfigError(
+      'R2 binding uploads require R2_PUBLIC_BASE_URL or BETTER_AUTH_URL',
+      ['R2_PUBLIC_BASE_URL'],
+    )
+  }
+  return {
+    provider: 'cloudflare_r2',
+    transport: 'r2_binding',
+    bucket: readEnv(['R2_BUCKET_NAME']) ?? 'UPLOADS',
+    accessKeyId: '',
+    secretAccessKey: '',
+    endpoint: '',
+    region: 'auto',
+    publicBaseUrl,
+    publicUrlMode: isProxyObjectBaseUrl(publicBaseUrl) ? 'proxy_query' : 'path',
   }
 }
 
@@ -146,6 +186,7 @@ function resolveS3CompatibleConfig(): UploadStorageConfig {
 
   return {
     provider: 's3_compatible',
+    transport: 's3_api',
     bucket: bucket as string,
     accessKeyId: accessKeyId as string,
     secretAccessKey: secretAccessKey as string,

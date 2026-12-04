@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProjectHome } from './project-home'
 
 const { useQueryMock } = vi.hoisted(() => ({ useQueryMock: vi.fn() }))
-vi.mock('@rocicorp/zero/react', () => ({ useQuery: useQueryMock }))
+vi.mock('@/integrations/sync/react', () => ({ useQuery: useQueryMock }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => (
     <a href="/chat">{children}</a>

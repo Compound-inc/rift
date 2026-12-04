@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useQuery, useZero } from '@rocicorp/zero/react'
+import { useQuery, useZero } from '@/integrations/sync/react'
 import type { QueryResultType } from '@rocicorp/zero'
 
 import { mutators, queries } from '@/integrations/zero'

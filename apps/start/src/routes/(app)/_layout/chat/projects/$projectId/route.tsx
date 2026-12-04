@@ -1,4 +1,4 @@
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { useEffect } from 'react'
 import { Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
 

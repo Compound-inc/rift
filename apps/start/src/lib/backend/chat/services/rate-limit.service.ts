@@ -148,7 +148,7 @@ export class RateLimitService extends ServiceMap.Service<
   })
 
   /**
-   * Redis-disabled/self-hosted adapter.
+   * No-op adapter for tests that do not exercise rate limiting.
    */
   static readonly layerDisabled = Layer.succeed(this, {
     assertAllowed: Effect.fn('RateLimitService.assertAllowedDisabled')(

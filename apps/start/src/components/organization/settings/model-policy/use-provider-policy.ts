@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useQuery, useZero } from '@rocicorp/zero/react'
+import { useQuery, useZero } from '@/integrations/sync/react'
 import { toast } from 'sonner'
 import { AI_CATALOG, AI_MODELS_BY_PROVIDER } from '@/lib/shared/ai-catalog'
 import { TOOL_CATALOG } from '@/lib/shared/ai-catalog/tool-catalog'

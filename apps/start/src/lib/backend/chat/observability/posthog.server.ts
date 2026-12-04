@@ -5,22 +5,13 @@ import {
 } from './posthog-config.server'
 import type { ChatRequestWideEvent } from './wide-event'
 
+/**
+ * Only `captureExceptionImmediate` is used, which sends inside the caller's
+ * request and never queues, so there is nothing to flush on shutdown and the
+ * client is safe to share across Worker requests.
+ */
 let client: PostHog | undefined
 let initialized = false
-let shutdownRegistered = false
-
-function registerShutdownHooks(instance: PostHog): void {
-  if (shutdownRegistered) return
-  shutdownRegistered = true
-
-  const shutdown = () => {
-    instance.shutdown(2_000)
-  }
-
-  process.once('beforeExit', shutdown)
-  process.once('SIGINT', shutdown)
-  process.once('SIGTERM', shutdown)
-}
 
 function getClient(): PostHog | undefined {
   if (initialized) {
@@ -38,7 +29,6 @@ function getClient(): PostHog | undefined {
     host: getPostHogServerHost(),
     enableExceptionAutocapture: false,
   })
-  registerShutdownHooks(client)
   return client
 }
 

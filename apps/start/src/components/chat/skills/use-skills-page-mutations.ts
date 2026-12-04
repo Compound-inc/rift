@@ -5,7 +5,7 @@
  */
 'use client'
 
-import { useZero } from '@rocicorp/zero/react'
+import { useZero } from '@/integrations/sync/react'
 
 import { mutators } from '@/integrations/zero'
 import { m } from '@/paraglide/messages.js'

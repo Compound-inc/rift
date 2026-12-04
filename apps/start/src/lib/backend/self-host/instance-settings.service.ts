@@ -1,4 +1,5 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import { getPlatformBindings } from '@/lib/backend/platform/request-scope'
 import { isSelfHosted } from '@/utils/app-feature-flags'
 import { authPool } from '@/lib/backend/auth/infra/auth-pool'
 
@@ -38,17 +39,25 @@ export type PublicInstanceEnvironmentSnapshot = {
 const INSTANCE_SETTINGS_ROW_ID = 'default'
 const SELF_HOSTED_SETUP_LOCK_KEY = 'self_hosted_setup_claim'
 
-const SERVER_INSTANCE_CAPABILITIES: ServerInstanceCapabilities = Object.freeze({
+const SERVER_INSTANCE_CAPABILITIES: ServerInstanceCapabilities = {
   instanceMode: isSelfHosted ? 'self_hosted' : 'cloud',
-  markdownWorkerAvailable:
-    hasEnvValue('CF_MARKDOWN_WORKER_URL') &&
-    hasEnvValue('CF_MARKDOWN_WORKER_TOKEN'),
+  /**
+   * Markdown conversion runs through the Worker's Workers AI binding, or the
+   * standalone converter Worker when its URL and token are configured.
+   * Bindings are per invocation, so this is evaluated on every read.
+   */
+  get markdownWorkerAvailable() {
+    return (
+      Boolean(getPlatformBindings()?.AI) ||
+      (hasEnvValue('CF_MARKDOWN_WORKER_URL') &&
+        hasEnvValue('CF_MARKDOWN_WORKER_TOKEN'))
+    )
+  },
   setupTokenConfigured:
     !isSelfHosted || hasEnvValue('SELF_HOSTED_SETUP_TOKEN'),
-})
+}
 
 let cachedInstanceSettings: SelfHostedInstanceSettings | null = null
-let cachedInstanceSettingsPromise: Promise<SelfHostedInstanceSettings> | null = null
 
 function hasEnvValue(name: string): boolean {
   const value = process.env[name]?.trim()
@@ -132,23 +141,16 @@ export async function getSelfHostedInstanceSettings(): Promise<SelfHostedInstanc
     return cachedInstanceSettings
   }
 
-  if (!cachedInstanceSettingsPromise) {
-    cachedInstanceSettingsPromise = loadSelfHostedInstanceSettings()
-      .then((settings) => {
-        cachedInstanceSettings = settings
-        return settings
-      })
-      .finally(() => {
-        cachedInstanceSettingsPromise = null
-      })
-  }
-
-  return cachedInstanceSettingsPromise
+  // Cache the value, not the in-flight promise: on Workers a promise owned by
+  // one request must not be awaited by another. Concurrent cold reads just
+  // load twice.
+  const settings = await loadSelfHostedInstanceSettings()
+  cachedInstanceSettings = settings
+  return settings
 }
 
 export function invalidateSelfHostedInstanceSettingsCache(): void {
   cachedInstanceSettings = null
-  cachedInstanceSettingsPromise = null
 }
 
 export async function withSelfHostedSetupLock<T>(
@@ -158,19 +160,23 @@ export async function withSelfHostedSetupLock<T>(
     return operation()
   }
 
+  // Hyperdrive pools connections per transaction, so a session-level advisory
+  // lock could be taken and released on different backend connections. A
+  // transaction-scoped lock stays pinned to this client until COMMIT.
   const client = await authPool.connect()
 
   try {
-    await client.query('select pg_advisory_lock(hashtext($1))', [
+    await client.query('begin')
+    await client.query('select pg_advisory_xact_lock(hashtext($1))', [
       SELF_HOSTED_SETUP_LOCK_KEY,
     ])
-    return await operation()
+    const result = await operation()
+    await client.query('commit')
+    return result
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined)
+    throw error
   } finally {
-    await client
-      .query('select pg_advisory_unlock(hashtext($1))', [
-        SELF_HOSTED_SETUP_LOCK_KEY,
-      ])
-      .catch(() => undefined)
     client.release()
   }
 }

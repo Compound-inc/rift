@@ -19,7 +19,7 @@ import {
   useState,
 } from 'react'
 import type { ReactNode } from 'react'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { Popover, PopoverContent, PopoverTrigger } from '@rift/ui/popover'
 import { cn } from '@rift/utils'
 import Folder from 'lucide-react/dist/esm/icons/folder'

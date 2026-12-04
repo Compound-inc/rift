@@ -150,7 +150,7 @@ export class MessagePersistenceError extends Schema.TaggedErrorClass<MessagePers
   },
 ) {}
 
-/** Stream lifecycle/resume protocol failed (Redis/pubsub/replay paths). */
+/** Stream lifecycle/resume protocol failed (registry or replay paths). */
 export class StreamProtocolError extends Schema.TaggedErrorClass<StreamProtocolError>()(
   'StreamProtocolError',
   {

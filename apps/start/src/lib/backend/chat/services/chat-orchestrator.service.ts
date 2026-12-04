@@ -1,4 +1,5 @@
 import { createStepAccounting } from './chat-orchestrator/step-accounting'
+import { nudgeSyncHub } from '@/lib/backend/sync/nudge'
 import { observeStreamErrors } from './chat-orchestrator/stream-errors'
 import { estimateToolTokens } from './chat-orchestrator/output-limits'
 import {
@@ -499,8 +500,8 @@ export class ChatOrchestratorService extends ServiceMap.Service<
             )
           }
 
-          // Redis owns stream liveness. A crashed instance can leave Zero's
-          // status generating after its lease expires; recover before branching.
+          // The thread's Durable Object owns stream liveness. A restarted
+          // object can leave Zero's status generating; recover before branching.
           if (
             requestTrigger !== 'submit-message' &&
             !existingStreamId &&
@@ -782,6 +783,8 @@ export class ChatOrchestratorService extends ServiceMap.Service<
 
             assistantParentMessageId = command.message!.id
           }
+          // The user message (and generation status) are committed.
+          nudgeSyncHub()
 
           quotaReservation = streamAbortController.signal.aborted
             ? { bypassed: true }
@@ -902,7 +905,7 @@ export class ChatOrchestratorService extends ServiceMap.Service<
             })
           }
 
-          const finalizeAssistant = async (input: {
+          const finalizeAssistantCore = async (input: {
             ok: boolean
             stopped?: boolean
             errorMessage?: string
@@ -1059,6 +1062,17 @@ export class ChatOrchestratorService extends ServiceMap.Service<
             await Effect.runPromise(
               releaseQuotaReservation('generation_finalized'),
             ).catch(() => undefined)
+          }
+          // Other tabs and devices learn about the stored message from the
+          // sync hub; nudge it so they refetch now rather than on its next poll.
+          const finalizeAssistant = async (
+            input: Parameters<typeof finalizeAssistantCore>[0],
+          ) => {
+            try {
+              return await finalizeAssistantCore(input)
+            } finally {
+              nudgeSyncHub()
+            }
           }
 
           // A submitted request can be stopped during prompt preparation. No

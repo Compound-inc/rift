@@ -14,7 +14,7 @@
 'use client'
 
 import { useMemo, useRef } from 'react'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { Button } from '@rift/ui/button'
 import { Badge } from '@rift/ui/badge'
 import { DataTable } from '@rift/ui/data-table'
