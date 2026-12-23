@@ -38,11 +38,66 @@ function openaiDefaultProviderOptions(): Record<string, unknown> {
  * OpenAI model catalog.
  */
 export const OPENAI_MODELS: readonly AiModelCatalogEntry<'openai'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-11-23.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
   // `-fast` and `-batch` Gateway variants are pricing/latency tiers of the same
   // model and are intentionally not listed as separate catalog entries.
   {
+    id: 'openai/gpt-6.3-astra',
+    providerId: 'openai',
+    providers: ['gateway'],
+    name: 'GPT-6.3 Astra',
+    description:
+      "GPT-6.3 Astra is OpenAI's flagship reasoning model for complex coding, visual design, and research. It can follow a project's conventions, check its work, and try a different approach when a check fails. It accepts text and images, generates text, and supports a 1,050,000-token context window with up to 128,000 output tokens, along with structured outputs, prompt caching, and Responses API tools such as web search.",
+    contextWindow: 1050000,
+    zeroDataRetention: false,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: ['web_search'],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+    defaultMaxOutputTokens: 128000,
+    defaultReasoningEffort: 'medium',
+    providerOptionsByReasoning: {
+      low: openaiReasoningOptions('low'),
+      medium: openaiReasoningOptions('medium'),
+      high: openaiReasoningOptions('high'),
+      xhigh: openaiReasoningOptions('xhigh'),
+      max: openaiReasoningOptions('max'),
+    },
+    defaultProviderOptions: openaiDefaultProviderOptions(),
+    pricing: {
+      inputPerToken: '0.000008',
+      outputPerToken: '0.00004',
+      inputCacheReadPerToken: '0.0000004',
+      inputCacheWritePerToken: '0.00001',
+      webSearchPerRequest: '10',
+      inputTiers: [
+        { cost: '0.000008', min: 0, max: 272001 },
+        { cost: '0.000016', min: 272001 },
+      ],
+      outputTiers: [
+        { cost: '0.00004', min: 0, max: 272001 },
+        { cost: '0.00006', min: 272001 },
+      ],
+      inputCacheReadTiers: [
+        { cost: '0.0000004', min: 0, max: 272001 },
+        { cost: '0.0000008', min: 272001 },
+      ],
+      inputCacheWriteTiers: [
+        { cost: '0.00001', min: 0, max: 272001 },
+        { cost: '0.00002', min: 272001 },
+      ],
+    },
+  },
+  {
     id: 'openai/gpt-6.2-astra',
+    legacy: true,
     providerId: 'openai',
     providers: ['gateway'],
     name: 'GPT-6.2 Astra',
@@ -838,53 +893,26 @@ export const OPENAI_MODELS: readonly AiModelCatalogEntry<'openai'>[] = [
       },
     },
     pricing: {
-      inputPerToken: '0.000004',
-      outputPerToken: '0.00002',
-      inputCacheReadPerToken: '0.0000004',
-      inputCacheWritePerToken: '0.000005',
+      inputPerToken: '0.000005',
+      outputPerToken: '0.00003',
+      inputCacheReadPerToken: '0.0000005',
+      inputCacheWritePerToken: '0.00000625',
+      webSearchPerRequest: '10',
       inputTiers: [
-        {
-          cost: '0.000004',
-          min: 0,
-          max: 272000,
-        },
-        {
-          cost: '0.000008',
-          min: 272000,
-        },
+        { cost: '0.000005', min: 0, max: 272000 },
+        { cost: '0.00001', min: 272000 },
       ],
       outputTiers: [
-        {
-          cost: '0.00002',
-          min: 0,
-          max: 272000,
-        },
-        {
-          cost: '0.00003',
-          min: 272000,
-        },
+        { cost: '0.00003', min: 0, max: 272000 },
+        { cost: '0.000045', min: 272000 },
       ],
       inputCacheReadTiers: [
-        {
-          cost: '0.0000004',
-          min: 0,
-          max: 272000,
-        },
-        {
-          cost: '0.0000008',
-          min: 272000,
-        },
+        { cost: '0.0000005', min: 0, max: 272000 },
+        { cost: '0.000001', min: 272000 },
       ],
       inputCacheWriteTiers: [
-        {
-          cost: '0.000005',
-          min: 0,
-          max: 272000,
-        },
-        {
-          cost: '0.00001',
-          min: 272000,
-        },
+        { cost: '0.00000625', min: 0, max: 272000 },
+        { cost: '0.0000125', min: 272000 },
       ],
     },
   },
@@ -2201,6 +2229,7 @@ export const OPENAI_MODELS: readonly AiModelCatalogEntry<'openai'>[] = [
     pricing: {
       inputPerToken: '0.0000001',
       outputPerToken: '0.0000005',
+      inputCacheReadPerToken: '0.0000001',
     },
   },
   {
@@ -2210,7 +2239,7 @@ export const OPENAI_MODELS: readonly AiModelCatalogEntry<'openai'>[] = [
     name: 'GPT-OSS 20B',
     description:
       'A compact, open-weight language model optimized for low-latency and resource-constrained environments, including local and edge deployments. Hosted via Vercel AI Gateway.',
-    contextWindow: 128000,
+    contextWindow: 131072,
     zeroDataRetention: true,
     capabilities: {
       supportsTools: true,
@@ -2225,8 +2254,8 @@ export const OPENAI_MODELS: readonly AiModelCatalogEntry<'openai'>[] = [
     defaultProviderOptions: openaiDefaultProviderOptions(),
     defaultMaxOutputTokens: 8192,
     pricing: {
-      inputPerToken: '0.00000007',
-      outputPerToken: '0.0000003',
+      inputPerToken: '0.00000003',
+      outputPerToken: '0.00000014',
     },
   },
   {

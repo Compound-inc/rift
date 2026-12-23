@@ -22,9 +22,7 @@ describe('model catalog', () => {
 
   it('never offers tools when streaming-tool support is unavailable', () => {
     for (const model of AI_CATALOG) {
-      expect(typeof model.capabilities.supportsTools, model.id).toBe(
-        'boolean',
-      )
+      expect(typeof model.capabilities.supportsTools, model.id).toBe('boolean')
       if (model.capabilities.supportsTools) {
         expect(model.capabilities.supportsStreaming, model.id).toBe(true)
       }
@@ -35,8 +33,7 @@ describe('model catalog', () => {
       'meta/llama-3.1-8b',
     ]) {
       expect(
-        AI_CATALOG.find((model) => model.id === id)?.capabilities
-          .supportsTools,
+        AI_CATALOG.find((model) => model.id === id)?.capabilities.supportsTools,
       ).toBe(false)
     }
   })
@@ -64,6 +61,13 @@ describe('model catalog', () => {
     'deepseek/deepseek-v4.1-flash-1017',
     'minimax/minimax-m3.1-flash',
     'moonshotai/kimi-k3.1-pro',
+    'openai/gpt-6.3-astra',
+    'anthropic/claude-opus-5.6',
+    'anthropic/claude-sonnet-5.6',
+    'google/gemini-helium',
+    'mistral/mistral-5-flash',
+    'minimax/minimax-m4',
+    'zai/glm-5.4',
     'openai/gpt-6.1-sol',
     'anthropic/claude-opus-5.5',
     'google/gemini-4-argon',
@@ -76,7 +80,6 @@ describe('model catalog', () => {
     'xiaomi/mimo-v2.6-pro',
     'zai/glm-5.3',
     'spacexai/grok-4.7',
-    'spacexai/grok-build-0.1',
   ])('routes %s using its published gateway ID', (modelId) => {
     expect(
       getCatalogModelProviderRoute({ modelId, providerId: 'gateway' }),

@@ -25,8 +25,7 @@ function moonshotaiReasoningOptions(
  * Moonshot AI model catalog.
  */
 export const MOONSHOTAI_MODELS: readonly AiModelCatalogEntry<'moonshotai'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-10-16.
-  // Release metadata and pricing verified against AI Gateway on 2026-10-30.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
   {
     id: 'moonshotai/kimi-k3.1-pro',
     providerId: 'moonshotai',
@@ -34,7 +33,7 @@ export const MOONSHOTAI_MODELS: readonly AiModelCatalogEntry<'moonshotai'>[] = [
     name: 'Kimi K3.1 Pro',
     description:
       'Kimi K3.1 Pro is a frontier model from Moonshot AI for complex reasoning, coding, and agentic workflows, with support for vision, tool use, structured outputs, and long-context tasks.',
-    contextWindow: 1048576,
+    contextWindow: 1000000,
     zeroDataRetention: true,
     capabilities: {
       supportsTools: true,
@@ -47,12 +46,11 @@ export const MOONSHOTAI_MODELS: readonly AiModelCatalogEntry<'moonshotai'>[] = [
     providerToolIds: [],
     skipDefaultProviderTools: true,
     reasoningEfforts: [],
-    defaultMaxOutputTokens: 1048576,
+    defaultMaxOutputTokens: 262144,
     pricing: {
       inputPerToken: '0.000002',
       outputPerToken: '0.00001',
       inputCacheReadPerToken: '0.0000002',
-      inputCacheWritePerToken: '0.000002',
     },
   },
   {

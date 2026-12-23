@@ -8,7 +8,34 @@ function zaiDefaultProviderOptions(): Record<string, unknown> {
 }
 
 export const ZAI_MODELS: readonly AiModelCatalogEntry<'zai'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-11-23.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
+  {
+    id: 'zai/glm-5.4',
+    providerId: 'zai',
+    providers: ['gateway'],
+    name: 'GLM 5.4',
+    description:
+      "GLM-5.4 is Z.ai's first Loop Transformer model, built for coding and agentic work. It accepts text and image input and supports always-on reasoning, tool calling, structured outputs, and automatic prefix caching, with a 1,048,576-token context window.",
+    contextWindow: 1048576,
+    zeroDataRetention: false,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: false,
+      supportsPdfInput: false,
+    },
+    providerToolIds: [],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: [],
+    defaultMaxOutputTokens: 262144,
+    pricing: {
+      inputPerToken: '0.0000014',
+      outputPerToken: '0.0000044',
+      inputCacheReadPerToken: '0.00000018',
+    },
+  },
   {
     id: 'zai/glm-5.3-flashx',
     providerId: 'zai',
@@ -92,6 +119,7 @@ export const ZAI_MODELS: readonly AiModelCatalogEntry<'zai'>[] = [
   },
   {
     id: 'zai/glm-5.3',
+    legacy: true,
     providerId: 'zai',
     providers: ['gateway'],
     name: 'GLM 5.3',
@@ -140,9 +168,9 @@ export const ZAI_MODELS: readonly AiModelCatalogEntry<'zai'>[] = [
     defaultMaxOutputTokens: 128000,
     legacy: true,
     pricing: {
-      inputPerToken: '0.0000008',
-      outputPerToken: '0.00000255',
-      inputCacheReadPerToken: '0.00000016',
+      inputPerToken: '0.0000014',
+      outputPerToken: '0.0000044',
+      inputCacheReadPerToken: '0.00000014',
     },
   },
   {
@@ -307,9 +335,8 @@ export const ZAI_MODELS: readonly AiModelCatalogEntry<'zai'>[] = [
     defaultProviderOptions: zaiDefaultProviderOptions(),
     defaultMaxOutputTokens: 120000,
     pricing: {
-      inputPerToken: '0.00000043',
-      outputPerToken: '0.00000175',
-      inputCacheReadPerToken: '0.00000008',
+      inputPerToken: '0.0000006',
+      outputPerToken: '0.0000022',
     },
   },
   {
@@ -363,8 +390,8 @@ export const ZAI_MODELS: readonly AiModelCatalogEntry<'zai'>[] = [
     defaultProviderOptions: zaiDefaultProviderOptions(),
     defaultMaxOutputTokens: 96000,
     pricing: {
-      inputPerToken: '0.00000045',
-      outputPerToken: '0.0000018',
+      inputPerToken: '0.0000006',
+      outputPerToken: '0.0000022',
       inputCacheReadPerToken: '0.00000011',
     },
   },

@@ -7,7 +7,7 @@ describe('model picker provider groups', () => {
     const groups = groupModelsByProvider([
       { id: 'openrouter/auto' },
       locked,
-      { id: 'anthropic/claude-opus-5.5' },
+      { id: 'anthropic/claude-opus-5.6' },
       { id: 'openai/gpt-6.2-sol' },
       { id: 'anthropic/claude-opus-4.7' },
     ])

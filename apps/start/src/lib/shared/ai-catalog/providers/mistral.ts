@@ -8,7 +8,61 @@ function mistralDefaultProviderOptions(): Record<string, unknown> {
 }
 
 export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-10-16.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
+  {
+    id: 'mistral/mistral-5-flash',
+    providerId: 'mistral',
+    providers: ['gateway'],
+    name: 'Mistral 5 Flash',
+    description:
+      'Mistral 5 Flash is a mixture-of-experts model from Mistral with 422B total and 24B active parameters, in preview. It always reasons, with low, high, or max effort, and supports a 1M-token context window, image and PDF input, tool calling, structured outputs, and prompt caching.',
+    contextWindow: 1048576,
+    zeroDataRetention: true,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: [],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: [],
+    defaultMaxOutputTokens: 262144,
+    pricing: {
+      inputPerToken: '0.00000021',
+      outputPerToken: '0.0000006',
+      inputCacheReadPerToken: '0.000000025',
+    },
+  },
+  {
+    id: 'mistral/mistral-5-nano',
+    providerId: 'mistral',
+    providers: ['gateway'],
+    name: 'Mistral 5 Nano',
+    description:
+      'Mistral 5 Nano is a compact mixture-of-experts model from Mistral with 95B total and 7B active parameters, in preview. It always reasons, with low, high, or max effort, and supports a 1M-token context window, image and PDF input, tool calling, structured outputs, and prompt caching.',
+    contextWindow: 1048576,
+    zeroDataRetention: true,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: [],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: [],
+    defaultMaxOutputTokens: 262144,
+    pricing: {
+      inputPerToken: '0.000000105',
+      outputPerToken: '0.0000003',
+      inputCacheReadPerToken: '0.0000000125',
+    },
+  },
   {
     id: 'mistral/mistral-large-4',
     providerId: 'mistral',
@@ -16,7 +70,7 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     name: 'Mistral Large 4',
     description:
       "Mistral Large 4 is Mistral AI's open-weight, natively multimodal model, available in public preview with 1.05 trillion total parameters and 49 billion active parameters. It leads aggregated benchmarks among open-weight models from the US and Europe, with strengths in cyber defense, manufacturing, finance, and visual grounding.",
-    contextWindow: 524288,
+    contextWindow: 1048576,
     zeroDataRetention: true,
     capabilities: {
       supportsTools: true,
@@ -31,8 +85,8 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     reasoningEfforts: [],
     defaultMaxOutputTokens: 262144,
     pricing: {
-      inputPerToken: '0.00000068',
-      outputPerToken: '0.00000209',
+      inputPerToken: '0.0000007',
+      outputPerToken: '0.0000021',
       inputCacheReadPerToken: '0.00000007',
     },
   },
@@ -179,7 +233,7 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     name: 'Mistral Small 3.2',
     description:
       'Efficient generalist. Good balance of speed and quality for everyday tasks.',
-    contextWindow: 131000,
+    contextWindow: 262144,
     zeroDataRetention: true,
     capabilities: {
       supportsTools: true,
@@ -194,8 +248,9 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     defaultProviderOptions: mistralDefaultProviderOptions(),
     defaultMaxOutputTokens: 16384,
     pricing: {
-      inputPerToken: '0.00000006',
-      outputPerToken: '0.00000018',
+      inputPerToken: '0.00000015',
+      outputPerToken: '0.0000006',
+      inputCacheReadPerToken: '0.000000015',
     },
   },
   {
@@ -249,6 +304,7 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     pricing: {
       inputPerToken: '0.0000003',
       outputPerToken: '0.0000009',
+      inputCacheReadPerToken: '0.00000003',
     },
   },
   {
@@ -312,7 +368,7 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     name: 'Ministral 14B',
     description:
       'Best-in-class small model with text and vision. Strong quality in the efficient tier.',
-    contextWindow: 128000,
+    contextWindow: 262144,
     zeroDataRetention: true,
     capabilities: {
       supportsTools: true,
@@ -327,8 +383,9 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     defaultProviderOptions: mistralDefaultProviderOptions(),
     defaultMaxOutputTokens: 16384,
     pricing: {
-      inputPerToken: '0.0000001',
-      outputPerToken: '0.0000003',
+      inputPerToken: '0.0000002',
+      outputPerToken: '0.0000002',
+      inputCacheReadPerToken: '0.00000002',
     },
   },
   {
@@ -338,7 +395,7 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     name: 'Ministral 8B',
     description:
       'Efficient 8B model with text and vision. Cost-sensitive and fast.',
-    contextWindow: 128000,
+    contextWindow: 262144,
     zeroDataRetention: true,
     capabilities: {
       supportsTools: true,
@@ -353,8 +410,9 @@ export const MISTRAL_MODELS: readonly AiModelCatalogEntry<'mistral'>[] = [
     defaultProviderOptions: mistralDefaultProviderOptions(),
     defaultMaxOutputTokens: 16384,
     pricing: {
-      inputPerToken: '0.00000005',
+      inputPerToken: '0.00000015',
       outputPerToken: '0.00000015',
+      inputCacheReadPerToken: '0.000000015',
     },
   },
   {

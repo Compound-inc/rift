@@ -1041,7 +1041,8 @@ describe('ChatProvider', () => {
       updatedAt: 2,
       lastMessageAt: 2,
       generationStatus: 'idle',
-      model: 'anthropic/claude-opus-4.6',
+      // Context modes only exist for models with tiered input pricing.
+      model: 'openai/gpt-6.3-astra',
       pinned: false,
       activeChildByParent: {},
       branchVersion: 1,

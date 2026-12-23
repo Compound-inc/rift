@@ -8,9 +8,65 @@ function metaDefaultProviderOptions(): Record<string, unknown> {
 }
 
 export const META_MODELS: readonly AiModelCatalogEntry<'meta'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-11-23.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
+  {
+    id: 'meta/muse-ember-1.1',
+    providerId: 'meta',
+    providers: ['gateway'],
+    name: 'Muse Ember 1.1',
+    description:
+      "Muse Ember 1.1 is Meta's multimodal language model for conversational, reasoning, and agentic applications, succeeding Muse Ember 1.0. It supports text and image understanding, tool calling, structured outputs, and document input, with a 1,048,576-token context window and six reasoning levels from minimal to max. Implicit prompt caching supports reuse of shared input across requests.",
+    contextWindow: 1048576,
+    zeroDataRetention: true,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: [],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: [],
+    defaultMaxOutputTokens: 1048576,
+    pricing: {
+      inputPerToken: '0.00000007',
+      outputPerToken: '0.00000035',
+      inputCacheReadPerToken: '0.000000002',
+      webSearchPerRequest: '2.5',
+    },
+  },
+  {
+    id: 'meta/muse-glimmer-1.5',
+    providerId: 'meta',
+    providers: ['gateway'],
+    name: 'Muse Glimmer 1.5',
+    description:
+      "Muse Glimmer 1.5 is Meta's 30-billion-parameter open-weight multimodal model for agentic coding and tool use. It accepts text, image, video and PDF input, and supports tool calling, structured outputs and implicit prompt caching across a 1,048,576-token context window.",
+    contextWindow: 1048576,
+    zeroDataRetention: false,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: [],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: [],
+    defaultMaxOutputTokens: 1048576,
+    pricing: {
+      inputPerToken: '0.0000003',
+      outputPerToken: '0.0000012',
+      inputCacheReadPerToken: '0.00000004',
+    },
+  },
   {
     id: 'meta/muse-ember',
+    legacy: true,
     providerId: 'meta',
     providers: ['gateway'],
     name: 'Muse Ember',
@@ -121,6 +177,7 @@ export const META_MODELS: readonly AiModelCatalogEntry<'meta'>[] = [
   },
   {
     id: 'meta/muse-spark-1.3-contributor',
+    legacy: true,
     providerId: 'meta',
     providers: ['gateway'],
     name: 'Muse Spark 1.3 Contributor',
@@ -148,6 +205,7 @@ export const META_MODELS: readonly AiModelCatalogEntry<'meta'>[] = [
   },
   {
     id: 'meta/muse-glimmer-30b',
+    legacy: true,
     providerId: 'meta',
     providers: ['gateway'],
     name: 'Muse Glimmer 30B',
@@ -348,7 +406,7 @@ export const META_MODELS: readonly AiModelCatalogEntry<'meta'>[] = [
     name: 'Llama 4 Maverick 17B Instruct',
     description:
       'Llama 4 Maverick, a 17B parameter model with 128 experts. Natively multimodal (text and image); mixture-of-experts for industry-leading text and image understanding. Served by DeepInfra.',
-    contextWindow: 131072,
+    contextWindow: 128000,
     zeroDataRetention: true,
     capabilities: {
       supportsTools: true,
@@ -363,8 +421,8 @@ export const META_MODELS: readonly AiModelCatalogEntry<'meta'>[] = [
     defaultProviderOptions: metaDefaultProviderOptions(),
     defaultMaxOutputTokens: 8192,
     pricing: {
-      inputPerToken: '0.00000015',
-      outputPerToken: '0.0000006',
+      inputPerToken: '0.00000024',
+      outputPerToken: '0.00000097',
     },
   },
   {
@@ -374,7 +432,7 @@ export const META_MODELS: readonly AiModelCatalogEntry<'meta'>[] = [
     name: 'Llama 4 Scout 17B Instruct',
     description:
       'Llama 4 Scout, a 17B parameter model with 16 experts. Natively multimodal (text and image); mixture-of-experts for text and image understanding. Served by DeepInfra.',
-    contextWindow: 131072,
+    contextWindow: 128000,
     zeroDataRetention: true,
     capabilities: {
       supportsTools: true,
@@ -389,8 +447,8 @@ export const META_MODELS: readonly AiModelCatalogEntry<'meta'>[] = [
     defaultProviderOptions: metaDefaultProviderOptions(),
     defaultMaxOutputTokens: 8192,
     pricing: {
-      inputPerToken: '0.00000008',
-      outputPerToken: '0.0000003',
+      inputPerToken: '0.00000017',
+      outputPerToken: '0.00000066',
     },
   },
 ]

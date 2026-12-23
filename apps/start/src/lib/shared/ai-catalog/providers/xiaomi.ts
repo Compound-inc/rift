@@ -8,7 +8,7 @@ function xiaomiDefaultProviderOptions(): Record<string, unknown> {
 }
 
 export const XIAOMI_MODELS: readonly AiModelCatalogEntry<'xiaomi'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-10-16.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
   {
     id: 'xiaomi/mimo-v2.6-flash',
     providerId: 'xiaomi',

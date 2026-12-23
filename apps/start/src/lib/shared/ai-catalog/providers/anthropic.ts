@@ -88,7 +88,81 @@ function anthropicDefaultProviderOptions(): Record<string, unknown> {
  * between the 20260120 and 20250825 tool revisions.
  */
 export const ANTHROPIC_MODELS: readonly AiModelCatalogEntry<'anthropic'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-11-23.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
+  {
+    id: 'anthropic/claude-opus-5.6',
+    providerId: 'anthropic',
+    providers: ['gateway'],
+    name: 'Claude Opus 5.6',
+    description:
+      "Claude Opus 5.6 is Anthropic's Opus model for agentic coding, long-running agentic tasks and knowledge work, with a 1M-token context window, adaptive thinking with adjustable effort, tool use, structured outputs, and image and PDF input.",
+    contextWindow: 1000000,
+    zeroDataRetention: false,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: ['web_search_20250305'],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+    defaultMaxOutputTokens: 128000,
+    defaultReasoningEffort: 'medium',
+    providerOptionsByReasoning: {
+      low: anthropicEffortAndThinkingOptions('low', { adaptive: true }),
+      medium: anthropicEffortAndThinkingOptions('medium', { adaptive: true }),
+      high: anthropicEffortAndThinkingOptions('high', { adaptive: true }),
+      xhigh: anthropicEffortAndThinkingOptions('xhigh', { adaptive: true }),
+      max: anthropicEffortAndThinkingOptions('max', { adaptive: true }),
+    },
+    pricing: {
+      inputPerToken: '0.000004',
+      outputPerToken: '0.00002',
+      inputCacheReadPerToken: '0.0000002',
+      inputCacheWritePerToken: '0.000005',
+      webSearchPerRequest: '10',
+    },
+  },
+  {
+    id: 'anthropic/claude-sonnet-5.6',
+    providerId: 'anthropic',
+    providers: ['gateway'],
+    name: 'Claude Sonnet 5.6',
+    description:
+      "Claude Sonnet 5.6 is Anthropic's Sonnet model for everyday coding and knowledge work, with a 1M-token context window, adaptive thinking with adjustable effort, tool use, structured outputs, and image and PDF input.",
+    contextWindow: 1000000,
+    zeroDataRetention: true,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: ['web_search_20250305'],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
+    defaultMaxOutputTokens: 128000,
+    defaultReasoningEffort: 'medium',
+    providerOptionsByReasoning: {
+      low: anthropicEffortAndThinkingOptions('low', { adaptive: true }),
+      medium: anthropicEffortAndThinkingOptions('medium', { adaptive: true }),
+      high: anthropicEffortAndThinkingOptions('high', { adaptive: true }),
+      xhigh: anthropicEffortAndThinkingOptions('xhigh', { adaptive: true }),
+      max: anthropicEffortAndThinkingOptions('max', { adaptive: true }),
+    },
+    pricing: {
+      inputPerToken: '0.000002',
+      outputPerToken: '0.00001',
+      inputCacheReadPerToken: '0.0000001',
+      inputCacheWritePerToken: '0.0000025',
+      webSearchPerRequest: '10',
+    },
+  },
   {
     id: 'anthropic/claude-haiku-5.5',
     providerId: 'anthropic',
@@ -198,6 +272,7 @@ export const ANTHROPIC_MODELS: readonly AiModelCatalogEntry<'anthropic'>[] = [
   },
   {
     id: 'anthropic/claude-sonnet-5.5',
+    legacy: true,
     providerId: 'anthropic',
     providers: ['gateway'],
     name: 'Claude Sonnet 5.5',
@@ -261,6 +336,7 @@ export const ANTHROPIC_MODELS: readonly AiModelCatalogEntry<'anthropic'>[] = [
   },
   {
     id: 'anthropic/claude-opus-5.5',
+    legacy: true,
     providerId: 'anthropic',
     providers: ['gateway'],
     name: 'Claude Opus 5.5',
@@ -754,22 +830,6 @@ export const ANTHROPIC_MODELS: readonly AiModelCatalogEntry<'anthropic'>[] = [
       inputCacheReadPerToken: '0.0000005',
       inputCacheWritePerToken: '0.00000625',
       webSearchPerRequest: '10',
-      inputTiers: [
-        { cost: '0.000005', min: 0, max: 200001 },
-        { cost: '0.00001', min: 200001 },
-      ],
-      outputTiers: [
-        { cost: '0.000025', min: 0, max: 200001 },
-        { cost: '0.0000375', min: 200001 },
-      ],
-      inputCacheReadTiers: [
-        { cost: '0.0000005', min: 0, max: 200001 },
-        { cost: '0.000001', min: 200001 },
-      ],
-      inputCacheWriteTiers: [
-        { cost: '0.00000625', min: 0, max: 200001 },
-        { cost: '0.0000125', min: 200001 },
-      ],
     },
   },
   {
@@ -812,22 +872,6 @@ export const ANTHROPIC_MODELS: readonly AiModelCatalogEntry<'anthropic'>[] = [
       inputCacheReadPerToken: '0.0000005',
       inputCacheWritePerToken: '0.00000625',
       webSearchPerRequest: '10',
-      inputTiers: [
-        { cost: '0.000005', min: 0, max: 200001 },
-        { cost: '0.00001', min: 200001 },
-      ],
-      outputTiers: [
-        { cost: '0.000025', min: 0, max: 200001 },
-        { cost: '0.0000375', min: 200001 },
-      ],
-      inputCacheReadTiers: [
-        { cost: '0.0000005', min: 0, max: 200001 },
-        { cost: '0.000001', min: 200001 },
-      ],
-      inputCacheWriteTiers: [
-        { cost: '0.00000625', min: 0, max: 200001 },
-        { cost: '0.0000125', min: 200001 },
-      ],
     },
   },
   {
@@ -911,22 +955,6 @@ export const ANTHROPIC_MODELS: readonly AiModelCatalogEntry<'anthropic'>[] = [
       inputCacheReadPerToken: '0.0000003',
       inputCacheWritePerToken: '0.00000375',
       webSearchPerRequest: '10',
-      inputTiers: [
-        { cost: '0.000003', min: 0, max: 200001 },
-        { cost: '0.000006', min: 200001 },
-      ],
-      outputTiers: [
-        { cost: '0.000015', min: 0, max: 200001 },
-        { cost: '0.0000225', min: 200001 },
-      ],
-      inputCacheReadTiers: [
-        { cost: '0.0000003', min: 0, max: 200001 },
-        { cost: '0.0000006', min: 200001 },
-      ],
-      inputCacheWriteTiers: [
-        { cost: '0.00000375', min: 0, max: 200001 },
-        { cost: '0.0000075', min: 200001 },
-      ],
     },
   },
   {

@@ -50,7 +50,44 @@ function googleDefaultProviderOptions(): Record<string, unknown> {
  * Google (Gemini) model catalog.
  */
 export const GOOGLE_MODELS: readonly AiModelCatalogEntry<'google'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-11-23.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
+  {
+    id: 'google/gemini-helium',
+    providerId: 'google',
+    providers: ['gateway'],
+    name: 'Gemini Helium',
+    description:
+      "Gemini Helium is Google's fast multimodal model for reasoning, coding, and agentic workflows, succeeding Gemini 4 Hydrogen. It supports understanding text, images, video, and documents, with tool calling, structured outputs, and grounding with Google Search.",
+    contextWindow: 1048576,
+    zeroDataRetention: false,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: ['google_search'],
+    skipDefaultProviderTools: true,
+    // Gateway also lists `xhigh` for this model, but the Google SDK's
+    // `thinkingLevel` only accepts minimal|low|medium|high, so it is omitted.
+    reasoningEfforts: ['minimal', 'low', 'medium', 'high'],
+    defaultMaxOutputTokens: 1048576,
+    defaultReasoningEffort: 'medium',
+    providerOptionsByReasoning: {
+      minimal: googleReasoningOptionsByLevel('minimal'),
+      low: googleReasoningOptionsByLevel('low'),
+      medium: googleReasoningOptionsByLevel('medium'),
+      high: googleReasoningOptionsByLevel('high'),
+    },
+    pricing: {
+      inputPerToken: '0.0000015',
+      outputPerToken: '0.0000075',
+      inputCacheReadPerToken: '0.000000075',
+      webSearchPerRequest: '14',
+    },
+  },
   {
     id: 'google/gemini-4-neon',
     providerId: 'google',
@@ -89,6 +126,7 @@ export const GOOGLE_MODELS: readonly AiModelCatalogEntry<'google'>[] = [
   },
   {
     id: 'google/gemini-4-hydrogen',
+    legacy: true,
     providerId: 'google',
     providers: ['gateway'],
     name: 'Gemini 4 Hydrogen',
@@ -151,9 +189,9 @@ export const GOOGLE_MODELS: readonly AiModelCatalogEntry<'google'>[] = [
       high: googleReasoningOptionsByLevel('high'),
     },
     pricing: {
-      inputPerToken: '0.000002',
-      outputPerToken: '0.00001',
-      inputCacheReadPerToken: '0.0000001',
+      inputPerToken: '0.000004',
+      outputPerToken: '0.00002',
+      inputCacheReadPerToken: '0.0000002',
       webSearchPerRequest: '14',
     },
   },
@@ -206,9 +244,10 @@ export const GOOGLE_MODELS: readonly AiModelCatalogEntry<'google'>[] = [
       },
     },
     pricing: {
-      inputPerToken: '0.000002',
-      outputPerToken: '0.00001',
-      inputCacheReadPerToken: '0.0000001',
+      inputPerToken: '0.000004',
+      outputPerToken: '0.00002',
+      inputCacheReadPerToken: '0.0000002',
+      webSearchPerRequest: '14',
     },
   },
   {
@@ -431,7 +470,7 @@ export const GOOGLE_MODELS: readonly AiModelCatalogEntry<'google'>[] = [
     name: 'Gemma 4 31B IT',
     description:
       'Gemma 4 31B is engineered to tackle the most demanding enterprise workloads and complex reasoning tasks. With an expansive 256K-token context window, the 31B model can effortlessly ingest entire codebases, and massive sets of images in a single prompt.',
-    contextWindow: 262144,
+    contextWindow: 256000,
     zeroDataRetention: false,
     capabilities: {
       supportsTools: true,
@@ -783,6 +822,20 @@ export const GOOGLE_MODELS: readonly AiModelCatalogEntry<'google'>[] = [
     pricing: {
       inputPerToken: '0.00000125',
       outputPerToken: '0.00001',
+      inputCacheReadPerToken: '0.000000125',
+      webSearchPerRequest: '35',
+      inputTiers: [
+        { cost: '0.00000125', min: 0, max: 200001 },
+        { cost: '0.0000025', min: 200001 },
+      ],
+      outputTiers: [
+        { cost: '0.00001', min: 0, max: 200001 },
+        { cost: '0.000015', min: 200001 },
+      ],
+      inputCacheReadTiers: [
+        { cost: '0.000000125', min: 0, max: 200001 },
+        { cost: '0.00000025', min: 200001 },
+      ],
     },
   },
 ]

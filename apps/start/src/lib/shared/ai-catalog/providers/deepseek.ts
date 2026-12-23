@@ -8,10 +8,37 @@ function deepseekDefaultProviderOptions(): Record<string, unknown> {
 }
 
 export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-10-16.
-  // Release metadata and pricing verified against AI Gateway on 2026-10-30.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
+  {
+    id: 'deepseek/deepseek-v4.1-flash-1214',
+    providerId: 'deepseek',
+    providers: ['gateway'],
+    name: 'DeepSeek V4.1 Flash 1214',
+    description:
+      "DeepSeek V4.1 Flash 1214 is DeepSeek's December 2026 upgrade of the 1017 checkpoint. It makes parallel tool calls so coding agents finish tasks in fewer round trips, and supports text and image input, reasoning, structured outputs, and automatic prefix caching.",
+    contextWindow: 1048576,
+    zeroDataRetention: false,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: true,
+      supportsPdfInput: true,
+    },
+    providerToolIds: [],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: [],
+    defaultMaxOutputTokens: 262144,
+    pricing: {
+      inputPerToken: '0.00000025',
+      outputPerToken: '0.000001',
+      inputCacheReadPerToken: '0.000000005',
+    },
+  },
   {
     id: 'deepseek/deepseek-v4.1-flash-1017',
+    legacy: true,
     providerId: 'deepseek',
     providers: ['gateway'],
     name: 'DeepSeek V4.1 Flash 1017',
@@ -39,6 +66,7 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
   },
   {
     id: 'deepseek/deepseek-v4.1-flash',
+    legacy: true,
     providerId: 'deepseek',
     providers: ['gateway'],
     name: 'DeepSeek V4.1 Flash',
@@ -113,9 +141,9 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
     defaultMaxOutputTokens: 384000,
     legacy: true,
     pricing: {
-      inputPerToken: '0.00000066',
-      outputPerToken: '0.00000198',
-      inputCacheReadPerToken: '0.000000066',
+      inputPerToken: '0.00000132',
+      outputPerToken: '0.00000396',
+      inputCacheReadPerToken: '0.000000132',
     },
   },
   {
@@ -140,9 +168,9 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
     defaultMaxOutputTokens: 384000,
     legacy: true,
     pricing: {
-      inputPerToken: '0.000000076',
-      outputPerToken: '0.000000153',
-      inputCacheReadPerToken: '0.000000014',
+      inputPerToken: '0.00000013',
+      outputPerToken: '0.00000026',
+      inputCacheReadPerToken: '0.000000028',
     },
   },
 
@@ -169,9 +197,9 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
     defaultProviderOptions: deepseekDefaultProviderOptions(),
     defaultMaxOutputTokens: 64000,
     pricing: {
-      inputPerToken: '0.000000435',
-      outputPerToken: '0.00000087',
-      inputCacheReadPerToken: '0.0000000036',
+      inputPerToken: '0.00000132',
+      outputPerToken: '0.00000396',
+      inputCacheReadPerToken: '0.000000132',
     },
   },
   {
@@ -197,9 +225,9 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
     defaultProviderOptions: deepseekDefaultProviderOptions(),
     defaultMaxOutputTokens: 64000,
     pricing: {
-      inputPerToken: '0.00000014',
-      outputPerToken: '0.00000028',
-      inputCacheReadPerToken: '0.0000000028',
+      inputPerToken: '0.00000013',
+      outputPerToken: '0.00000026',
+      inputCacheReadPerToken: '0.000000028',
     },
   },
   {
@@ -224,9 +252,8 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
     defaultProviderOptions: deepseekDefaultProviderOptions(),
     defaultMaxOutputTokens: 8000,
     pricing: {
-      inputPerToken: '0.00000026',
-      outputPerToken: '0.00000038',
-      inputCacheReadPerToken: '0.00000013',
+      inputPerToken: '0.00000062',
+      outputPerToken: '0.00000185',
     },
   },
   {
@@ -251,9 +278,8 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
     defaultProviderOptions: deepseekDefaultProviderOptions(),
     defaultMaxOutputTokens: 64000,
     pricing: {
-      inputPerToken: '0.00000028',
-      outputPerToken: '0.00000042',
-      inputCacheReadPerToken: '0.000000028',
+      inputPerToken: '0.00000062',
+      outputPerToken: '0.00000185',
     },
   },
   {
@@ -279,8 +305,9 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
     defaultProviderOptions: deepseekDefaultProviderOptions(),
     defaultMaxOutputTokens: 128000,
     pricing: {
-      inputPerToken: '0.00000021',
-      outputPerToken: '0.00000079',
+      inputPerToken: '0.00000025',
+      outputPerToken: '0.00000095',
+      inputCacheReadPerToken: '0.00000013',
     },
   },
   {
@@ -306,9 +333,8 @@ export const DEEPSEEK_MODELS: readonly AiModelCatalogEntry<'deepseek'>[] = [
     defaultProviderOptions: deepseekDefaultProviderOptions(),
     defaultMaxOutputTokens: 16384,
     pricing: {
-      inputPerToken: '0.0000005',
-      outputPerToken: '0.00000215',
-      inputCacheReadPerToken: '0.0000004',
+      inputPerToken: '0.00000135',
+      outputPerToken: '0.0000054',
     },
   },
   {

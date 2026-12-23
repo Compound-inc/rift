@@ -19,7 +19,34 @@ function alibabaReasoningOptions(
 }
 
 export const ALIBABA_MODELS: readonly AiModelCatalogEntry<'alibaba'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-11-23.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
+  {
+    id: 'alibaba/qwen4-35b-a3b',
+    providerId: 'alibaba',
+    providers: ['gateway'],
+    name: 'Qwen 4 35B A3B',
+    description:
+      "Qwen 4 35B A3B is Alibaba's open-weight Qwen 4 mixture-of-experts model with 35 billion total and about 3 billion active parameters. It accepts text, image, and video input, with reasoning, tool calling, and structured outputs across a 1M-token context window.",
+    contextWindow: 1048576,
+    zeroDataRetention: false,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: false,
+      supportsPdfInput: false,
+    },
+    providerToolIds: [],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: [],
+    defaultMaxOutputTokens: 262144,
+    pricing: {
+      inputPerToken: '0.00000006',
+      outputPerToken: '0.00000036',
+      inputCacheReadPerToken: '0.000000003',
+    },
+  },
   {
     id: 'alibaba/qwen4-max',
     providerId: 'alibaba',
@@ -167,7 +194,7 @@ export const ALIBABA_MODELS: readonly AiModelCatalogEntry<'alibaba'>[] = [
     name: 'Qwen3.8 27B',
     description:
       'Built on the architectural foundation of Qwen3.5, Qwen3.8 delivers substantial gains across coding, professional work, research, and long-horizon agentic tasks. Qwen3.8-27B brings these advances to a compact, deployment-friendly dense model: a native vision-language model that understands images and videos, with flexible thinking control, designed to carry complex, multi-step tasks through to completion with greater reliability.',
-    contextWindow: 1000000,
+    contextWindow: 262144,
     zeroDataRetention: false,
     capabilities: {
       supportsTools: true,
@@ -180,12 +207,11 @@ export const ALIBABA_MODELS: readonly AiModelCatalogEntry<'alibaba'>[] = [
     providerToolIds: [],
     skipDefaultProviderTools: true,
     reasoningEfforts: [],
-    defaultMaxOutputTokens: 131072,
+    defaultMaxOutputTokens: 262144,
     pricing: {
       inputPerToken: '0.0000005',
       outputPerToken: '0.000003',
       inputCacheReadPerToken: '0.0000001',
-      inputCacheWritePerToken: '0.000000625',
     },
   },
   {
@@ -208,7 +234,7 @@ export const ALIBABA_MODELS: readonly AiModelCatalogEntry<'alibaba'>[] = [
     providerToolIds: [],
     skipDefaultProviderTools: true,
     reasoningEfforts: [],
-    defaultMaxOutputTokens: 128000,
+    defaultMaxOutputTokens: 131072,
     pricing: {
       inputPerToken: '0.000002',
       outputPerToken: '0.000006',
@@ -789,7 +815,24 @@ export const ALIBABA_MODELS: readonly AiModelCatalogEntry<'alibaba'>[] = [
     pricing: {
       inputPerToken: '0.0000005',
       outputPerToken: '0.000003',
-      inputCacheReadPerToken: '0.0000001',
+      inputCacheReadPerToken: '0.00000005',
+      inputCacheWritePerToken: '0.000000625',
+      inputTiers: [
+        { cost: '0.0000005', min: 0, max: 256000 },
+        { cost: '0.000002', min: 256000 },
+      ],
+      outputTiers: [
+        { cost: '0.000003', min: 0, max: 256000 },
+        { cost: '0.000006', min: 256000 },
+      ],
+      inputCacheReadTiers: [
+        { cost: '0.00000005', min: 0, max: 256000 },
+        { cost: '0.0000002', min: 256000 },
+      ],
+      inputCacheWriteTiers: [
+        { cost: '0.000000625', min: 0, max: 256000 },
+        { cost: '0.0000025', min: 256000 },
+      ],
     },
   },
   {
@@ -821,19 +864,19 @@ export const ALIBABA_MODELS: readonly AiModelCatalogEntry<'alibaba'>[] = [
       inputCacheWritePerToken: '0.0000005',
       inputTiers: [
         { cost: '0.0000004', min: 0, max: 256001 },
-        { cost: '0.0000012', min: 256001 },
+        { cost: '0.0000005', min: 256001 },
       ],
       outputTiers: [
         { cost: '0.0000024', min: 0, max: 256001 },
-        { cost: '0.0000072', min: 256001 },
+        { cost: '0.000003', min: 256001 },
       ],
       inputCacheReadTiers: [
         { cost: '0.00000004', min: 0, max: 256001 },
-        { cost: '0.00000012', min: 256001 },
+        { cost: '0.00000005', min: 256001 },
       ],
       inputCacheWriteTiers: [
         { cost: '0.0000005', min: 0, max: 256001 },
-        { cost: '0.0000015', min: 256001 },
+        { cost: '0.000000625', min: 256001 },
       ],
     },
   },

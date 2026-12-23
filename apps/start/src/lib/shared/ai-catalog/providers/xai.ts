@@ -273,6 +273,7 @@ export const XAI_MODELS: readonly AiModelCatalogEntry<'xai'>[] = [
   },
   {
     id: 'spacexai/grok-build-0.1',
+    legacy: true,
     providerId: 'xai',
     providers: ['gateway'],
     name: 'Grok Build 0.1',

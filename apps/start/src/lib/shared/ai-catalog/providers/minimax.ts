@@ -8,16 +8,15 @@ function minimaxDefaultProviderOptions(): Record<string, unknown> {
 }
 
 export const MINIMAX_MODELS: readonly AiModelCatalogEntry<'minimax'>[] = [
-  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-10-16.
-  // Release metadata and pricing verified against AI Gateway on 2026-10-30.
+  // Chat models verified against https://ai-gateway.vercel.sh/v1/models on 2026-12-22.
   {
-    id: 'minimax/minimax-m3.1-flash',
+    id: 'minimax/minimax-m4',
     providerId: 'minimax',
     providers: ['gateway'],
-    name: 'MiniMax-M3.1-Flash',
+    name: 'MiniMax M4',
     description:
-      'MiniMax-M3.1-Flash is MiniMax’s multimodal M-series model for agent reasoning, tool use, coding, and long-context tasks. Fireworks serves the final weights with hybrid MXFP8 and NVFP4 expert precision, text and image inputs, structured outputs, and implicit prompt caching.',
-    contextWindow: 1048576,
+      "MiniMax M4 is MiniMax's 3T-parameter flagship model with a 1M-token context window, built for long-horizon coding across large codebases. It reasons on every request with adjustable reasoning effort, supports tool use, and accepts text and image input.",
+    contextWindow: 1000000,
     zeroDataRetention: false,
     capabilities: {
       supportsTools: true,
@@ -30,7 +29,34 @@ export const MINIMAX_MODELS: readonly AiModelCatalogEntry<'minimax'>[] = [
     providerToolIds: [],
     skipDefaultProviderTools: true,
     reasoningEfforts: [],
-    defaultMaxOutputTokens: 1048576,
+    defaultMaxOutputTokens: 262144,
+    pricing: {
+      inputPerToken: '0.0000008',
+      outputPerToken: '0.0000031',
+      inputCacheReadPerToken: '0.00000005',
+    },
+  },
+  {
+    id: 'minimax/minimax-m3.1-flash',
+    providerId: 'minimax',
+    providers: ['gateway'],
+    name: 'MiniMax-M3.1-Flash',
+    description:
+      'MiniMax-M3.1-Flash is MiniMax’s multimodal M-series model for agent reasoning, tool use, coding, and long-context tasks. Fireworks serves the final weights with hybrid MXFP8 and NVFP4 expert precision, text and image inputs, structured outputs, and implicit prompt caching.',
+    contextWindow: 1000000,
+    zeroDataRetention: false,
+    capabilities: {
+      supportsTools: true,
+      supportsStreaming: true,
+      supportsReasoning: true,
+      supportsImageInput: true,
+      supportsFileInput: false,
+      supportsPdfInput: false,
+    },
+    providerToolIds: [],
+    skipDefaultProviderTools: true,
+    reasoningEfforts: [],
+    defaultMaxOutputTokens: 524288,
     pricing: {
       inputPerToken: '0.00000015',
       outputPerToken: '0.0000006',
@@ -39,12 +65,13 @@ export const MINIMAX_MODELS: readonly AiModelCatalogEntry<'minimax'>[] = [
   },
   {
     id: 'minimax/minimax-m3',
+    legacy: true,
     providerId: 'minimax',
     providers: ['gateway'],
     name: 'MiniMax M3',
     description:
       "MiniMax-M3 is a frontier-class foundation model that unites the three capabilities defining today's frontier: a 1M-token context window, frontier coding and agentic performance, and native multimodality — the first open-weight model to deliver all three in a single system.",
-    contextWindow: 512000,
+    contextWindow: 1000000,
     zeroDataRetention: false,
     capabilities: {
       supportsTools: true,
@@ -57,11 +84,23 @@ export const MINIMAX_MODELS: readonly AiModelCatalogEntry<'minimax'>[] = [
     providerToolIds: [],
     skipDefaultProviderTools: true,
     reasoningEfforts: [],
-    defaultMaxOutputTokens: 512000,
+    defaultMaxOutputTokens: 1000000,
     pricing: {
       inputPerToken: '0.0000003',
       outputPerToken: '0.0000012',
       inputCacheReadPerToken: '0.00000006',
+      inputTiers: [
+        { cost: '0.0000003', min: 0, max: 512000 },
+        { cost: '0.0000012', min: 512000 },
+      ],
+      outputTiers: [
+        { cost: '0.0000012', min: 0, max: 512000 },
+        { cost: '0.0000048', min: 512000 },
+      ],
+      inputCacheReadTiers: [
+        { cost: '0.00000006', min: 0, max: 512000 },
+        { cost: '0.00000024', min: 512000 },
+      ],
     },
   },
 
