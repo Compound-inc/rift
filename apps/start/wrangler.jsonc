@@ -1,0 +1,60 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Rift: TanStack Start app, API, chat generation and background jobs in one
+  // Worker. See docs/adr/0012-cloudflare-platform.md.
+  "name": "rift",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-11-13",
+  "compatibility_flags": ["nodejs_compat"],
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+
+  // Run the Worker next to Postgres: SSR and API routes issue many sequential
+  // queries, so one long user→Worker hop beats many Worker→DB hops.
+  // Must match the database region (e.g. PlanetScale us-east-1).
+  "placement": { "region": "aws:us-east-1" },
+
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // `wrangler hyperdrive create rift-db --connection-string=... --caching-disabled`
+      // Caching MUST stay off: cached SELECTs would serve revoked sessions,
+      // stale generation status and branch state for up to a minute.
+      "id": "REPLACE_WITH_HYPERDRIVE_ID",
+      // Used by `vite dev`; matches docker-compose.postgres.yml.
+      "localConnectionString": "postgresql://rift:rift@127.0.0.1:5432/rift"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [
+      { "name": "CHAT_THREADS", "class_name": "ChatThreadSession" },
+      { "name": "MEMORY_PURGE", "class_name": "MemoryPurgeCoordinator" },
+      { "name": "SYNC_HUB", "class_name": "SyncHub" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChatThreadSession", "MemoryPurgeCoordinator"]
+    },
+    { "tag": "v2", "new_sqlite_classes": ["SyncHub"] }
+  ],
+
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "rift-uploads" }],
+  "ai": { "binding": "AI" },
+  "assets": { "binding": "ASSETS" },
+
+  // Drains due Supermemory purges (MemoryPurgeCoordinator).
+  "triggers": { "crons": ["* * * * *"] },
+
+  "vars": {
+    // Pin chat Durable Objects near the database (Eastern North America).
+    "DURABLE_OBJECT_LOCATION_HINT": "enam",
+    "UPLOAD_STORAGE_PROVIDER": "cloudflare_r2"
+  }
+  // Secrets (`wrangler secret put`): BETTER_AUTH_SECRET, BYOK_ENCRYPTION_KEY_B64,
+  // AI_GATEWAY_API_KEY, OPENROUTER_API_KEY, GOOGLE_/GITHUB_ OAuth, RESEND_API_KEY,
+  // STRIPE_*, POSTHOG_PROJECT_API_KEY, SUPERMEMORY_API_KEY, QDRANT_* ...
+  // Local development reads them from apps/start/.env (or .dev.vars).
+}

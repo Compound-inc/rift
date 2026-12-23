@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useZero } from '@rocicorp/zero/react'
+import { useZero } from '@/integrations/sync/react'
 import { LockKeyhole, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@rift/ui/select'

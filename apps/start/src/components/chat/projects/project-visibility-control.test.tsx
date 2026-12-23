@@ -9,7 +9,7 @@ const { mutate, update, access, auth } = vi.hoisted(() => ({
   access: { canManage: vi.fn(() => true), isOrphan: vi.fn(() => false) },
   auth: { activeOrganizationId: 'org' },
 }))
-vi.mock('@rocicorp/zero/react', () => ({ useZero: () => ({ mutate }) }))
+vi.mock('@/integrations/sync/react', () => ({ useZero: () => ({ mutate }) }))
 vi.mock('@/integrations/zero', () => ({ mutators: { projects: { update } } }))
 vi.mock('@/lib/frontend/auth/use-auth', () => ({ useAppAuth: () => auth }))
 vi.mock('@/lib/frontend/projects/use-project-management-access', () => ({

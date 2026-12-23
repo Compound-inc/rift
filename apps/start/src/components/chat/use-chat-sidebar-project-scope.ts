@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 
 import { queries } from '@/integrations/zero'
 import { useAppAuth } from '@/lib/frontend/auth/use-auth'

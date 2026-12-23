@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery, useZero } from '@rocicorp/zero/react'
+import { useQuery, useZero } from '@/integrations/sync/react'
 import { Button } from '@rift/ui/button'
 import { toast } from 'sonner'
 import { mutators, queries } from '@/integrations/zero'

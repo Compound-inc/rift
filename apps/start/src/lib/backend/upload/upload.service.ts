@@ -7,30 +7,29 @@ import {
   getUploadValidationError,
 } from '@/lib/shared/upload/upload-validation'
 import { resolveUploadStorageConfig } from './storage-config'
+import { AwsClient } from 'aws4fetch'
+import { getPlatformBindings } from '@/lib/backend/platform/request-scope'
+import type { R2BucketLike } from '@/lib/backend/platform/bindings'
 
-type S3WriteOptions = {
-  type?: string
-  contentDisposition?: string
-}
-
-type BunS3ClientLike = {
-  write: (path: string, data: File, options?: S3WriteOptions) => Promise<number>
-  file: (path: string) => Blob
-}
-
-type BunRuntimeLike = {
-  S3Client: new (options: {
-    bucket: string
-    region: string
-    endpoint: string
-    accessKeyId: string
-    secretAccessKey: string
-  }) => BunS3ClientLike
+/**
+ * Minimal object-store contract the upload paths need. Two implementations:
+ * the Worker's R2 binding (production on Cloudflare) and signed S3 requests
+ * via `aws4fetch` (R2's S3 API without a binding, or any S3-compatible store).
+ * Both use only `fetch`/Web APIs, so they run in workerd and in Node.
+ */
+type ObjectStoreClient = {
+  put: (
+    key: string,
+    file: File,
+    options: { contentType: string; contentDisposition: string },
+  ) => Promise<void>
+  /** Object body response, or `null` when the key does not exist. */
+  get: (key: string) => Promise<Response | null>
 }
 
 const UPLOAD_PREFIX = 'uploads'
 let cachedUploadStorageConfig: UploadStorageConfig | null = null
-let cachedUploadClient: BunS3ClientLike | null = null
+let cachedS3Client: ObjectStoreClient | null = null
 
 export class UploadServiceError extends Error {
   readonly statusCode: number
@@ -40,17 +39,6 @@ export class UploadServiceError extends Error {
     this.name = 'UploadServiceError'
     this.statusCode = statusCode
   }
-}
-
-function getBunRuntime(): BunRuntimeLike {
-  const bunRuntime = (globalThis as { Bun?: BunRuntimeLike }).Bun
-  if (!bunRuntime?.S3Client) {
-    throw new UploadServiceError(
-      'Bun runtime with S3 bindings is required for uploads',
-      500,
-    )
-  }
-  return bunRuntime
 }
 
 function getUploadStorageConfig(): UploadStorageConfig {
@@ -68,21 +56,88 @@ function getUploadStorageConfig(): UploadStorageConfig {
   return cachedUploadStorageConfig
 }
 
-function getUploadClient(): BunS3ClientLike {
-  if (cachedUploadClient) return cachedUploadClient
+function createR2BindingClient(bucket: R2BucketLike): ObjectStoreClient {
+  return {
+    put: async (key, file, options) => {
+      await bucket.put(key, file.stream(), {
+        httpMetadata: {
+          contentType: options.contentType,
+          contentDisposition: options.contentDisposition,
+        },
+      })
+    },
+    get: async (key) => {
+      const object = await bucket.get(key)
+      if (!object) return null
+      return new Response(object.body, {
+        headers: {
+          'Content-Type':
+            object.httpMetadata?.contentType ?? 'application/octet-stream',
+          'Content-Length': String(object.size),
+          ETag: object.httpEtag,
+        },
+      })
+    },
+  }
+}
 
-  const config = getUploadStorageConfig()
-  const bunRuntime = getBunRuntime()
-
-  cachedUploadClient = new bunRuntime.S3Client({
-    bucket: config.bucket,
-    region: config.region,
-    endpoint: config.endpoint,
+function createS3ApiClient(config: UploadStorageConfig): ObjectStoreClient {
+  const signer = new AwsClient({
     accessKeyId: config.accessKeyId,
     secretAccessKey: config.secretAccessKey,
+    region: config.region,
+    service: 's3',
   })
+  // Path-style URLs work for R2 and every S3-compatible store we support.
+  const objectUrl = (key: string) =>
+    `${config.endpoint}/${encodeURIComponent(config.bucket)}/${key
+      .split('/')
+      .map(encodeURIComponent)
+      .join('/')}`
 
-  return cachedUploadClient
+  return {
+    put: async (key, file, options) => {
+      const response = await signer.fetch(objectUrl(key), {
+        method: 'PUT',
+        body: await file.arrayBuffer(),
+        headers: {
+          'Content-Type': options.contentType,
+          'Content-Disposition': options.contentDisposition,
+        },
+      })
+      if (!response.ok) {
+        throw new UploadServiceError(
+          `Object storage rejected the upload (${response.status})`,
+          502,
+        )
+      }
+    },
+    get: async (key) => {
+      const response = await signer.fetch(objectUrl(key))
+      if (response.status === 404) return null
+      if (!response.ok) {
+        throw new UploadServiceError(
+          `Object storage read failed (${response.status})`,
+          502,
+        )
+      }
+      return response
+    },
+  }
+}
+
+function getUploadClient(): ObjectStoreClient {
+  const config = getUploadStorageConfig()
+  if (config.transport === 'r2_binding') {
+    // Bindings belong to the current invocation; never cache the client.
+    const bucket = getPlatformBindings()?.UPLOADS
+    if (!bucket) {
+      throw new UploadServiceError('UPLOADS R2 binding is not available', 500)
+    }
+    return createR2BindingClient(bucket)
+  }
+  cachedS3Client ??= createS3ApiClient(config)
+  return cachedS3Client
 }
 
 function sanitizeSegment(segment: string): string {
@@ -161,20 +216,25 @@ function buildContentDisposition(fileName: string): string {
 
 export class UploadService {
   /**
-   * Fetches an object from the configured S3-compatible backend and returns it
-   * as a web `Response` payload.
+   * Fetches an object from the configured storage backend and returns it as a
+   * web `Response` payload.
    */
-  readObjectByKey(params: { key: string }): Response {
+  async readObjectByKey(params: { key: string }): Promise<Response> {
     const config = getUploadStorageConfig()
-    const objectFile = getUploadClient().file(params.key)
+    const object = await getUploadClient().get(params.key)
+    if (!object) {
+      throw new UploadServiceError('File not found', 404)
+    }
 
-    return new Response(objectFile, {
-      status: 200,
-      headers: {
-        'Cache-Control': 'private, max-age=300',
-        'x-rift-storage-provider': config.provider,
-      },
+    const headers = new Headers({
+      'Cache-Control': 'private, max-age=300',
+      'x-rift-storage-provider': config.provider,
     })
+    for (const name of ['Content-Type', 'Content-Length', 'ETag']) {
+      const value = object.headers.get(name)
+      if (value) headers.set(name, value)
+    }
+    return new Response(object.body, { status: 200, headers })
   }
 
   async upload(params: {
@@ -202,8 +262,8 @@ export class UploadService {
       ? 'application/pdf'
       : file.type || 'application/octet-stream'
 
-    await getUploadClient().write(key, file, {
-      type: contentType,
+    await getUploadClient().put(key, file, {
+      contentType,
       contentDisposition: buildContentDisposition(file.name),
     })
 

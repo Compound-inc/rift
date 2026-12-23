@@ -20,7 +20,7 @@ vi.mock('@tanstack/react-start', () => ({
   useServerFn: () => getOrgUsageSummaryFn,
 }))
 
-vi.mock('@rocicorp/zero/react', () => ({
+vi.mock('@/integrations/sync/react', () => ({
   useQuery: () => [
     {
       id: ORG_ID,

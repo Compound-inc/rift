@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { useServerFn } from '@tanstack/react-start'
 import { queries } from '@/integrations/zero'
 import { updateByok } from './byok.functions'

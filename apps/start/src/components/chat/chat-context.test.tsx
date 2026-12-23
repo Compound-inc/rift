@@ -94,7 +94,7 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
 }))
 
-vi.mock('@rocicorp/zero/react', () => ({
+vi.mock('@/integrations/sync/react', () => ({
   useQuery: (query: { __type?: string; args?: Record<string, unknown> }) =>
     useQueryMock(query),
   useZero: () => ({

@@ -676,6 +676,11 @@ export const auth = betterAuth({
           domain: process.env.BETTER_AUTH_COOKIE_DOMAIN.trim(),
         }
       : { enabled: true },
+    // Cloudflare puts the client address in cf-connecting-ip; without it the
+    // session IP is empty and per-IP rate limiting keys everyone together.
+    ipAddress: {
+      ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for', 'x-real-ip'],
+    },
   },
   hooks: {
     before: selfHostedAuthGuard,

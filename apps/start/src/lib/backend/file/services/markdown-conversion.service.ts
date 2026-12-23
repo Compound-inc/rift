@@ -1,6 +1,8 @@
 import { Effect, Layer, ServiceMap } from 'effect'
 import { FileConversionError } from '../domain/errors'
 import { getServerInstanceCapabilities } from '@/lib/backend/self-host/instance-settings.service'
+import { getPlatformBindings } from '@/lib/backend/platform/request-scope'
+import { convertWithWorkersAi } from './workers-ai-markdown'
 
 const DEFAULT_WORKER_TIMEOUT_MS = 20_000
 
@@ -40,6 +42,66 @@ export class MarkdownConversionService extends ServiceMap.Service<
     convertFromUrl: Effect.fn('MarkdownConversionService.convertFromUrl')(
       ({ fileUrl, fileName, requestId }) =>
         Effect.gen(function* () {
+          const bindings = getPlatformBindings()
+          if (bindings?.AI) {
+            const ai = bindings.AI
+            const result = yield* Effect.tryPromise({
+              try: (signal) =>
+                convertWithWorkersAi({
+                  ai,
+                  uploads: bindings.UPLOADS,
+                  fileUrl,
+                  fileName,
+                  signal,
+                }),
+              catch: (error) =>
+                new FileConversionError({
+                  message: 'Failed to convert uploaded file',
+                  requestId,
+                  statusCode: 502,
+                  cause: String(error),
+                }),
+            }).pipe(
+              Effect.timeoutOrElse({
+                duration: readTimeoutMs(),
+                onTimeout: () =>
+                  Effect.fail(
+                    new FileConversionError({
+                      message: 'Markdown conversion timed out',
+                      requestId,
+                      statusCode: 504,
+                    }),
+                  ),
+              }),
+            )
+            if (!result.ok) {
+              return yield* Effect.fail(
+                new FileConversionError({
+                  message: result.error,
+                  requestId,
+                  statusCode: result.status,
+                }),
+              )
+            }
+            if (!result.markdown) {
+              return yield* Effect.fail(
+                new FileConversionError({
+                  message: 'Conversion response did not include markdown',
+                  requestId,
+                  statusCode: 502,
+                }),
+              )
+            }
+            yield* Effect.logInfo('markdown_conversion_succeeded', {
+              requestId,
+              fileName,
+              tokenCount: result.tokens,
+              markdownChars: result.markdown.length,
+              via: 'workers_ai_binding',
+            })
+            return { markdown: result.markdown, tokenCount: result.tokens }
+          }
+
           const capabilities = getServerInstanceCapabilities()
           const workerUrl = readRequiredEnv('CF_MARKDOWN_WORKER_URL')
           const workerToken = readRequiredEnv('CF_MARKDOWN_WORKER_TOKEN')
@@ -58,13 +120,7 @@ export class MarkdownConversionService extends ServiceMap.Service<
             )
           }
 
-          const timeoutMs = Number.parseInt(
-            process.env.CF_MARKDOWN_WORKER_TIMEOUT_MS ?? '',
-            10,
-          )
-          const effectiveTimeoutMs = Number.isFinite(timeoutMs)
-            ? Math.max(1_000, timeoutMs)
-            : DEFAULT_WORKER_TIMEOUT_MS
+          const effectiveTimeoutMs = readTimeoutMs()
           const { response, workerPayload } = yield* Effect.acquireRelease(
             Effect.sync(() => {
               const controller = new AbortController()
@@ -194,6 +250,16 @@ export class MarkdownConversionService extends ServiceMap.Service<
         }),
     ),
   })
+}
+
+function readTimeoutMs(): number {
+  const timeoutMs = Number.parseInt(
+    process.env.CF_MARKDOWN_WORKER_TIMEOUT_MS ?? '',
+    10,
+  )
+  return Number.isFinite(timeoutMs)
+    ? Math.max(1_000, timeoutMs)
+    : DEFAULT_WORKER_TIMEOUT_MS
 }
 
 function readRequiredEnv(name: string): string | null {

@@ -25,12 +25,22 @@ export function makeRuntimeRunner<TServices, TLayerError>(
     { memoMap: sharedRuntimeMemoMap },
   )
 
-  const runExit = <TValue, TError>(
+  /**
+   * Layers are built lazily by the first run in each isolate. On Workers a
+   * request that only joined someone else's in-flight build would be resumed
+   * from that request's task, inheriting its I/O context and Postgres pool.
+   * Awaiting the build as a plain promise first makes every caller continue
+   * in its own context, and the run itself then starts synchronously from the
+   * cached services.
+   */
+  const runExit = async <TValue, TError>(
     effect: Effect.Effect<TValue, TError, TServices>,
-  ) =>
-    runtime.runPromiseExit(
+  ) => {
+    await runtime.services()
+    return (await runtime.runPromiseExit(
       withServerRuntimeObservability(effect),
-    ) as Promise<Exit.Exit<TValue, TError>>
+    )) as Exit.Exit<TValue, TError>
+  }
 
   const run = <TValue, TError>(
     effect: Effect.Effect<TValue, TError, TServices>,

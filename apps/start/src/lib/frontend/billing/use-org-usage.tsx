@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react'
 import type { ReactNode } from 'react'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { useServerFn } from '@tanstack/react-start'
 import { useAppAuth } from '@/lib/frontend/auth/use-auth'
 import { queries } from '@/integrations/zero'

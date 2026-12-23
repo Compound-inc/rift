@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useQuery, useZero } from '@rocicorp/zero/react'
+import { useQuery, useZero } from '@/integrations/sync/react'
 import { Form } from '@rift/ui/form'
 import { Button } from '@rift/ui/button'
 import { Textarea } from '@rift/ui/textarea'

@@ -1,0 +1,1042 @@
+{
+  "files": [
+    "results/raw/2026-12-02T19-36-07-321Z.json",
+    "results/raw/2026-12-02T20-31-33-984Z-zero-compressed.json"
+  ],
+  "failed": 3,
+  "summary": {
+    "local": {
+      "zero": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 45,
+          "p95": 60
+        },
+        "dwell150": {
+          "p50": 15,
+          "p95": 22
+        },
+        "dwell400": {
+          "p50": 14,
+          "p95": 23
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 15,
+          "p95": 22
+        },
+        "coldSidebar": 255,
+        "coldDeepLink": 229,
+        "warmReload": 98,
+        "renameLocal": 11,
+        "renameRemote": 42,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 1320,
+        "kbPayload": 1751,
+        "kbWs": 1110,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "zero-eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 15,
+          "p95": 27
+        },
+        "dwell150": {
+          "p50": 15,
+          "p95": 24
+        },
+        "dwell400": {
+          "p50": 14,
+          "p95": 24
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 15,
+          "p95": 20
+        },
+        "coldSidebar": 285,
+        "coldDeepLink": 212,
+        "warmReload": 175,
+        "renameLocal": 13,
+        "renameRemote": 41,
+        "renameRemoteNever": 0,
+        "eagerDone": 683,
+        "kbWire": 3957,
+        "kbPayload": 4388,
+        "kbWs": 3747,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "fetch": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 28,
+          "p95": 37
+        },
+        "dwell150": {
+          "p50": 29,
+          "p95": 31
+        },
+        "dwell400": {
+          "p50": 30,
+          "p95": 32
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 15,
+          "p95": 26
+        },
+        "coldSidebar": 169,
+        "coldDeepLink": 97,
+        "warmReload": 44,
+        "renameLocal": 24,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 523,
+        "kbPayload": 2179,
+        "kbWs": 0,
+        "requests": 93,
+        "wsCompression": "n/a"
+      },
+      "hover": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 30,
+          "p95": 35
+        },
+        "dwell150": {
+          "p50": 14,
+          "p95": 25
+        },
+        "dwell400": {
+          "p50": 14,
+          "p95": 19
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 15,
+          "p95": 23
+        },
+        "coldSidebar": 183,
+        "coldDeepLink": 105,
+        "warmReload": 50,
+        "renameLocal": 6,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 283,
+        "kbPayload": 1109,
+        "kbWs": 0,
+        "requests": 61,
+        "wsCompression": "n/a"
+      },
+      "eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 15,
+          "p95": 23
+        },
+        "dwell150": {
+          "p50": 14,
+          "p95": 21
+        },
+        "dwell400": {
+          "p50": 14,
+          "p95": 21
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 15,
+          "p95": 19
+        },
+        "coldSidebar": 196,
+        "coldDeepLink": 79,
+        "warmReload": 55,
+        "renameLocal": 23,
+        "renameRemote": 8495,
+        "renameRemoteNever": 0,
+        "eagerDone": 355,
+        "kbWire": 918,
+        "kbPayload": 3967,
+        "kbWs": 0,
+        "requests": 139,
+        "wsCompression": "n/a"
+      }
+    },
+    "metro": {
+      "zero": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 61,
+          "p95": 79
+        },
+        "dwell150": {
+          "p50": 14,
+          "p95": 22
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 22
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 15,
+          "p95": 19
+        },
+        "coldSidebar": 327,
+        "coldDeepLink": 288,
+        "warmReload": 117,
+        "renameLocal": 8,
+        "renameRemote": 55,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 1320,
+        "kbPayload": 1751,
+        "kbWs": 1110,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "zero-eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 14,
+          "p95": 25
+        },
+        "dwell150": {
+          "p50": 15,
+          "p95": 20
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 23
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 14,
+          "p95": 22
+        },
+        "coldSidebar": 356,
+        "coldDeepLink": 293,
+        "warmReload": 181,
+        "renameLocal": 14,
+        "renameRemote": 57,
+        "renameRemoteNever": 0,
+        "eagerDone": 661,
+        "kbWire": 3957,
+        "kbPayload": 4388,
+        "kbWs": 3747,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "fetch": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 45,
+          "p95": 57
+        },
+        "dwell150": {
+          "p50": 46,
+          "p95": 47
+        },
+        "dwell400": {
+          "p50": 45,
+          "p95": 47
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 14,
+          "p95": 24
+        },
+        "coldSidebar": 221,
+        "coldDeepLink": 155,
+        "warmReload": 100,
+        "renameLocal": 62,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 523,
+        "kbPayload": 2179,
+        "kbWs": 0,
+        "requests": 93,
+        "wsCompression": "n/a"
+      },
+      "hover": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 44,
+          "p95": 49
+        },
+        "dwell150": {
+          "p50": 14,
+          "p95": 21
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 23
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 14,
+          "p95": 22
+        },
+        "coldSidebar": 200,
+        "coldDeepLink": 155,
+        "warmReload": 88,
+        "renameLocal": 8,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 283,
+        "kbPayload": 1109,
+        "kbWs": 0,
+        "requests": 61,
+        "wsCompression": "n/a"
+      },
+      "eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 14,
+          "p95": 24
+        },
+        "dwell150": {
+          "p50": 15,
+          "p95": 20
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 22
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 14,
+          "p95": 23
+        },
+        "coldSidebar": 236,
+        "coldDeepLink": 154,
+        "warmReload": 98,
+        "renameLocal": 19,
+        "renameRemote": 8513,
+        "renameRemoteNever": 0,
+        "eagerDone": 776,
+        "kbWire": 918,
+        "kbPayload": 3967,
+        "kbWs": 0,
+        "requests": 139,
+        "wsCompression": "n/a"
+      }
+    },
+    "continental": {
+      "zero": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 127,
+          "p95": 142
+        },
+        "dwell150": {
+          "p50": 16,
+          "p95": 23
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 21
+        },
+        "firstUnder100Pct": 72,
+        "revisit": {
+          "p50": 14,
+          "p95": 23
+        },
+        "coldSidebar": 699,
+        "coldDeepLink": 623,
+        "warmReload": 173,
+        "renameLocal": 10,
+        "renameRemote": 119,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 1320,
+        "kbPayload": 1751,
+        "kbWs": 1110,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "zero-eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 15,
+          "p95": 25
+        },
+        "dwell150": {
+          "p50": 15,
+          "p95": 20
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 23
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 14,
+          "p95": 21
+        },
+        "coldSidebar": 754,
+        "coldDeepLink": 599,
+        "warmReload": 221,
+        "renameLocal": 13,
+        "renameRemote": 129,
+        "renameRemoteNever": 0,
+        "eagerDone": 1140,
+        "kbWire": 3957,
+        "kbPayload": 4388,
+        "kbWs": 3747,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "fetch": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 100,
+          "p95": 117
+        },
+        "dwell150": {
+          "p50": 100,
+          "p95": 113
+        },
+        "dwell400": {
+          "p50": 100,
+          "p95": 113
+        },
+        "firstUnder100Pct": 49,
+        "revisit": {
+          "p50": 15,
+          "p95": 21
+        },
+        "coldSidebar": 547,
+        "coldDeepLink": 413,
+        "warmReload": 221,
+        "renameLocal": 192,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 523,
+        "kbPayload": 2179,
+        "kbWs": 0,
+        "requests": 93,
+        "wsCompression": "n/a"
+      },
+      "hover": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 99,
+          "p95": 112
+        },
+        "dwell150": {
+          "p50": 15,
+          "p95": 26
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 22
+        },
+        "firstUnder100Pct": 86,
+        "revisit": {
+          "p50": 15,
+          "p95": 20
+        },
+        "coldSidebar": 496,
+        "coldDeepLink": 419,
+        "warmReload": 222,
+        "renameLocal": 9,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 283,
+        "kbPayload": 1109,
+        "kbWs": 0,
+        "requests": 61,
+        "wsCompression": "n/a"
+      },
+      "eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 13,
+          "p95": 22
+        },
+        "dwell150": {
+          "p50": 15,
+          "p95": 19
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 26
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 15,
+          "p95": 20
+        },
+        "coldSidebar": 549,
+        "coldDeepLink": 425,
+        "warmReload": 234,
+        "renameLocal": 17,
+        "renameRemote": 8579,
+        "renameRemoteNever": 0,
+        "eagerDone": 2139,
+        "kbWire": 918,
+        "kbPayload": 3967,
+        "kbWs": 0,
+        "requests": 139,
+        "wsCompression": "n/a"
+      },
+      "zero+deflate": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 127,
+          "p95": 149
+        },
+        "dwell150": {
+          "p50": 14,
+          "p95": 21
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 23
+        },
+        "firstUnder100Pct": 69,
+        "revisit": {
+          "p50": 15,
+          "p95": 20
+        },
+        "coldSidebar": 761,
+        "coldDeepLink": 648,
+        "warmReload": 184,
+        "renameLocal": 13,
+        "renameRemote": 131,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 1320,
+        "kbPayload": 1751,
+        "kbWs": 1110,
+        "requests": 36,
+        "wsCompression": "permessage-deflate"
+      },
+      "zero-eager+deflate": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 16,
+          "p95": 26
+        },
+        "dwell150": {
+          "p50": 15,
+          "p95": 22
+        },
+        "dwell400": {
+          "p50": 13,
+          "p95": 22
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 15,
+          "p95": 25
+        },
+        "coldSidebar": 760,
+        "coldDeepLink": 633,
+        "warmReload": 243,
+        "renameLocal": 14,
+        "renameRemote": 127,
+        "renameRemoteNever": 0,
+        "eagerDone": 1286,
+        "kbWire": 3957,
+        "kbPayload": 4388,
+        "kbWs": 3747,
+        "requests": 36,
+        "wsCompression": "permessage-deflate"
+      }
+    },
+    "mobile-4g": {
+      "zero": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 229,
+          "p95": 299
+        },
+        "dwell150": {
+          "p50": 38,
+          "p95": 113
+        },
+        "dwell400": {
+          "p50": 22,
+          "p95": 65
+        },
+        "firstUnder100Pct": 63,
+        "revisit": {
+          "p50": 31,
+          "p95": 55
+        },
+        "coldSidebar": 1552,
+        "coldDeepLink": 1437,
+        "warmReload": 412,
+        "renameLocal": 25,
+        "renameRemote": 200,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 1320,
+        "kbPayload": 1751,
+        "kbWs": 1110,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "zero-eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 32,
+          "p95": 1810
+        },
+        "dwell150": {
+          "p50": 37,
+          "p95": 55
+        },
+        "dwell400": {
+          "p50": 23,
+          "p95": 66
+        },
+        "firstUnder100Pct": 96,
+        "revisit": {
+          "p50": 35,
+          "p95": 51
+        },
+        "coldSidebar": 1517,
+        "coldDeepLink": 1449,
+        "warmReload": 579,
+        "renameLocal": 27,
+        "renameRemote": 2455,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 3957,
+        "kbPayload": 4388,
+        "kbWs": 3747,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "fetch": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 188,
+          "p95": 231
+        },
+        "dwell150": {
+          "p50": 190,
+          "p95": 203
+        },
+        "dwell400": {
+          "p50": 187,
+          "p95": 206
+        },
+        "firstUnder100Pct": 0,
+        "revisit": {
+          "p50": 34,
+          "p95": 53
+        },
+        "coldSidebar": 1060,
+        "coldDeepLink": 898,
+        "warmReload": 426,
+        "renameLocal": 342,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 523,
+        "kbPayload": 2179,
+        "kbWs": 0,
+        "requests": 93,
+        "wsCompression": "n/a"
+      },
+      "hover": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 185,
+          "p95": 225
+        },
+        "dwell150": {
+          "p50": 51,
+          "p95": 70
+        },
+        "dwell400": {
+          "p50": 23,
+          "p95": 62
+        },
+        "firstUnder100Pct": 67,
+        "revisit": {
+          "p50": 35,
+          "p95": 54
+        },
+        "coldSidebar": 1059,
+        "coldDeepLink": 881,
+        "warmReload": 428,
+        "renameLocal": 18,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 283,
+        "kbPayload": 1109,
+        "kbWs": 0,
+        "requests": 61,
+        "wsCompression": "n/a"
+      },
+      "eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 31,
+          "p95": 225
+        },
+        "dwell150": {
+          "p50": 36,
+          "p95": 55
+        },
+        "dwell400": {
+          "p50": 22,
+          "p95": 61
+        },
+        "firstUnder100Pct": 96,
+        "revisit": {
+          "p50": 30,
+          "p95": 49
+        },
+        "coldSidebar": 1129,
+        "coldDeepLink": 882,
+        "warmReload": 471,
+        "renameLocal": 54,
+        "renameRemote": 8639,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 918,
+        "kbPayload": 3967,
+        "kbWs": 0,
+        "requests": 139,
+        "wsCompression": "n/a"
+      },
+      "zero+deflate": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 210,
+          "p95": 256
+        },
+        "dwell150": {
+          "p50": 39,
+          "p95": 50
+        },
+        "dwell400": {
+          "p50": 22,
+          "p95": 65
+        },
+        "firstUnder100Pct": 67,
+        "revisit": {
+          "p50": 36,
+          "p95": 56
+        },
+        "coldSidebar": 1467,
+        "coldDeepLink": 1430,
+        "warmReload": 427,
+        "renameLocal": 27,
+        "renameRemote": 202,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 1320,
+        "kbPayload": 1751,
+        "kbWs": 1110,
+        "requests": 36,
+        "wsCompression": "permessage-deflate"
+      },
+      "zero-eager+deflate": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 31,
+          "p95": 81
+        },
+        "dwell150": {
+          "p50": 37,
+          "p95": 52
+        },
+        "dwell400": {
+          "p50": 23,
+          "p95": 64
+        },
+        "firstUnder100Pct": 100,
+        "revisit": {
+          "p50": 31,
+          "p95": 52
+        },
+        "coldSidebar": 1547,
+        "coldDeepLink": 1424,
+        "warmReload": 588,
+        "renameLocal": 25,
+        "renameRemote": 204,
+        "renameRemoteNever": 0,
+        "eagerDone": 2637,
+        "kbWire": 3957,
+        "kbPayload": 4388,
+        "kbWs": 3747,
+        "requests": 36,
+        "wsCompression": "permessage-deflate"
+      }
+    },
+    "poor-3g": {
+      "zero": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 671,
+          "p95": 884
+        },
+        "dwell150": {
+          "p50": 451,
+          "p95": 976
+        },
+        "dwell400": {
+          "p50": 48,
+          "p95": 519
+        },
+        "firstUnder100Pct": 21,
+        "revisit": {
+          "p50": 31,
+          "p95": 49
+        },
+        "coldSidebar": 3831,
+        "coldDeepLink": 3764,
+        "warmReload": 684,
+        "renameLocal": 25,
+        "renameRemote": 472,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 1228,
+        "kbPayload": 1659,
+        "kbWs": 1018,
+        "requests": 36,
+        "wsCompression": "none"
+      },
+      "zero-eager": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 35,
+          "p95": 17729
+        },
+        "dwell150": {
+          "p50": 40,
+          "p95": 56
+        },
+        "dwell400": {
+          "p50": 23,
+          "p95": 67
+        },
+        "firstUnder100Pct": 94,
+        "revisit": {
+          "p50": 31,
+          "p95": 53
+        },
+        "coldSidebar": 3841,
+        "coldDeepLink": 3784,
+        "warmReload": 859,
+        "renameLocal": 27,
+        "renameRemote": 18387,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 3957,
+        "kbPayload": 4388,
+        "kbWs": 3747,
+        "requests": 35,
+        "wsCompression": "none"
+      },
+      "fetch": {
+        "sessions": 2,
+        "firstNavs": 48,
+        "dwell0": {
+          "p50": 464,
+          "p95": 535
+        },
+        "dwell150": {
+          "p50": 478,
+          "p95": 522
+        },
+        "dwell400": {
+          "p50": 447,
+          "p95": 542
+        },
+        "firstUnder100Pct": 0,
+        "revisit": {
+          "p50": 37,
+          "p95": 56
+        },
+        "coldSidebar": 2523,
+        "coldDeepLink": 2379,
+        "warmReload": 998,
+        "renameLocal": 833,
+        "renameRemote": null,
+        "renameRemoteNever": 2,
+        "eagerDone": null,
+        "kbWire": 510,
+        "kbPayload": 2119,
+        "kbWs": 0,
+        "requests": 91,
+        "wsCompression": "n/a"
+      },
+      "hover": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 468,
+          "p95": 531
+        },
+        "dwell150": {
+          "p50": 335,
+          "p95": 396
+        },
+        "dwell400": {
+          "p50": 68,
+          "p95": 133
+        },
+        "firstUnder100Pct": 29,
+        "revisit": {
+          "p50": 33,
+          "p95": 53
+        },
+        "coldSidebar": 2642,
+        "coldDeepLink": 2393,
+        "warmReload": 991,
+        "renameLocal": 18,
+        "renameRemote": null,
+        "renameRemoteNever": 3,
+        "eagerDone": null,
+        "kbWire": 283,
+        "kbPayload": 1109,
+        "kbWs": 0,
+        "requests": 60,
+        "wsCompression": "n/a"
+      },
+      "eager": {
+        "sessions": 2,
+        "firstNavs": 48,
+        "dwell0": {
+          "p50": 40,
+          "p95": 554
+        },
+        "dwell150": {
+          "p50": 44,
+          "p95": 380
+        },
+        "dwell400": {
+          "p50": 22,
+          "p95": 64
+        },
+        "firstUnder100Pct": 83,
+        "revisit": {
+          "p50": 31,
+          "p95": 48
+        },
+        "coldSidebar": 2580,
+        "coldDeepLink": 2386,
+        "warmReload": 1036,
+        "renameLocal": 55,
+        "renameRemote": 8899,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 918,
+        "kbPayload": 3967,
+        "kbWs": 0,
+        "requests": 138,
+        "wsCompression": "n/a"
+      },
+      "zero+deflate": {
+        "sessions": 2,
+        "firstNavs": 48,
+        "dwell0": {
+          "p50": 494,
+          "p95": 569
+        },
+        "dwell150": {
+          "p50": 296,
+          "p95": 367
+        },
+        "dwell400": {
+          "p50": 32,
+          "p95": 89
+        },
+        "firstUnder100Pct": 33,
+        "revisit": {
+          "p50": 31,
+          "p95": 49
+        },
+        "coldSidebar": 3772,
+        "coldDeepLink": 3686,
+        "warmReload": 671,
+        "renameLocal": 28,
+        "renameRemote": 442,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 1320,
+        "kbPayload": 1751,
+        "kbWs": 1110,
+        "requests": 36,
+        "wsCompression": "permessage-deflate"
+      },
+      "zero-eager+deflate": {
+        "sessions": 3,
+        "firstNavs": 72,
+        "dwell0": {
+          "p50": 32,
+          "p95": 1985
+        },
+        "dwell150": {
+          "p50": 37,
+          "p95": 52
+        },
+        "dwell400": {
+          "p50": 24,
+          "p95": 65
+        },
+        "firstUnder100Pct": 96,
+        "revisit": {
+          "p50": 31,
+          "p95": 50
+        },
+        "coldSidebar": 3829,
+        "coldDeepLink": 3685,
+        "warmReload": 862,
+        "renameLocal": 31,
+        "renameRemote": 2604,
+        "renameRemoteNever": 0,
+        "eagerDone": null,
+        "kbWire": 3957,
+        "kbPayload": 4388,
+        "kbWs": 3747,
+        "requests": 35,
+        "wsCompression": "permessage-deflate"
+      }
+    }
+  }
+}

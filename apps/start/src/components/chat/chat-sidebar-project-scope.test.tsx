@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { ChatProjectScopedSidebarContent } from './chat-sidebar-project-scope'
 
 const { useQueryMock } = vi.hoisted(() => ({ useQueryMock: vi.fn() }))
-vi.mock('@rocicorp/zero/react', () => ({ useQuery: useQueryMock }))
+vi.mock('@/integrations/sync/react', () => ({ useQuery: useQueryMock }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to }: { children: ReactNode; to: string }) => (
     <a href={to}>{children}</a>

@@ -30,14 +30,13 @@ import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useChat as useAIChat } from '@ai-sdk/react'
 import type { LanguageModelUsage, UIMessage } from 'ai'
-import { useQuery, useZero } from '@rocicorp/zero/react'
+import { useQuery, useZero } from '@/integrations/sync/react'
 import {
   ResumeAwareChatTransport,
   resumeActiveStream,
 } from './resume-aware-transport'
 import { flushSync } from 'react-dom'
 import { mutators, queries } from '@/integrations/zero'
-import { CACHE_CHAT_NAV } from '@/integrations/zero/query-cache-policy'
 import {
   AI_CATALOG,
   DEFAULT_CONTEXT_WINDOW_MODE,
@@ -635,7 +634,6 @@ export function ChatProvider({
       threadId: activeThreadId ?? '',
       organizationId: activeOrganizationId?.trim() || undefined,
     }),
-    CACHE_CHAT_NAV,
   )
   const scopedThreadId =
     threadRow?.threadId && threadRow.threadId === activeThreadId
@@ -673,7 +671,6 @@ export function ChatProvider({
   }, [activeThreadId, optimisticBranchStateByThreadId, threadRow])
   const [storedMessages, storedMessagesResult] = useQuery(
     queries.messages.byThread({ threadId: scopedThreadId }),
-    CACHE_CHAT_NAV,
   )
 
   useEffect(() => {

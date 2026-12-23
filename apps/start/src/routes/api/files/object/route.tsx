@@ -46,7 +46,7 @@ export const Route = createFileRoute('/api/files/object')({
         }
 
         try {
-          return uploadService.readObjectByKey({ key })
+          return await uploadService.readObjectByKey({ key })
         } catch (error) {
           if (error instanceof UploadServiceError) {
             return new Response(JSON.stringify({ error: error.message }), {

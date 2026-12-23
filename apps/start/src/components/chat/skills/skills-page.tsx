@@ -7,7 +7,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { Button } from '@rift/ui/button'
 import Plus from 'lucide-react/dist/esm/icons/plus'
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useZero } from '@rocicorp/zero/react'
+import { useZero } from '@/integrations/sync/react'
 import { Button } from '@rift/ui/button'
 import { FormDialog } from '@rift/ui/dialog'
 import { toast } from 'sonner'

@@ -21,15 +21,13 @@ export class CompactionService extends ServiceMap.Service<
       const policy = yield* ModelPolicyService
       const quota = yield* WorkspaceUsageQuotaService
       const settlement = yield* WorkspaceUsageSettlementService
-      // Leave upstream pool connections available for independent usage
-      // settlement while a compaction transaction owns its thread lock.
-      const permits = Semaphore.makeUnsafe(3)
+      // No process-wide permit pool: each request (or thread Durable Object
+      // invocation) has its own small Postgres pool, so a compaction
+      // transaction cannot starve other requests. A shared Effect semaphore
+      // would also wake waiting fibers inside another request's I/O context.
       return {
         prepare: makeCompactionOperation({
-          store: (input) => {
-            const store = checkpointStore(sql, input)
-            return { ...store, transaction: (effect) => permits.withPermit(store.transaction(effect)) }
-          },
+          store: (input) => checkpointStore(sql, input),
           policy,
           quota,
           settlement,

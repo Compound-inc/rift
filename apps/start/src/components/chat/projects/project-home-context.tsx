@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { Button } from '@rift/ui/button'
 import { FileText, ScrollText, SquareSlash } from 'lucide-react'
 import type { ReactNode } from 'react'

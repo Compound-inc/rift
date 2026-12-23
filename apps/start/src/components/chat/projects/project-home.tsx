@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { queries } from '@/integrations/zero'
 import { m } from '@/paraglide/messages.js'
 import type { ReactNode } from 'react'

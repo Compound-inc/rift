@@ -34,7 +34,7 @@ vi.mock('@/integrations/zero', () => ({
   },
   mutators: { documents: { save: (args: unknown) => args } },
 }))
-vi.mock('@rocicorp/zero/react', () => ({
+vi.mock('@/integrations/sync/react', () => ({
   useZero: () => ({ mutate: state.save }),
   useQuery: (query: { kind: string; version?: number }) => [
     query.kind === 'documents'

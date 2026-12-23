@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { useQuery } from '@rocicorp/zero/react'
+import { useQuery } from '@/integrations/sync/react'
 import { toast } from 'sonner'
 import { queries } from '@/integrations/zero'
 import type { OrgKnowledgeListItem } from '@/lib/shared/org-knowledge'

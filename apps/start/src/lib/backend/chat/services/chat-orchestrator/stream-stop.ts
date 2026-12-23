@@ -1,4 +1,4 @@
-/** Abort reasons travel as strings so Redis pub/sub preserves their meaning. */
+/** Abort reasons are plain strings so they survive `AbortController.abort(reason)`. */
 export type StreamStopReason = 'user-stop' | 'replaced'
 
 export function parseStreamStopReason(payload: string): StreamStopReason {

@@ -23,7 +23,7 @@ const { auth, navigate, useQueryMock, childMounted } = vi.hoisted(() => ({
   childMounted: vi.fn(),
 }))
 vi.mock('@/lib/frontend/auth/use-auth', () => ({ useAppAuth: () => auth }))
-vi.mock('@rocicorp/zero/react', () => ({ useQuery: useQueryMock }))
+vi.mock('@/integrations/sync/react', () => ({ useQuery: useQueryMock }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
   createFileRoute: () => (options: unknown) => ({

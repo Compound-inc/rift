@@ -1,0 +1,4016 @@
+{
+  "zeroCompression": true,
+  "profiles": [
+    {
+      "name": "continental",
+      "label": "Cross-region (80 ms RTT)",
+      "rttMs": 80,
+      "jitterMs": 5,
+      "cpuThrottle": 1
+    },
+    {
+      "name": "mobile-4g",
+      "label": "4G phone (150 ms, 9 Mbps, 4× CPU)",
+      "rttMs": 150,
+      "jitterMs": 15,
+      "downKBps": 1100,
+      "upKBps": 375,
+      "cpuThrottle": 4
+    },
+    {
+      "name": "poor-3g",
+      "label": "Poor 3G (400 ms, 1.6 Mbps, 4× CPU)",
+      "rttMs": 400,
+      "jitterMs": 40,
+      "downKBps": 200,
+      "upKBps": 90,
+      "cpuThrottle": 4
+    }
+  ],
+  "results": [
+    {
+      "mode": "zero",
+      "profile": "continental",
+      "rep": 0,
+      "coldSidebarMs": 761,
+      "bytesCold": {
+        "http": 213720,
+        "httpDecoded": 656160,
+        "ws": 17257,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 149.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 13.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 18.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 126.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 12.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 14.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 127,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 18.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 20.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 111,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 14.100000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 13.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 97,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 15.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 12.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 129,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 11.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 13.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 144.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 20,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 12.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 113.40000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 14.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 11.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 16.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 15.699999988079071,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 14.799999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 15.799999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 14.799999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 12.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 12.299999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 14.700000002980232,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214688,
+        "httpDecoded": 656160,
+        "ws": 1136573,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 13,
+      "renameRemoteMs": 131,
+      "warmReloadThreadMs": 192.5,
+      "warmReloadSidebarMs": 192.5,
+      "coldDeepLinkMs": 647.7000000029802,
+      "bytesDeepLink": {
+        "http": 213661,
+        "httpDecoded": 656160,
+        "ws": 24091,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "continental",
+      "rep": 0,
+      "coldSidebarMs": 760.2999999970198,
+      "bytesCold": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": 1286.2000000029802,
+      "eagerCountAtFirstNav": 100,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 25.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 14.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 19.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 16.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 12.199999988079071,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 13.199999988079071,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 14.100000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 15.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 19,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 16.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 14.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 11.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 17.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 18.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 13.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 14.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 13.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 15.100000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 24.69999998807907,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 21.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 12.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 13.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 15,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 12.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 18.400000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 19.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 12.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 13.700000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 14.599999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 13.700000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 13.399999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 22.5,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214622,
+        "httpDecoded": 656172,
+        "ws": 3836929,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 10,
+      "renameRemoteMs": 128,
+      "warmReloadThreadMs": 231,
+      "warmReloadSidebarMs": 231,
+      "coldDeepLinkMs": 664.4000000059605,
+      "bytesDeepLink": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 24103,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "continental",
+      "rep": 1,
+      "coldSidebarMs": 784,
+      "bytesCold": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": 1316.2000000029802,
+      "eagerCountAtFirstNav": 100,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 29.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 11.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 24.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 13,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 12.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 15.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 10.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 21.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 19.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 19.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 14.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 12,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 12.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 19.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 16,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 13.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 12.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 13.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 22.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 22.100000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 14.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 11.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 16.30000001192093,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 12.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 18,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 25.100000008940697,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 44.599999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 19.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 14.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 13.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 14.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 18.5,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214599,
+        "httpDecoded": 656172,
+        "ws": 3836929,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 14,
+      "renameRemoteMs": 127,
+      "warmReloadThreadMs": 243,
+      "warmReloadSidebarMs": 243,
+      "coldDeepLinkMs": 632.5,
+      "bytesDeepLink": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 34136,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero",
+      "profile": "continental",
+      "rep": 1,
+      "coldSidebarMs": 733.4000000059605,
+      "bytesCold": {
+        "http": 213720,
+        "httpDecoded": 656160,
+        "ws": 17257,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 140.09999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 13.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 14.699999988079071,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 110.40000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 13,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 12.300000011920929,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 127.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 21.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 25,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 111.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 14.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 12.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 111.59999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 18.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 12.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 111.09999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 12.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 12.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 147.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 15,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 13,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 126.40000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 13.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 14,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 18.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 20.399999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 13,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 13.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 12.299999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 12.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 12.400000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 18.200000002980232,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214665,
+        "httpDecoded": 656160,
+        "ws": 1136573,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 13,
+      "renameRemoteMs": 131,
+      "warmReloadThreadMs": 164.40000000596046,
+      "warmReloadSidebarMs": 164.40000000596046,
+      "coldDeepLinkMs": 665.9000000059605,
+      "bytesDeepLink": {
+        "http": 213661,
+        "httpDecoded": 656160,
+        "ws": 24091,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero",
+      "profile": "continental",
+      "rep": 2,
+      "coldSidebarMs": 763,
+      "bytesCold": {
+        "http": 213720,
+        "httpDecoded": 656160,
+        "ws": 17257,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 159.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 12.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 16.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 127.30000001192093,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 13.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 11.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 128.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 14.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 23.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 110.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 15.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 13.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 96,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 14.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 12.100000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 129.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 11.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 12.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 131,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 23.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 11.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 111.09999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 19.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 12,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 17.399999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 20.600000008940697,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 13.099999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 16.099999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 14.199999988079071,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 12.400000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 14.600000008940697,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 17.700000002980232,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214665,
+        "httpDecoded": 656160,
+        "ws": 1136573,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 10,
+      "renameRemoteMs": 131,
+      "warmReloadThreadMs": 183.6000000089407,
+      "warmReloadSidebarMs": 183.6000000089407,
+      "coldDeepLinkMs": 633.0999999940395,
+      "bytesDeepLink": {
+        "http": 213661,
+        "httpDecoded": 656160,
+        "ws": 24091,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "continental",
+      "rep": 2,
+      "coldSidebarMs": 736.4000000059605,
+      "bytesCold": {
+        "http": 213736,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": 1257.7999999970198,
+      "eagerCountAtFirstNav": 100,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 26.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 13.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 19,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 14.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 12.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 11.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 11.100000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 20.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 22,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 17.19999998807907,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 12.100000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 12.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 13.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 22.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 13.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 17.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 12.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 12.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 19.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 33.1000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 12.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 11.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 16.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 13.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 17.599999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 15.799999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 12.100000008940697,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 17.399999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 13.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 12.599999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 13.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 17.700000002980232,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214658,
+        "httpDecoded": 656172,
+        "ws": 3836929,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 14,
+      "renameRemoteMs": 119,
+      "warmReloadThreadMs": 253.8999999910593,
+      "warmReloadSidebarMs": 253.8999999910593,
+      "coldDeepLinkMs": 610.5,
+      "bytesDeepLink": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 24103,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero",
+      "profile": "mobile-4g",
+      "rep": 0,
+      "coldSidebarMs": 1530,
+      "bytesCold": {
+        "http": 213684,
+        "httpDecoded": 656160,
+        "ws": 17257,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 263.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 44,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 45.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 210.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 44.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 21,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 210,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 39.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 65,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 192.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 30.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 20.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 178.59999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 45.30000001192093,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 21.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 194.09999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 29.30000001192093,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 19.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 216.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 47.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 20.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 209.3999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 37.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 22,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 55.099999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 51.6000000089407,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 21.399999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 38.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 22.899999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 23.700000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 98.40000000596046,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 52.29999999701977,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214652,
+        "httpDecoded": 656160,
+        "ws": 1136573,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 27,
+      "renameRemoteMs": 184,
+      "warmReloadThreadMs": 427.29999999701977,
+      "warmReloadSidebarMs": 427.29999999701977,
+      "coldDeepLinkMs": 1429.8999999910593,
+      "bytesDeepLink": {
+        "http": 213661,
+        "httpDecoded": 656160,
+        "ws": 24091,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "mobile-4g",
+      "rep": 0,
+      "coldSidebarMs": 1603.0999999940395,
+      "bytesCold": {
+        "http": 213736,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": 2678.4000000059605,
+      "eagerCountAtFirstNav": 100,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 81.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 32.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 48.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 28.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 32.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 23,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 32.1000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 44.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 64,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 60.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 31.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 21.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 30.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 46.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 22.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 29.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 27.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 29.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 56.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 54.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 21.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 22.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 36.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 21.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 46,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 53.79999999701977,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 24.700000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 37,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 25.399999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 26.899999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 19.599999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 40.79999999701977,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214681,
+        "httpDecoded": 656172,
+        "ws": 3836929,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 25,
+      "renameRemoteMs": 203,
+      "warmReloadThreadMs": 587.8999999910593,
+      "warmReloadSidebarMs": 587.8999999910593,
+      "coldDeepLinkMs": 1423.7999999970198,
+      "bytesDeepLink": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 34136,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "mobile-4g",
+      "rep": 1,
+      "coldSidebarMs": 1536,
+      "bytesCold": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": 2637,
+      "eagerCountAtFirstNav": 100,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 81.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 31.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 48.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 28.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 23.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 22.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 32.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 42.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 63.8999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 46.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 33,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 24.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 29.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 48.3999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 21.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 29,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 28.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 22.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 55.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 52,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 21.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 23.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 37.19999998807907,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 23.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 45.400000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 52.20000000298023,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 22,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 35.8999999910593,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 23.299999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 25.599999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 20.899999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 39.79999999701977,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214622,
+        "httpDecoded": 656172,
+        "ws": 3836929,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 25,
+      "renameRemoteMs": 206,
+      "warmReloadThreadMs": 612.1999999880791,
+      "warmReloadSidebarMs": 612.1999999880791,
+      "coldDeepLinkMs": 1410.7999999970198,
+      "bytesDeepLink": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 34136,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero",
+      "profile": "mobile-4g",
+      "rep": 1,
+      "coldSidebarMs": 1467.2000000029802,
+      "bytesCold": {
+        "http": 213684,
+        "httpDecoded": 656160,
+        "ws": 17257,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 257,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 44.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 51.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 209.8999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 45.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 21.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 215.59999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 37.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 65.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 176.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 30.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 22,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 178.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 50.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 24.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 194.80000001192093,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 31.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 19.19999998807907,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 227.59999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 40.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 22.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 212.09999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 39,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 19.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 44.1000000089407,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 55.70000000298023,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 21.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 35.79999999701977,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 22.700000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 23.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 19.100000008940697,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 41.20000000298023,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214652,
+        "httpDecoded": 656160,
+        "ws": 1136573,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 28,
+      "renameRemoteMs": 206,
+      "warmReloadThreadMs": 438.09999999403954,
+      "warmReloadSidebarMs": 438.09999999403954,
+      "coldDeepLinkMs": 1425.2999999970198,
+      "bytesDeepLink": {
+        "http": 213661,
+        "httpDecoded": 656160,
+        "ws": 24091,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero",
+      "profile": "mobile-4g",
+      "rep": 2,
+      "coldSidebarMs": 1420.7000000029802,
+      "bytesCold": {
+        "http": 213661,
+        "httpDecoded": 656160,
+        "ws": 17257,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 250.90000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 30.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 46.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 210.6000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 45,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 22.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 209.3999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 37.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 64.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 197.40000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 30.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 20.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 177.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 46.1000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 22.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 209,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 31.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 28.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 245.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 61.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 20.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 199.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 38.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 21.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 44.3999999910593,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 53.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 23.799999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 35.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 24.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 21.399999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 19.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 43.5,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214629,
+        "httpDecoded": 656160,
+        "ws": 1136573,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 26,
+      "renameRemoteMs": 202,
+      "warmReloadThreadMs": 406,
+      "warmReloadSidebarMs": 406,
+      "coldDeepLinkMs": 1429.6000000089407,
+      "bytesDeepLink": {
+        "http": 213684,
+        "httpDecoded": 656160,
+        "ws": 24091,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "mobile-4g",
+      "rep": 2,
+      "coldSidebarMs": 1546.8999999910593,
+      "bytesCold": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": 2628.2999999970198,
+      "eagerCountAtFirstNav": 100,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 82.09999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 37,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 54.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 29.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 31.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 22.30000001192093,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 31.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 52.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 63.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 47,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 31.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 22,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 29.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 47.3999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 23.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 28.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 27.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 23.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 57.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 51.6000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 20.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 26.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 36.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 21.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 45.79999999701977,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 52.099999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 21,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 35.8999999910593,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 23.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 21.69999998807907,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 20.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 39.79999999701977,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214622,
+        "httpDecoded": 656172,
+        "ws": 3836929,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 25,
+      "renameRemoteMs": 204,
+      "warmReloadThreadMs": 575.2000000029802,
+      "warmReloadSidebarMs": 575.2000000029802,
+      "coldDeepLinkMs": 1443.7999999970198,
+      "bytesDeepLink": {
+        "http": 213677,
+        "httpDecoded": 656172,
+        "ws": 34136,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero",
+      "profile": "poor-3g",
+      "rep": 0,
+      "coldSidebarMs": 3755.7000000029802,
+      "bytesCold": {
+        "http": 213684,
+        "httpDecoded": 656160,
+        "ws": 17257,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 562.1999999880791,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 295.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 48,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 495.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 277.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 34.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 478.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 318.8999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 87.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 500.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 278.90000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 30.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 431.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 297,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 32.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 461.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 310.90000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 20,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 529.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 362.59999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 32.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 461.40000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 267.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 23.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 45.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 48.6000000089407,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 22.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 36.20000000298023,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 25,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 23.599999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 18.69999998807907,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 43.69999998807907,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214675,
+        "httpDecoded": 656160,
+        "ws": 1136573,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 24,
+      "renameRemoteMs": 444,
+      "warmReloadThreadMs": 667,
+      "warmReloadSidebarMs": 667,
+      "coldDeepLinkMs": 3659.5,
+      "bytesDeepLink": {
+        "http": 213684,
+        "httpDecoded": 656160,
+        "ws": 24091,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "poor-3g",
+      "rep": 0,
+      "coldSidebarMs": 3624.4000000059605,
+      "bytesCold": {
+        "http": 213700,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 1953.1000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 34.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 54.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 28.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 26.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 23.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 31.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 41.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 64.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 45.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 35.1000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 23.599999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 30.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 45.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 21.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 27.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 25.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 21.900000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 49,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 51.30000001192093,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 22.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 24.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 37.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 23,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 46.6000000089407,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 50.29999999701977,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 22.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 38.099999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 24,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 22.900000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 22.299999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 43.70000000298023,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214609,
+        "httpDecoded": 656172,
+        "ws": 3836940,
+        "requests": 35,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 31,
+      "renameRemoteMs": 2604,
+      "warmReloadThreadMs": 822.9000000059605,
+      "warmReloadSidebarMs": 822.9000000059605,
+      "coldDeepLinkMs": 3691,
+      "bytesDeepLink": {
+        "http": 213700,
+        "httpDecoded": 656172,
+        "ws": 34136,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "poor-3g",
+      "rep": 1,
+      "coldSidebarMs": 3829.1000000089407,
+      "bytesCold": {
+        "http": 213700,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 1990.5999999940395,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 32.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 51,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 28.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 25.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 23,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 31.700000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 42.8999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 75.6000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 48.6000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 34.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 23.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 32.8999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 46.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 22.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 27.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 30.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 19.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 48.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 51.6000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 22.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 22.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 36.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 21.399999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 46.8999999910593,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 49.29999999701977,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 22.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 36.3999999910593,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 23.799999997019768,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 21.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 21.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 47.6000000089407,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214609,
+        "httpDecoded": 656172,
+        "ws": 3836940,
+        "requests": 35,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 33,
+      "renameRemoteMs": 2606,
+      "warmReloadThreadMs": 862,
+      "warmReloadSidebarMs": 862,
+      "coldDeepLinkMs": 3685.1000000089407,
+      "bytesDeepLink": {
+        "http": 213700,
+        "httpDecoded": 656172,
+        "ws": 34136,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero",
+      "profile": "poor-3g",
+      "rep": 1,
+      "error": "Error: Error: goto: Navigation to \"https://127.0.0.1:28443/?mode=zero\" is interrupted by another navigation to \"chrome-error://chromewebdata/\" | step=cold | bench=n/a | logs="
+    },
+    {
+      "mode": "zero",
+      "profile": "poor-3g",
+      "rep": 2,
+      "coldSidebarMs": 3788.5,
+      "bytesCold": {
+        "http": 213684,
+        "httpDecoded": 656160,
+        "ws": 17257,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 590.2999999970198,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 265,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 46.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 511.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 293.40000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 37.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 494.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 311,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 94.6000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 479.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 249.80000001192093,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 22.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 428.59999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 311.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 31.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 493.69999998807907,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 265.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 23.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 548.8999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 378.8999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 32.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 476.3999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 296.09999999403954,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 22.799999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 45.400000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 48.5,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 22.200000002980232,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 36.29999999701977,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 23.399999991059303,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 22.400000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 19,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 42.099999994039536,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214685,
+        "httpDecoded": 656160,
+        "ws": 1136573,
+        "requests": 35,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 32,
+      "renameRemoteMs": 439,
+      "warmReloadThreadMs": 674.7999999970198,
+      "warmReloadSidebarMs": 674.7999999970198,
+      "coldDeepLinkMs": 3713.0999999940395,
+      "bytesDeepLink": {
+        "http": 213684,
+        "httpDecoded": 656160,
+        "ws": 24091,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    },
+    {
+      "mode": "zero-eager",
+      "profile": "poor-3g",
+      "rep": 2,
+      "coldSidebarMs": 3840,
+      "bytesCold": {
+        "http": 213700,
+        "httpDecoded": 656172,
+        "ws": 27391,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "eagerDoneMs": null,
+      "eagerCountAtFirstNav": 0,
+      "navs": [
+        {
+          "threadId": "t0093",
+          "dwell": 0,
+          "ms": 2005.4000000059605,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 32.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0013",
+          "dwell": 400,
+          "ms": 48.79999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0092",
+          "dwell": 0,
+          "ms": 30.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0091",
+          "dwell": 150,
+          "ms": 24.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0019",
+          "dwell": 400,
+          "ms": 28.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0015",
+          "dwell": 0,
+          "ms": 32.099999994039536,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 43,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0068",
+          "dwell": 400,
+          "ms": 64.40000000596046,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 0,
+          "ms": 57.1000000089407,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0064",
+          "dwell": 150,
+          "ms": 36.3999999910593,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 400,
+          "ms": 24.5,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0082",
+          "dwell": 0,
+          "ms": 31.100000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 45.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0032",
+          "dwell": 400,
+          "ms": 28.200000002980232,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0094",
+          "dwell": 0,
+          "ms": 36.70000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 24.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0047",
+          "dwell": 400,
+          "ms": 20.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0045",
+          "dwell": 0,
+          "ms": 49.29999999701977,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 52.20000000298023,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0011",
+          "dwell": 400,
+          "ms": 24.600000008940697,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 0,
+          "ms": 23.299999997019768,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0071",
+          "dwell": 150,
+          "ms": 37.400000005960464,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0050",
+          "dwell": 400,
+          "ms": 21.899999991059303,
+          "kind": "first"
+        },
+        {
+          "threadId": "t0025",
+          "dwell": 150,
+          "ms": 50.099999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0033",
+          "dwell": 150,
+          "ms": 51.70000000298023,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0049",
+          "dwell": 150,
+          "ms": 22.100000008940697,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0039",
+          "dwell": 150,
+          "ms": 37.1000000089407,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0056",
+          "dwell": 150,
+          "ms": 25.400000005960464,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0037",
+          "dwell": 150,
+          "ms": 24.599999994039536,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0040",
+          "dwell": 150,
+          "ms": 20,
+          "kind": "revisit"
+        },
+        {
+          "threadId": "t0021",
+          "dwell": 150,
+          "ms": 46.5,
+          "kind": "revisit"
+        }
+      ],
+      "bytesAfterNavs": {
+        "http": 214645,
+        "httpDecoded": 656172,
+        "ws": 3836940,
+        "requests": 36,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      },
+      "renameLocalMs": 28,
+      "renameRemoteMs": 2585,
+      "warmReloadThreadMs": 896.0999999940395,
+      "warmReloadSidebarMs": 896,
+      "coldDeepLinkMs": 3672,
+      "bytesDeepLink": {
+        "http": 213723,
+        "httpDecoded": 656172,
+        "ws": 34136,
+        "requests": 4,
+        "wsExtensions": [
+          "permessage-deflate"
+        ]
+      }
+    }
+  ]
+}

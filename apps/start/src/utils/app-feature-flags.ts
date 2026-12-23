@@ -12,7 +12,6 @@ type AppFeatureFlags = {
   readonly enableAdvancedProviderTools: boolean
   readonly enableOrganizationProviderKeys: boolean
   readonly exposeUserCost: boolean
-  readonly disableRedis: boolean
 }
 
 function readBooleanEnv(key: string, defaultValue: boolean): boolean {
@@ -43,7 +42,6 @@ const APP_FEATURE_FLAGS: AppFeatureFlags = Object.freeze({
     typeof process !== 'undefined'
       ? process.env.ALLOW_USER_COST_DISPLAY === 'true'
       : false,
-  disableRedis: readBooleanEnv('VITE_DISABLE_REDIS', false),
 })
 
 /**
@@ -62,7 +60,6 @@ export const canUseAdvancedProviderTools =
 export const canUseOrganizationProviderKeys =
   APP_FEATURE_FLAGS.enableOrganizationProviderKeys
 export const canExposeUserCost = APP_FEATURE_FLAGS.exposeUserCost
-export const isRedisDisabled = APP_FEATURE_FLAGS.disableRedis
 
 export function getAppFeatureFlags(): AppFeatureFlags {
   return APP_FEATURE_FLAGS

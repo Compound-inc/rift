@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { clearSyncCache } from '@/integrations/sync/persistence'
 import { authClient } from './auth-client'
 import { useWorkspaceRole } from './workspace-role'
 import type { AppSession } from './auth-client'
@@ -48,6 +49,8 @@ export function useAppAuth() {
 
   const signOut = useCallback(async () => {
     await authClient.signOut()
+    // Cached sync snapshots can include private rows and attachment URLs.
+    await clearSyncCache()
     await sessionQuery.refetch()
   }, [sessionQuery])
 

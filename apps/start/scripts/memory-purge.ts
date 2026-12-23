@@ -1,4 +1,4 @@
-/** Manual/self-hosted drain. The app server also owns a recurring purge worker. */
+/** Manual drain. In production the MemoryPurgeCoordinator Durable Object runs purges on a Cron Trigger. */
 import { MemoryPurgeRuntime } from '../src/lib/backend/chat/runtime/memory-purge-runtime'
 import { drainMemoryPurges } from '../src/lib/backend/chat/services/personalization/memory-purge-loop.service'
 

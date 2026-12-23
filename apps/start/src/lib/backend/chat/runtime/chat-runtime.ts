@@ -13,7 +13,6 @@ import { makeRuntimeRunner } from '@/lib/backend/server-effect'
 import { UpstreamPostgresLayer } from '@/lib/backend/server-effect/services/upstream-postgres.service'
 import { ZeroDatabaseService } from '@/lib/backend/server-effect/services/zero-database.service'
 import { RagContextService } from '@/lib/backend/rag'
-import { isRedisDisabled } from '@/utils/app-feature-flags'
 import { CompactionService } from '../services/compaction.service'
 import { ChatOrchestratorService } from '../services/chat-orchestrator.service'
 import { ChatSearchService } from '../services/chat-search.service'
@@ -30,16 +29,10 @@ import { ToolPolicyService } from '../services/tool-policy.service'
 
 /**
  * Dependency graph for chat runtime.
+ *
+ * Rate limiting is stored in Postgres and stream resume is in-memory inside the
+ * thread's Durable Object, so the chat path needs no other services.
  */
-const shouldDisableRedisInfrastructure = isRedisDisabled
-
-const rateLimitLayer = shouldDisableRedisInfrastructure
-  ? RateLimitService.layerDisabled
-  : RateLimitService.layer
-const streamResumeLayer = shouldDisableRedisInfrastructure
-  ? StreamResumeService.layerDisabled
-  : StreamResumeService.layer
-
 const messageStoreLayer = MessageStoreService.layer.pipe(
   Layer.provideMerge(RagContextService.layer),
 )
@@ -53,13 +46,13 @@ const dependencyLayer = Layer.mergeAll(
   ThreadService.layer,
   ChatSearchService.layer,
   messageStoreLayer,
-  rateLimitLayer,
+  RateLimitService.layer,
   FreeChatAllowanceService.layer,
   ModelPolicyService.layer,
   ToolPolicyService.layer,
   ToolRegistryService.layer,
   ModelGatewayService.layer,
-  streamResumeLayer,
+  StreamResumeService.layer,
   WorkspaceUsageQuotaService.layer,
   WorkspaceUsageSettlementService.layer,
 ).pipe(

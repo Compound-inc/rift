@@ -2,7 +2,7 @@
 'use client'
 
 import { useCallback } from 'react'
-import { useQuery, useZero } from '@rocicorp/zero/react'
+import { useQuery, useZero } from '@/integrations/sync/react'
 import Folder from 'lucide-react/dist/esm/icons/folder'
 import FolderOpen from 'lucide-react/dist/esm/icons/folder-open'
 import FolderX from 'lucide-react/dist/esm/icons/folder-x'
